@@ -106,5 +106,8 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   in IndexedDB `lr-phone-voice` per video/line/voice/pace; `pvPrepare` makes the whole video's voice in the background (priority from
   the current scene). Voices: Emma / George (British), Heart (American). Test: `tests/pvoice.js` (serves the app on https with the
   real CSP). The device's built-in voice is still never used.
+- Modules: Constitutional / Administrative ('public') was merged into English Legal System ('els') at the owner's request
+  (it is one module). `MODULE_ALIAS`/`modId` in `src/data.js` read anything still stored as 'public' as 'els' (cards, sources,
+  notes, posters, videos, quiz levels `public|topic`, exam dates). The live library was migrated too. Don't re-add 'public'.
 - Today's session (`src/js_session.js`): reviews → topic quiz → mistakes → quick test; closing a step's window ends that step
   (hook `sessionModalClosed` in `closeModal`).

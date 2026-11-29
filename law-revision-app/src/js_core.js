@@ -90,7 +90,7 @@
     if (!raw || typeof raw !== 'object') return null;
     var name = cleanString(raw.name, 300).trim();
     if (!name) return null;
-    var module = MODULE_LABEL[raw.module] ? raw.module : null;
+    var module = MODULE_LABEL[modId(raw.module)] ? modId(raw.module) : null;
     if (!module) {
       var match = MODULES.filter(function (m) { return String(raw.module || '').toLowerCase() === m.label.toLowerCase(); })[0];
       module = match ? match.id : null;
@@ -140,6 +140,7 @@
   function sanitizePrefs(v) {
     v = v && typeof v === 'object' ? v : {};
     var out = { newPerDay: Math.max(0, Math.min(200, num(v.newPerDay, 15))), exams: {}, autoPace: v.autoPace === true, notDup: [] };
+    if (v.exams && typeof v.exams === 'object' && v.exams.public && !v.exams.els) v.exams = Object.assign({}, v.exams, { els: v.exams.public });
     if (v.exams && typeof v.exams === 'object') MODULES.forEach(function (m) {
       if (typeof v.exams[m.id] === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v.exams[m.id])) out.exams[m.id] = v.exams[m.id];
     });
@@ -148,6 +149,7 @@
     if (v.qstats && typeof v.qstats === 'object') Object.keys(v.qstats).slice(0, 300).forEach(function (k) {
       var s = v.qstats[k];
       if (!s || typeof s !== 'object' || k.length > 300) return;
+      var k0 = k; k = k.replace(/^public\|/, 'els|'); if (out.qstats[k] && k0 !== k) return;
       out.qstats[k] = { lv: Math.max(1, Math.min(5, num(s.lv, 3))), n: Math.max(0, Math.round(num(s.n, 0))), r: Math.max(0, Math.round(num(s.r, 0))), at: typeof s.at === 'string' ? s.at.slice(0, 40) : '' };
     });
     return out;
@@ -157,7 +159,7 @@
     return {
       id: String(m.id).replace(/[^A-Za-z0-9_\-.~:@+]/g, '-').slice(0, 100),
       title: cleanString(m.title, 200).trim() || 'Untitled source',
-      module: MODULE_LABEL[m.module] ? m.module : '',
+      module: MODULE_LABEL[modId(m.module)] ? modId(m.module) : '',
       kind: ['pdf', 'docx', 'text'].indexOf(m.kind) !== -1 ? m.kind : 'text',
       pages: Math.max(0, Math.round(num(m.pages, 0))),
       chars: Math.max(0, Math.round(num(m.chars, 0))),
@@ -194,7 +196,7 @@
     if (s.mock && typeof s.mock === 'object') {
       t.mock.scenarioId = s.mock.scenarioId || null;
       t.mock.answer = typeof s.mock.answer === 'string' ? s.mock.answer : '';
-      t.mock.module = typeof s.mock.module === 'string' ? s.mock.module : 'random';
+      t.mock.module = typeof s.mock.module === 'string' ? modId(s.mock.module) : 'random';
       t.mock.custom = s.mock.custom && typeof s.mock.custom === 'object' ? s.mock.custom : null;
     }
   }

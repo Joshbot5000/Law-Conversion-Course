@@ -26,7 +26,7 @@
     var scenes = v.scenes.map(cleanScene).filter(Boolean).slice(0, 40);
     if (!scenes.length) return null;
     return {
-      v: 1, id: v.id.replace(/[^A-Za-z0-9_\-]/g, '-').slice(0, 80), title: s_(v.title, 160) || 'Explainer', topic: s_(v.topic, 200), module: MODULE_LABEL[v.module] ? v.module : '',
+      v: 1, id: v.id.replace(/[^A-Za-z0-9_\-]/g, '-').slice(0, 80), title: s_(v.title, 160) || 'Explainer', topic: s_(v.topic, 200), module: MODULE_LABEL[modId(v.module)] ? modId(v.module) : '',
       length: v.length === 'full' ? 'full' : 'quick', style: VD_STYLES[v.style] ? v.style : 'whiteboard', createdAt: v.createdAt && !isNaN(new Date(v.createdAt).getTime()) ? v.createdAt : nowISO(), seed: Math.round(num(v.seed, 7)) || 7,
       cardIds: (Array.isArray(v.cardIds) ? v.cardIds : []).map(function (x) { return s_(x, 120); }).filter(Boolean).slice(0, 80),
       coverage: v.coverage && typeof v.coverage === 'object' ? { cards: num(v.coverage.cards, 0), covered: num(v.coverage.covered, 0), added: num(v.coverage.added, 0), flagged: num(v.coverage.flagged, 0), offTopic: num(v.coverage.offTopic, 0) } : { cards: 0, covered: 0, added: 0, flagged: 0, offTopic: 0 },

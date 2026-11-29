@@ -35,7 +35,7 @@
     var created = raw.createdAt && !isNaN(new Date(raw.createdAt).getTime()) ? raw.createdAt : nowISO();
     return {
       id: id,
-      module: MODULE_LABEL[raw.module] ? raw.module : '',
+      module: MODULE_LABEL[modId(raw.module)] ? modId(raw.module) : '',
       topic: cleanString(raw.topic, 200).trim(),
       topicAuto: raw.topicAuto === true,
       title: cleanString(raw.title, 200).trim() || 'Untitled note',

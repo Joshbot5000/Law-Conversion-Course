@@ -23,7 +23,7 @@
     return {
       id: m.id.replace(/[^A-Za-z0-9_\-.~:@+]/g, '-').slice(0, 80),
       title: cleanString(m.title, 200).trim() || 'Revision notes',
-      module: MODULE_LABEL[m.module] ? m.module : '',
+      module: MODULE_LABEL[modId(m.module)] ? modId(m.module) : '',
       sources: Array.isArray(m.sources) ? m.sources.slice(0, 20).map(function (s) { return { id: cleanString(s && s.id, 120), title: cleanString(s && s.title, 200) }; }) : [],
       createdAt: m.createdAt && !isNaN(new Date(m.createdAt).getTime()) ? m.createdAt : nowISO(),
       parts: Math.max(1, Math.min(20, Math.round(num(m.parts, 1)))),
@@ -163,7 +163,7 @@
   }
   function cleanRnDoc(d) {
     return {
-      v: 1, id: s_(d.id, 80) || uid('rn'), title: s_(d.title, 200) || 'Revision notes', module: MODULE_LABEL[d.module] ? d.module : '', createdAt: d.createdAt || nowISO(),
+      v: 1, id: s_(d.id, 80) || uid('rn'), title: s_(d.title, 200) || 'Revision notes', module: MODULE_LABEL[modId(d.module)] ? modId(d.module) : '', createdAt: d.createdAt || nowISO(),
       sources: Array.isArray(d.sources) ? d.sources.slice(0, 20).map(function (x) { return { id: s_(x && x.id, 120), title: s_(x && x.title, 200) }; }) : [],
       topicMap: arr(d.topicMap, 8, 300),
       sections: (Array.isArray(d.sections) ? d.sections : []).map(function (s) { return { title: s_(s && s.title, 200), entries: (Array.isArray(s && s.entries) ? s.entries : []).map(cleanEntry).filter(Boolean), failed: !!(s && s.failed) }; }).filter(function (s) { return s.title; }),

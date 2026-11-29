@@ -7,7 +7,6 @@
     { id: 'contract', label: 'Contract' },
     { id: 'tort',     label: 'Tort' },
     { id: 'els',      label: 'English Legal System' },
-    { id: 'public',   label: 'Constitutional / Administrative' },
     { id: 'criminal', label: 'Criminal' },
     { id: 'land',     label: 'Land' },
     { id: 'trusts',   label: 'Trusts / Equity' },
@@ -15,6 +14,9 @@
   ];
   var MODULE_LABEL = {};
   MODULES.forEach(function (m) { MODULE_LABEL[m.id] = m.label; });
+  // Older modules folded into another: anything stored under them is read as the new one.
+  var MODULE_ALIAS = { public: 'els' };
+  function modId(m) { return MODULE_ALIAS[m] || m; }
 
   // Topic suggestions shown in the Topic box's drop-down (you can type anything).
   var TOPIC_SUGGESTIONS = {
@@ -27,8 +29,7 @@
     els: ['Nature of Law', 'Civil & Criminal Law', 'History – Common Law & Equity', 'Sources – Case Law',
       'Sources – Legislation', 'Delegated Legislation', 'Statutory Interpretation', 'Precedent – Ratio & Obiter',
       'Precedent – Hierarchy of the Courts', 'Precedent – Distinguishing & Avoiding Precedents', 'Judicial Law-Making',
-      'The Courts', 'Human Rights'],
-    public: ['Parliamentary Sovereignty', 'Rule of Law', 'Separation of Powers', 'Royal Prerogative',
+      'The Courts', 'Human Rights', 'Brexit – Withdrawal & EU Law', 'Parliamentary Sovereignty', 'Rule of Law', 'Separation of Powers', 'Royal Prerogative',
       'Constitutional Conventions', 'Judicial Review – Illegality', 'Judicial Review – Irrationality',
       'Judicial Review – Procedural Impropriety', 'Legitimate Expectation', 'Human Rights Act 1998', 'Devolution'],
     criminal: ['Actus Reus – Omissions', 'Causation', 'Mens Rea – Intention', 'Mens Rea – Recklessness', 'Murder',
@@ -76,7 +77,7 @@
     },
     {
       id: 'sample-hra',
-      module: 'public',
+      module: 'els',
       topic: 'Human Rights Act 1998 – Interpretation & Declarations of Incompatibility',
       type: 'statute',
       name: 'Human Rights Act 1998, ss 3–4',
@@ -153,7 +154,7 @@
     },
     /* ---------- PUBLIC LAW ---------- */
     {
-      id: 'public-jr', module: 'public', topic: 'Judicial Review – Grounds',
+      id: 'public-jr', module: 'els', topic: 'Judicial Review – Grounds',
       title: 'The Housing Grant Refusal',
       keywords: ['judicial', 'review', 'illegality', 'irrationality', 'procedural', 'legitimate', 'expectation', 'ouster', 'fairness', 'improper', 'purpose', 'discretion'],
       text: 'The (fictional) Community Housing Act 2025, s 4, provides: "The Secretary of State may make grants to local authorities for the purpose of improving housing conditions." Section 9 provides: "No decision under section 4 shall be called into question in any court."\n\nIn January, the Department wrote to all councils: "Before any grant application is refused, the council will be given an opportunity to make representations."\n\nRiverside Council applies for a £5 million grant to repair damp-affected social housing. In June, the Secretary of State refuses the application in a one-line letter, without inviting representations. A leaked email from her adviser says: "Riverside voted to oppose our planning reforms — let them wait." The Department also adopted an internal rule in March that no council with a budget deficit will ever receive a grant; Riverside has a small deficit.\n\nRiverside\'s lawyers first consider challenging the decision in late October. Advise Riverside Council.',
@@ -167,7 +168,7 @@
       ]
     },
     {
-      id: 'public-hra', module: 'public', topic: 'Human Rights Act 1998',
+      id: 'public-hra', module: 'els', topic: 'Human Rights Act 1998',
       title: 'The Climate Protest Ban',
       keywords: ['human', 'rights', 'echr', 'proportionality', 'declaration', 'incompatibility', 'section', 'interpretation', 'sovereignty', 'protest', 'article'],
       text: 'The (fictional) Public Order (Assemblies) Act 2025, s 7, provides: "A senior police officer may prohibit any public assembly which in the officer\'s opinion is likely to cause serious annoyance to members of the public. Any person who takes part in a prohibited assembly commits an offence."\n\nCommunity groups in Northtown plan a peaceful, two-hour climate march along a high street on a Saturday afternoon. The Chief Superintendent prohibits it under s 7 because "shoppers are likely to be seriously annoyed by the noise". No alternative route or time is offered.\n\nZara, one of the organisers, holds a small silent vigil of six people at the planned starting point on the day. She is arrested and charged under s 7.\n\nZara argues that s 7 and the prohibition breach her human rights. Advise Zara on the arguments available under the Human Rights Act 1998, and on what a court can and cannot do if s 7 is found to be incompatible.',

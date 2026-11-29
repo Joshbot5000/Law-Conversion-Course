@@ -155,7 +155,7 @@
         pri: ['must', 'should', 'detail'].indexOf(it.pri) !== -1 ? it.pri : 'should', status: ['full', 'short', 'restored', 'flag', 'outcome'].indexOf(it.status) !== -1 ? it.status : 'full', where: s_(it.where, 160), issue: s_(it.issue, 400), notFound: it.notFound === true };
     }).filter(Boolean);
     return {
-      v: 2, kind: 'poster', id: s_(d.id, 80) || uid('ps'), title: s_(d.title, 200) || 'Revision posters', module: MODULE_LABEL[d.module] ? d.module : '', createdAt: d.createdAt || nowISO(),
+      v: 2, kind: 'poster', id: s_(d.id, 80) || uid('ps'), title: s_(d.title, 200) || 'Revision posters', module: MODULE_LABEL[modId(d.module)] ? modId(d.module) : '', createdAt: d.createdAt || nowISO(),
       sources: Array.isArray(d.sources) ? d.sources.slice(0, 20).map(function (x) { return { id: s_(x && x.id, 120), title: s_(x && x.title, 200) }; }) : [],
       pages: (Array.isArray(d.pages) ? d.pages : []).slice(0, 4).map(function (p) { var st = PS_STYLES[p && p.style] ? p.style : 'tiles'; return { style: st, title: s_(p && p.title, 120), content: psContent(p && p.content, st) }; }),
       items: items,
