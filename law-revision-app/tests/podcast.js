@@ -45,12 +45,15 @@ const OUT = process.env.PC_OUT;   // optional: where to save the recorded test e
   const prompt = await page.evaluate(() => window.__mock.podcast || '');
   ok(/Tactics Board/.test(prompt) && /dave/.test(prompt) && /ACCURACY RULES/.test(prompt) && /CARDS \(id/.test(prompt), 'one request: the show format, the cast, the accuracy rules and the cards');
   const segs = await page.evaluate(() => window.__pc.cur.segs.map(s => s.kind));
+  const welcome = await page.evaluate(() => window.__pc.cur.segs[2].lines.map(l => (l.over ? 'over:' : '') + (l.tone || '') + l.who).join(','));
+  ok(/over:jess/.test(welcome) && /upmarcus/.test(welcome), 'interruptions and delivery are kept from the script (' + welcome + ')');
   ok(segs[1] === 'ident', 'the theme and station ident follow the cold open (' + segs.join(', ') + ')');
   ok(segs.indexOf('notebook') !== -1 && segs.indexOf('notebook') < segs.indexOf('fulltime'), 'cards the script missed are added in "From the Notebook" before full time');
   ok(/to check/.test(await page.textContent('.pc-meta')), 'a case name not in the cards is flagged');
   const t0 = Date.now();
   await page.waitForFunction(() => /Recorded and saved|couldn|can.t/.test(document.querySelector('#pcRec').textContent), null, { timeout: 600000 });
   const recNote = await page.textContent('#pcRec');
+  const pool = await page.evaluate(() => document.querySelectorAll ? (window.__pcPool || 0) : 0);
   console.log('   recorded in ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s');
   ok(/Recorded and saved/.test(recNote), 'the episode is recorded on the device ' + (/Recorded/.test(recNote) ? '' : recNote));
   ok(csp.length === 0, 'nothing blocked by the security policy ' + csp.join(' | '));

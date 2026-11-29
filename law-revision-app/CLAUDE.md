@@ -120,7 +120,13 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   (lamejs 1.2.1 from jsDelivr, 64 kbps CBR mono; WAV if it can't load). Segments play as they're made; the whole-episode file
   (joined MP3s) is kept in IndexedDB `lr-podcasts` (`ep:<pcSig>`; changing a voice re-records) and played in one <audio> (lock
   screen + MediaSession controls, chapters, ±15/30 s, speed, transcript follow-along, "Save audio", mini player when closed).
-  Recording runs ~2× slower than real time in the test container. Optional "Claude studio voices (live)" engine reads it with
+  SPEED: js_pvoice runs a POOL of Kokoro workers (`pvPoolSize`: cores-1, max 3; max 2 on phones; `window.__pvPool` overrides in tests)
+  and the podcast asks for the next two segments' voices while mixing the current one (`pcSegClips`/`rec.clips`): a 133 s test
+  episode records in ~110 s in the 4-core test container (was 265 s with one worker).
+  NATURAL CHAT (owner chose free on-device voices over paid ElevenLabs, which needs an outside helper because the CSP blocks it):
+  lines carry `over` (cuts in ~0.3 s early), `under` ("Mm-hm" said quietly mid-line, ≤40 chars, doesn't advance time) and `tone`
+  (up ×1.07 / calm ×0.94 pace); pauses vary (seeded per segment); studio voices get warmth/presence EQ, compression and a small room.
+  Kokoro cannot laugh: laughter is written as words ("Ha!"). Optional "Claude studio voices (live)" engine reads it with
   the tts capability (per-role voice picker; stings via WebAudio). Test: `tests/podcast.js` (real voices; PC_OUT=file saves the mp3).
 - Modules: Constitutional / Administrative ('public') was merged into English Legal System ('els') at the owner's request
   (it is one module). `MODULE_ALIAS`/`modId` in `src/data.js` read anything still stored as 'public' as 'els' (cards, sources,

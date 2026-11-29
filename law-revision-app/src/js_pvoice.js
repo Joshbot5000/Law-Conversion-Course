@@ -16,7 +16,7 @@
   var PV_VOICES = { bf_emma: 'Emma (British)', bm_george: 'George (British)', af_heart: 'Heart (American)' };
   // Extra voices for the podcast cast (Ratio FM); also offered there for any role.
   var PV_CAST = { bm_fable: 'Fable (British)', bm_lewis: 'Lewis (British)', bf_isabella: 'Isabella (British)', bm_daniel: 'Daniel (British)', am_michael: 'Michael (American)' };
-  var pv = { state: 'off', pct: 0, err: '', worker: null, jobs: {}, seq: 0, ctx: null, mem: {}, pending: {}, queue: [], busy: false };
+  var pv = { state: 'off', pct: 0, err: '', worker: null, workers: [], active: 0, jobs: {}, seq: 0, ctx: null, mem: {}, pending: {}, queue: [], busy: false };
 
   function pvAvailable() { return /^https?:$/.test(location.protocol) && typeof WebAssembly === 'object' && typeof Worker === 'function' && !!(window.AudioContext || window.webkitAudioContext); }
 
@@ -98,16 +98,25 @@
           return Promise.all(names.map(function (n) { return pvGet(man.voices[n]).then(count); })).then(function (vbufs) {
             var voices = {}; names.forEach(function (n, i) { voices[n] = vbufs[i]; });
             step('Getting the voice ready…', 96);
+            // Several copies of the engine work side by side (one per spare processor core, fewer on phones), so audio
+            // is made 2-3× faster. The first one ready starts the voice; the others join as they finish loading.
+            var n = pvPoolSize(), url = URL.createObjectURL(new Blob([PV_WORKER], { type: 'text/javascript' }));
             return new Promise(function (resolve, reject) {
-              var w = new Worker(URL.createObjectURL(new Blob([PV_WORKER], { type: 'text/javascript' })), { type: 'module' });
-              w.onmessage = function (e) {
-                var m = e.data;
-                if (m.type === 'ready') { pv.worker = w; pv.state = 'ready'; step('Ready', 100); resolve(); }
-                else if (m.type === 'error') reject(new Error(m.message));
-                else if (m.type === 'audio') { var j = pv.jobs[m.id]; delete pv.jobs[m.id]; if (j) { if (m.error) j.reject(new Error(m.error)); else j.resolve(m.audio); } }
-              };
-              w.onerror = function (e) { reject(new Error(e.message || 'The voice could not start on this device.')); };
-              w.postMessage({ type: 'init', model: model.buffer, wasm: wasm, voices: voices, vocab: man.vocab, ort: PV_ORT, phon: PV_PHON }, [model.buffer, wasm].concat(names.map(function (n) { return voices[n]; })));
+              var failed = 0;
+              for (var k = 0; k < n; k++) (function (k) {
+                var last = k === n - 1, mb = last ? model.buffer : model.buffer.slice(0), wb = last ? wasm : wasm.slice(0), vs = {};
+                names.forEach(function (nm) { vs[nm] = last ? voices[nm] : voices[nm].slice(0); });
+                var w = new Worker(url, { type: 'module' }), slot = { w: w, busy: false };
+                w.onmessage = function (e) {
+                  var m = e.data;
+                  if (m.type === 'ready') { pv.workers.push(slot); if (!pv.worker) pv.worker = w; if (pv.state !== 'ready') { pv.state = 'ready'; step('Ready', 100); resolve(); } pvPump(); }
+                  else if (m.type === 'error') { w.terminate(); if (++failed === n) reject(new Error(m.message)); }
+                  else if (m.type === 'audio') { slot.busy = false; var j = pv.jobs[m.id]; delete pv.jobs[m.id]; if (j) { if (m.error) j.reject(new Error(m.error)); else j.resolve(m.audio); } pvPump(); }
+                };
+                w.onerror = function (e) { if (++failed === n) reject(new Error(e.message || 'The voice could not start on this device.')); };
+                // Start the extra copies a moment later, so the first one is ready sooner.
+                setTimeout(function () { w.postMessage({ type: 'init', model: mb, wasm: wb, voices: vs, vocab: man.vocab, ort: PV_ORT, phon: PV_PHON }, [mb, wb].concat(names.map(function (nm) { return vs[nm]; }))); }, k ? 1500 : 0);
+              })(k);
             });
           });
         });
@@ -143,15 +152,28 @@
     pvPump();
   }
   function pvDrop() { pv.queue.forEach(function (j) { delete pv.pending[j.key]; j.reject({ code: 'stopped' }); }); pv.queue = []; }
+  // How many copies of the engine to run: one per spare core, at most 3 (2 on phones and tablets, which have less memory).
+  function pvPoolSize() {
+    var cores = navigator.hardwareConcurrency || 2, phone = /iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
+    if (window.__pvPool) return window.__pvPool;
+    return Math.max(1, Math.min(phone ? 2 : 3, cores - 1));
+  }
   function pvPump() {
-    if (pv.busy || !pv.queue.length) return;
-    var job = pv.queue.shift(); pv.busy = true;
-    var done = function () { pv.busy = false; delete pv.pending[job.key]; pvPump(); if (pv.onMade) pv.onMade(); };
+    while (pv.queue.length && pv.active < Math.max(1, pv.workers.length)) pvRun(pv.queue.shift());
+  }
+  function pvRun(job) {
+    pv.active++;
+    var done = function () { pv.active--; delete pv.pending[job.key]; pvPump(); if (pv.onMade) pv.onMade(); };
     (job.noStore ? Promise.resolve(null) : pvIdb('get', job.key)).then(function (hit) {
       if (hit) return new Float32Array(hit);
       if (pv.state !== 'ready') throw new Error('The phone voice is not ready.');
       var id = ++pv.seq;
-      return new Promise(function (resolve, reject) { pv.jobs[id] = { resolve: resolve, reject: reject }; pv.worker.postMessage({ type: 'say', id: id, text: job.text, voice: job.voice, speed: job.speed }); })
+      return new Promise(function (resolve, reject) {
+        pv.jobs[id] = { resolve: resolve, reject: reject };
+        // (pvPump never starts more jobs than there are engines, so one is normally free; if not, the first queues it.)
+        var free = pv.workers.filter(function (x) { return !x.busy; })[0] || pv.workers[0];
+        free.busy = true; free.w.postMessage({ type: 'say', id: id, text: job.text, voice: job.voice, speed: job.speed });
+      })
         .then(function (audio) { if (!job.noStore) pvIdb('put', job.key, audio.buffer.slice(0)); return audio; });
     }).then(function (audio) { if (!job.noStore) pv.mem[job.key] = audio; job.resolve(audio); done(); }, function (err) { job.reject(err); done(); });
   }

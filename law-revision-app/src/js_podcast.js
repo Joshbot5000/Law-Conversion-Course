@@ -40,7 +40,7 @@
     var lines = (Array.isArray(sg.lines) ? sg.lines : []).map(function (l) {
       if (!l || typeof l !== 'object' || !PC_CAST[l.who]) return null;
       var text = s_(String(l.text || '').replace(/\s+/g, ' '), 1400).trim();
-      return text ? { who: l.who, text: text, pause: Math.max(0, Math.min(8, Math.round(num(l.pause, 0)))), roar: l.roar === true } : null;
+      return text ? { who: l.who, text: text, pause: Math.max(0, Math.min(8, Math.round(num(l.pause, 0)))), roar: l.roar === true, over: l.over === true, under: l.under === true && text.length <= 40, tone: l.tone === 'up' || l.tone === 'calm' ? l.tone : '' } : null;
     }).filter(Boolean).slice(0, 60);
     if (!lines.length) return null;
     var c = sg.caller && typeof sg.caller === 'object' ? { name: s_(sg.caller.name, 30), from: s_(sg.caller.from, 40), gender: sg.caller.gender === 'f' ? 'f' : 'm' } : null;
@@ -142,6 +142,9 @@
         : 'RUNNING ORDER (full episode): cold, welcome, explain, tactics, a first live cross, case segments, a phonein, var, a second live cross with a DIFFERENT reporter and a twist (a defence, a limit or a break in the chain), quickfire (4-5 questions), fulltime, outro. Adjust to the material, but keep the variety.',
       'HOW IT MUST SOUND (two natural voices read it aloud, so write for the ear):',
       '- A real live radio show: quick back-and-forth (most lines 1-3 sentences; an explanation can run to 4-5), natural reactions ("Oh, I love that.", "Hang on, hang on.", "Exactly!", "Get in!"), contractions, names used to hand over, a running joke or two, real warmth between the hosts. Never stiff, never a lecture, never a list read out.',
+      '- Make it sound like two friends genuinely chatting on air, not reading: they react to each other, finish each other\'s points, tease each other, and get properly excited. Use a little natural hesitation ("I mean,", "look,", "honestly,") but sparingly.',
+      '- Interruptions: a short line that cuts in before the other person has quite finished ("Wait, wait.", "No! Really?", "Ha! Exactly.") gets "over": true. Listening noises said quietly WHILE the other host is talking ("Mm-hm.", "Yeah.", "Right.", "Ha!") are their own short line with "under": true (under 6 words; at most one in every four or five lines). Never put information in an "under" or "over" line.',
+      '- Delivery: "tone": "up" for excited, punchy lines (goals, big reveals, banter); "tone": "calm" for careful explanations of a rule; leave it out otherwise.',
       '- Clarity first: one idea at a time; say the rule in plain words, then the legal words, then an example. Repeat the key test at least twice in different ways across the show ("if you\'ve just tuned in…"). The listener can\'t see anything, so spell out structure ("three things: one…, two…, three…") and never say "as you can see".',
       '- The sports analogies are vivid and fun, but each maps exactly onto the law and is explained back in plain legal terms; they are clearly analogies, never presented as law.',
       '- Write for speaking: "section two", "Donoghue versus Stevenson", "nineteen thirty-two". No brackets, citations, abbreviations, bullet points, stage directions, sound-effect cues or emojis. Never write laughter ("haha"); show it in words ("Ha! Brilliant.").',
@@ -150,7 +153,7 @@
       '- Real football clubs and players may appear only as harmless colour in made-up commentary. Every hypothetical is clearly made up.',
       '- Cover every on-topic card: put its id in "cards" on the segment that teaches it, and say every case\'s name aloud there.',
       'LENGTH: about ' + words + ' words of speech in total (' + (q ? 'roughly 7-9 minutes' : 'roughly 14-18 minutes') + '); never more than ' + Math.round(words * 1.1) + '. Spend the words on the core rules and leading cases; cover less detail rather than rushing.',
-      'Reply with ONLY JSON: {"plan": {"bigIdea": "", "elements": [""], "misconceptions": [""], "analogy": ""}, "title": "a catchy episode title, under 60 characters", "offTopic": ["ids"], "segments": [{"kind": "", "title": "a short, fun segment title", "cards": ["ids"], "ground": "", "caller": {"name": "", "from": "", "gender": "f|m"}, "lines": [{"who": "jess", "text": "", "pause": 0, "roar": false}]}]}',
+      'Reply with ONLY JSON: {"plan": {"bigIdea": "", "elements": [""], "misconceptions": [""], "analogy": ""}, "title": "a catchy episode title, under 60 characters", "offTopic": ["ids"], "segments": [{"kind": "", "title": "a short, fun segment title", "cards": ["ids"], "ground": "", "caller": {"name": "", "from": "", "gender": "f|m"}, "lines": [{"who": "jess", "text": "", "tone": "", "over": false, "under": false, "pause": 0, "roar": false}]}]}',
       '', 'CARDS (id | type | name | topic | citation | facts | rule | exam use):',
       pool.map(function (e) { return '[' + e.id + '] ' + e.type + ' | ' + e.name + ' | ' + e.topic + ' | ' + (e.citation || '') + ' | ' + vdClip(e.facts, 600) + ' | ' + vdClip(e.ratio, 700) + ' | ' + vdClip(e.strategy, 300); }).join('\n')
     ].join('\n');
@@ -241,7 +244,7 @@
     var sig = pcSig(p);
     if (pc.rec && pc.rec.sig === sig) return pc.rec;
     if (pc.rec) pc.rec.cancelled = true;
-    var rec = pc.rec = { sig: sig, p: p, parts: [], durs: p.segs.map(pcEstSeg), times: [], full: null, done: false, error: '', step: '', cancelled: false, made: 0 };
+    var rec = pc.rec = { sig: sig, p: p, clips: {}, parts: [], durs: p.segs.map(pcEstSeg), times: [], full: null, done: false, error: '', step: '', cancelled: false, made: 0 };
     pcIdb('get', 'ep:' + sig).then(function (hit) {
       if (rec.cancelled) return;
       if (hit && hit.blob && Array.isArray(hit.durs) && hit.durs.length === p.segs.length) { rec.full = hit.blob; rec.durs = hit.durs; rec.times = hit.times || []; rec.done = true; rec.made = p.segs.length; pcRecUpdate(); return; }
@@ -276,19 +279,27 @@
     });
     return rec;
   }
-  function pcRecordSeg(p, sg, i, rec, tries) {
-    var clips = sg.lines.map(function (l, li) {
-      var voice = pcVoice(l.who, sg), speed = PC_CAST[l.who].speed;
+  // Ask the engines for every line of segment i (they work through the queue in order).
+  function pcSegClips(p, i) {
+    var sg = p.segs[i];
+    return Promise.all(sg.lines.map(function (l, li) {
+      var voice = pcVoice(l.who, sg), speed = Math.round(PC_CAST[l.who].speed * (l.tone === 'up' ? 1.07 : l.tone === 'calm' ? 0.94 : 1) * 100) / 100;
       return Promise.all(pcChunks(l.text).map(function (ch, k) { return pvSay('pc|' + p.id + '|' + i + '|' + li + '|' + k + '|' + voice + '|' + speed, ch, voice, speed, false, true); })).then(function (parts) {
         parts = parts.map(pcTrim);
         var gap = Math.round(PC_SR * 0.09), n = parts.reduce(function (a, x) { return a + x.length; }, 0) + gap * (parts.length - 1), audio = new Float32Array(n), at = 0;
         parts.forEach(function (x) { audio.set(x, at); at += x.length + gap; });
-        return { li: li, who: l.who, kind: PC_CAST[l.who].kind, audio: audio, pause: l.pause, roar: l.roar };
+        return { li: li, who: l.who, kind: PC_CAST[l.who].kind, audio: audio, pause: l.pause, roar: l.roar, over: l.over, under: l.under };
       });
-    });
-    return Promise.all(clips).then(function (cs) { return pcMixSegment(sg, cs); }, function (err) {
-      // Another window (an explainer video) may have cleared the voice queue: try this segment again.
-      if (!rec.cancelled && err && err.code === 'stopped' && tries < 2) return pcRecordSeg(p, sg, i, rec, tries + 1);
+    }));
+  }
+  function pcRecordSeg(p, sg, i, rec, tries) {
+    var get = function (k) { if (!rec.clips[k]) { rec.clips[k] = pcSegClips(p, k); rec.clips[k].then(null, function () {}); } return rec.clips[k]; };
+    var cur = get(i);
+    // While this segment is mixed and encoded, the engines are already working on the next two.
+    [i + 1, i + 2].forEach(function (k) { if (p.segs[k]) get(k); });
+    return cur.then(function (cs) { rec.clips[i] = null; return pcMixSegment(sg, cs, { seed: i + 1 }); }, function (err) {
+      // Another window (an explainer video) may have cleared the voice queue: try again.
+      if (!rec.cancelled && err && err.code === 'stopped' && tries < 2) { rec.clips = {}; return pcRecordSeg(p, sg, i, rec, tries + 1); }
       throw err;
     });
   }

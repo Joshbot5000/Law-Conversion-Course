@@ -226,9 +226,21 @@
     // question in between is heard from the studio with the crowd still going underneath.
     var gIdx = clips.map(function (c, i) { return c.kind === 'ground' ? i : -1; }).filter(function (i) { return i !== -1; });
     var gFirst = gIdx.length ? gIdx[0] : -1, gLast = gIdx.length ? gIdx[gIdx.length - 1] : -1;
+    // Natural, uneven pauses (the same every time this episode is recorded).
+    var seed = (opts.seed || 1) * 9301 + 49297, rnd = function () { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+    var prevStart = 0;
     clips.forEach(function (c, i) {
+      var dur = c.audio.length / PC_SR;
+      // "Mm-hm", "Yeah": said quietly while the other host is still talking; it doesn't hold up the conversation.
+      if (c.under && prev && prev.who !== c.who && !prev.pause && (t - prevStart) > 1.6) {
+        var at = prevStart + Math.max(0.6, (t - prevStart) * (0.45 + rnd() * 0.25) - dur / 2);
+        times.push(at); plan.push(['voice', at, c, 0.55]);
+        return;
+      }
       if (prev) {
-        var gap = prev.who === c.who ? 0.3 : (prev.kind !== 'studio' && c.kind !== 'studio' ? 0.2 : 0.32);
+        var gap = prev.who === c.who ? 0.2 + rnd() * 0.15 : (prev.kind !== 'studio' && c.kind !== 'studio' ? 0.15 : 0.12 + rnd() * 0.28);
+        // Cutting in: starts just before the other person has finished.
+        if (c.over && prev.who !== c.who && !prev.pause && !prev.roar) gap = -Math.min(0.32, (t - prevStart) * 0.2);
         if (prev.pause) { ticks.push([t + 0.1, prev.pause]); gap = prev.pause + 0.35; dings.push(t + prev.pause + 0.05); }
         if (prev.roar) { roars.push(t - 0.25); gap = Math.max(gap, 1.6); }
         t += gap;
@@ -236,8 +248,8 @@
       if (i === gFirst) { plan.push(['swoosh', t, false]); t += 0.55; ground = [t - 0.4, null]; }
       if (i === gLast + 1 && gLast !== -1) { plan.push(['swoosh', t - 0.1, true]); ground[1] = t; t += 0.45; }
       if (c.kind === 'phone' && phoneAt === null) { phoneAt = t; t += 1.45; }
-      times.push(t); plan.push(['voice', t, c]);
-      t += c.audio.length / PC_SR;
+      times.push(t); plan.push(['voice', t, c, 1]); prevStart = t;
+      t += dur;
       prev = c;
     });
     if (prev && prev.roar) { roars.push(t - 0.25); t += 1.8; }
@@ -256,7 +268,14 @@
     var music = ctx.createGain(); music.connect(master);
     var fx = ctx.createGain(); fx.gain.value = 0.9; fx.connect(master);
     var crowd = ctx.createGain(); crowd.connect(master);
-    var studio = ctx.createGain(); studio.connect(master);
+    // Studio microphones: a touch of warmth and presence, gentle compression and a small room, like a real radio studio.
+    var studio = ctx.createGain(), hp = ctx.createBiquadFilter(), warm = ctx.createBiquadFilter(), pres = ctx.createBiquadFilter(), comp = ctx.createDynamicsCompressor(), room = ctx.createConvolver(), wet = ctx.createGain();
+    hp.type = 'highpass'; hp.frequency.value = 75; warm.type = 'lowshelf'; warm.frequency.value = 170; warm.gain.value = 2.5; pres.type = 'peaking'; pres.frequency.value = 3200; pres.Q.value = 0.9; pres.gain.value = 2.5;
+    comp.threshold.value = -22; comp.ratio.value = 3; comp.knee.value = 8; comp.attack.value = 0.006; comp.release.value = 0.15;
+    var irn = Math.round(PC_SR * 0.32), ir = ctx.createBuffer(1, irn, PC_SR), ird = ir.getChannelData(0);
+    for (var q = 0; q < irn; q++) ird[q] = (Math.random() * 2 - 1) * Math.pow(1 - q / irn, 3.2) * (q < 30 ? q / 30 : 1);
+    room.buffer = ir; wet.gain.value = 0.09;
+    studio.connect(hp); hp.connect(warm); warm.connect(pres); pres.connect(comp); comp.connect(master); comp.connect(room); room.connect(wet); wet.connect(master);
     var groundIn = pcLineChain(ctx, master, false), phoneIn = pcLineChain(ctx, master, true);
     // Music dips under speech ("ducking"); the crowd dips a little under the commentary.
     var duck = function (gainNode, low, high) {
@@ -284,7 +303,7 @@
       var c = p[2], buf = ctx.createBuffer(1, c.audio.length, PC_SR);
       buf.getChannelData(0).set(c.audio);
       var s = ctx.createBufferSource(); s.buffer = buf;
-      var g = ctx.createGain(); g.gain.value = pcLevel(c.audio) * (c.kind === 'studio' ? 1 : 0.85);
+      var g = ctx.createGain(); g.gain.value = pcLevel(c.audio) * (c.kind === 'studio' ? 1 : 0.85) * (p[3] || 1);
       s.connect(g); g.connect(c.kind === 'ground' ? groundIn : c.kind === 'phone' ? phoneIn : studio);
       s.start(p[1]);
     });
