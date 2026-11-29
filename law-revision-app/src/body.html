@@ -36,6 +36,7 @@
       <div class="side-heading">Study tools</div>
       <div class="side-actions">
         <button class="btn" id="vdBtn" type="button" title="ELI5 explainer videos with a tutor's voice">🎬 Explainer videos <span class="chip" id="vdCount">0</span></button>
+        <button class="btn" id="pcBtn" type="button" title="Ratio FM: law explained as a sports radio show, to listen to on the go">📻 Ratio FM podcasts <span class="chip" id="pcCount">0</span></button>
         <button class="btn" id="progressBtn" type="button">📈 My progress &amp; suggestions</button>
         <button class="btn" id="verifyBtn" type="button">✓ Check cards against sources</button>
         <button class="btn" id="planBtn" type="button">📅 Exam dates &amp; study plan</button>
@@ -468,6 +469,20 @@
     </div>
     <div class="modal-body" id="vdBody"></div>
     <div class="modal-foot" id="vdFoot"></div>
+  </div>
+</div>
+
+<!-- ================================================================
+     MODAL: RATIO FM PODCASTS
+     ================================================================ -->
+<div class="modal" id="pcModal" hidden role="dialog" aria-modal="true" aria-labelledby="pcTitleH">
+  <div class="modal-box modal-wide">
+    <div class="modal-head">
+      <h2 id="pcTitleH">📻 Ratio FM</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body" id="pcBody"></div>
+    <div class="modal-foot" id="pcFoot"></div>
   </div>
 </div>
 

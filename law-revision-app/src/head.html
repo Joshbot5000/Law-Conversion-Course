@@ -1079,4 +1079,55 @@ body.ts-on .fab-wrap { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
   .rn-th { display: none; }
   .rn-row { grid-template-columns: 1fr; gap: 0; }
 }
+
+/* ---- Ratio FM podcasts ---- */
+.pc-hero { display: flex; align-items: center; gap: 12px; padding: 14px 16px; margin-bottom: 12px; border-radius: 12px; color: #fff; background: linear-gradient(120deg, #14213d, #2c3e70 60%, #e4572e); }
+.pc-hero b { display: block; font-size: 18px; letter-spacing: .5px; } .pc-hero span { font-size: 13px; opacity: .9; }
+.pc-item { align-items: center; } .pc-thumb { width: 54px; height: 54px; flex: none; margin-right: 10px; } .pc-thumb svg { width: 100%; height: 100%; display: block; }
+.pc-studio { display: flex; gap: 16px; align-items: stretch; padding: 14px; border-radius: 14px; background: linear-gradient(160deg, #0f1628, #1b2645); color: #eef1f8; }
+.pc-cover { width: 150px; flex: none; } .pc-cover svg { width: 100%; height: auto; display: block; border-radius: 12px; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+.pc-now { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.pc-now h3 { margin: 0; font-size: 20px; line-height: 1.2; color: #fff; }
+.pc-top { display: flex; gap: 10px; align-items: center; font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: #aab4cc; }
+.pc-onair { padding: 3px 9px; border-radius: 5px; border: 1px solid #5b2a2a; color: #8a5a5a; font-weight: 800; letter-spacing: 2px; }
+.pc-onair.on { background: #e02424; border-color: #ff5a5a; color: #fff; box-shadow: 0 0 14px rgba(255,60,60,.8); animation: pcGlow 1.6s ease-in-out infinite; }
+@keyframes pcGlow { 50% { box-shadow: 0 0 4px rgba(255,60,60,.4); } }
+.pc-meta { font-size: 12.5px; color: #aab4cc; } .pc-meta .vd-cov { color: #7ee2a8; } .pc-meta .vd-bad { color: #ff9b8f; }
+.pc-seg { font-size: 14px; color: #dfe5f3; min-height: 20px; }
+.pc-live { color: #ff5a5a; font-weight: 800; letter-spacing: 1px; animation: pcBlink 1.2s steps(2) infinite; } @keyframes pcBlink { 50% { opacity: .35; } }
+.pc-cast { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
+.pc-av { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 3px; border-radius: 20px; background: rgba(255,255,255,.07); font-size: 13px; transition: background .2s, transform .2s; }
+.pc-av i { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 800; color: #fff; }
+.pc-av.on { background: rgba(255,255,255,.22); transform: scale(1.06); } .pc-av.on i { box-shadow: 0 0 0 3px rgba(255,255,255,.55); animation: pcTalk .5s ease-in-out infinite alternate; }
+@keyframes pcTalk { to { box-shadow: 0 0 0 6px rgba(255,255,255,.15); } }
+.pc-bar { display: flex; align-items: center; gap: 10px; margin: 12px 2px 4px; }
+.pc-track { position: relative; flex: 1; height: 10px; border-radius: 6px; background: var(--track); cursor: pointer; overflow: hidden; }
+.pc-fill { position: absolute; inset: 0 auto 0 0; width: 0; background: linear-gradient(90deg, #e4572e, #f39c12); border-radius: 6px; }
+.pc-ticks i { position: absolute; top: 0; bottom: 0; width: 2px; background: rgba(0,0,0,.25); }
+.pc-time { font-variant-numeric: tabular-nums; font-size: 12.5px; color: var(--muted); min-width: 92px; text-align: right; }
+.pc-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; }
+.pc-b { min-width: 44px; height: 40px; border-radius: 20px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 15px; cursor: pointer; padding: 0 10px; }
+.pc-b:hover { background: var(--hover); } .pc-play { min-width: 58px; height: 48px; border-radius: 24px; background: #e4572e; border-color: #e4572e; color: #fff; font-size: 18px; } .pc-play:hover { background: #c94622; }
+.pc-b[disabled] { opacity: .5; cursor: default; }
+.pc-rec { font-size: 13px; margin: 4px 0 10px; } .pc-ok { color: var(--good); }
+.pc-prog { height: 4px; background: var(--track); border-radius: 3px; margin-top: 6px; overflow: hidden; } .pc-prog i { display: block; height: 100%; background: var(--good); }
+.pc-tabs { margin: 4px 0 8px; }
+.pc-list { max-height: 46vh; overflow: auto; border: 1px solid var(--line); border-radius: 10px; padding: 6px; }
+.pc-chap { display: grid; grid-template-columns: 52px 1fr; column-gap: 8px; width: 100%; text-align: left; padding: 8px; border: 0; border-radius: 8px; background: none; color: var(--ink); cursor: pointer; font: inherit; }
+.pc-chap:hover { background: var(--hover); } .pc-chap.on { background: var(--chip); box-shadow: inset 3px 0 0 #e4572e; }
+.pc-chap-t { grid-row: span 3; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 12.5px; padding-top: 2px; }
+.pc-chap-k { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #e4572e; } .pc-chap small { color: var(--muted); }
+.pc-sec h4 { margin: 10px 4px 4px; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+.pc-line { margin: 0; padding: 6px 8px; border-radius: 8px; line-height: 1.5; cursor: pointer; } .pc-line:hover { background: var(--hover); }
+.pc-line.on { background: var(--chip); box-shadow: inset 3px 0 0 #e4572e; } .pc-line b { margin-right: 4px; }
+.pc-follow { display: flex; gap: 6px; align-items: center; font-size: 12.5px; color: var(--muted); padding: 2px 4px 6px; }
+.pc-vrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border-bottom: 1px solid var(--line); } .pc-vrow .pc-av { background: var(--chip); color: var(--ink); } .pc-vrow small { color: var(--muted); min-width: 70px; }
+.pc-mini { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 900; display: flex; align-items: center; gap: 8px; max-width: min(520px, calc(100vw - 24px)); padding: 6px 8px 6px 14px; border-radius: 26px; background: #14213d; color: #fff; box-shadow: 0 8px 24px rgba(0,0,0,.3); cursor: pointer; }
+.pc-mini[hidden] { display: none; } .pc-mini-t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
+.pc-mini-dot { width: 9px; height: 9px; border-radius: 50%; background: #ff3b3b; box-shadow: 0 0 8px #ff3b3b; flex: none; }
+@media (max-width: 640px) {
+  .pc-studio { gap: 12px; padding: 12px; } .pc-cover { width: 72px; } .pc-now h3 { font-size: 17px; } .pc-top { letter-spacing: .5px; font-size: 11px; } .pc-cast { margin-top: 4px; } .pc-list { max-height: none; }
+  .pc-av { font-size: 12px; } .pc-av i { width: 22px; height: 22px; } .pc-b { min-width: 42px; }
+  .pc-ctl .vd-sel { flex: 1 1 45%; }
+}
 </style>

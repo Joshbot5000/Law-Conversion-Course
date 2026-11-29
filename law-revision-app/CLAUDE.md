@@ -106,6 +106,22 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   in IndexedDB `lr-phone-voice` per video/line/voice/pace; `pvPrepare` makes the whole video's voice in the background (priority from
   the current scene). Voices: Emma / George (British), Heart (American). Test: `tests/pvoice.js` (serves the app on https with the
   real CSP). The device's built-in voice is still never used.
+- Podcasts — "Ratio FM" (`src/js_podcast.js` script/storage/player, `src/js_pcaudio.js` sound desk): "Extra Time with Jess & Marcus", a
+  sports-radio talk show on a topic or concept (same card choice as videos: `vdTopics`/`vdConceptCards`). ONE `sample.json` call
+  ("RADIO PODCAST SCRIPT", modelTier default) writes `segments` of kind cold / welcome / explain / tactics (football analogy, each
+  step = one element) / live (cross to a reporter at a ground named after a leading case; `roar` lines) / case / phonein (`caller`)
+  / var / quickfire (`pause` secs) / fulltime / outro; cast keys jess, marcus, dave, stuart, priya, caller (`PC_CAST`). Same accuracy
+  rules as videos. Word budget by card count (`pcWords`: quick 900-1,300, full 1,700-2,700). The page adds the `ident` (theme +
+  station ident) after the cold open, and `pcCoverage` adds "From the Notebook" (built from the cards) for anything missed and flags
+  unknown "X v Y" names. Stored as `podcast/<id>` (script only) or `lawRevisionApp.v1.podcasts`; in backups.
+  RECORDING: Kokoro on the device (pvSay with noStore, cast voices in `PV_CAST`, served from tts/ via `manifest-v2.json`), each
+  sentence trimmed of silence (`pcTrim`), then each segment mixed in an OfflineAudioContext at 24 kHz (`pcMixSegment`: procedural
+  theme/bed/stings/whistles/crowd, phone/ground EQ on reporters and callers, music ducking, compressor, ~-17 LUFS) and encoded to MP3
+  (lamejs 1.2.1 from jsDelivr, 64 kbps CBR mono; WAV if it can't load). Segments play as they're made; the whole-episode file
+  (joined MP3s) is kept in IndexedDB `lr-podcasts` (`ep:<pcSig>`; changing a voice re-records) and played in one <audio> (lock
+  screen + MediaSession controls, chapters, ±15/30 s, speed, transcript follow-along, "Save audio", mini player when closed).
+  Recording runs ~2× slower than real time in the test container. Optional "Claude studio voices (live)" engine reads it with
+  the tts capability (per-role voice picker; stings via WebAudio). Test: `tests/podcast.js` (real voices; PC_OUT=file saves the mp3).
 - Modules: Constitutional / Administrative ('public') was merged into English Legal System ('els') at the owner's request
   (it is one module). `MODULE_ALIAS`/`modId` in `src/data.js` read anything still stored as 'public' as 'els' (cards, sources,
   notes, posters, videos, quiz levels `public|topic`, exam dates). The live library was migrated too. Don't re-add 'public'.

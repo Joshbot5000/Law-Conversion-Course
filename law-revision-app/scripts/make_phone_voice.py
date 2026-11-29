@@ -2,7 +2,7 @@
 
 The app may only download from its own address, so the Kokoro-82M model (Apache-2.0) is split into parts under 15 MB
 (the artifact service's limit for one file). The service only serves certain file types, so the data files
-are named .wasm (a binary type it serves); the app reads them as plain bytes and published with the onnxruntime-web 1.20.1 engine file, three voices
+are named .wasm (a binary type it serves); the app reads them as plain bytes and published with the onnxruntime-web 1.20.1 engine file, several voices
 and a manifest. Sources: the model from the kokoro-onnx GitHub release, voices from the kokoro-js npm package, the
 phoneme table from the kokoro-onnx PyPI package, the engine from the onnxruntime-web npm package.
 
@@ -13,7 +13,8 @@ import hashlib, io, json, os, sys, tarfile, urllib.request
 MODEL = 'https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.int8.onnx'
 MODEL_SHA = '6e742170d309016e5891a994e1ce1559c702a2ccd0075e67ef7157974f6406cb'
 NPM = 'https://registry.npmjs.org/{0}/-/{0}-{1}.tgz'
-VOICES = ['bf_emma', 'bm_george', 'af_heart']
+# The podcast cast (Ratio FM) uses the extra British voices; the app reads manifest-v2.json (the old manifest.json is cached in browsers).
+VOICES = ['bf_emma', 'bm_george', 'af_heart', 'bm_fable', 'bm_lewis', 'bf_isabella', 'bm_daniel', 'am_michael']
 PART = 13_500_000
 
 def get(url):
@@ -48,7 +49,8 @@ def main(dl):
     files = parts + ['ort-wasm-1.20.1.wasm'] + ['voice-' + v + '.wasm' for v in VOICES]
     man = {'name': 'Kokoro-82M v1.0 (int8), Apache-2.0', 'sha256': MODEL_SHA, 'bytes': sum(os.path.getsize(os.path.join(out, f)) for f in files),
            'model': parts, 'wasm': 'ort-wasm-1.20.1.wasm', 'voices': {v: 'voice-' + v + '.wasm' for v in VOICES}, 'vocab': vocab}
-    json.dump(man, open(os.path.join(out, 'manifest.json'), 'w'), ensure_ascii=False)
+    for name in ('manifest.json', 'manifest-v2.json'):
+        json.dump(man, open(os.path.join(out, name), 'w'), ensure_ascii=False)
     print('phone voice files in', os.path.normpath(out))
 
 if __name__ == '__main__':

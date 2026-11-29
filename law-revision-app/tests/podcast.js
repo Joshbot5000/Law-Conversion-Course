@@ -1,0 +1,94 @@
+// Ratio FM podcasts: one (mock) Claude request writes the show; the page records it with the real on-device voices,
+// mixes in the theme, stings and crowd, encodes one MP3, plays it, and keeps it for instant replays.
+const { chromium } = require('playwright');
+const path = require('path'), fs = require('fs');
+const { N } = require('./seedinfo');
+const T = __dirname, LIBS = path.join(T, '..', 'libs');
+const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process.exitCode = 1; };
+const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net/npm/ https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob:; font-src 'self' data: blob: https://fonts.gstatic.com; media-src 'self' data: blob:; connect-src 'self' blob: https://fonts.googleapis.com https://fonts.gstatic.com; worker-src 'self' blob:";
+if (!fs.existsSync(path.join(LIBS, 'phone-voice', 'manifest-v2.json'))) { console.log('skip: libs/phone-voice is missing (see scripts/fetch_libs.sh)'); process.exit(0); }
+const OUT = process.env.PC_OUT;   // optional: where to save the recorded test episode
+(async () => {
+  const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+  const ctx = await b.newContext({ viewport: { width: 1360, height: 900 }, acceptDownloads: true });
+  await ctx.route(/fonts\.g/, r => r.abort());
+  await ctx.route(/cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net/, r => r.abort());
+  await ctx.route(/cdn\.jsdelivr\.net\/npm\/(onnxruntime-web@1\.20\.1|phonemizer@1\.2\.1)\/dist\/(.+)$/, r => {
+    const m = /npm\/(onnxruntime-web|phonemizer)@([\d.]+)\/dist\/(.+)$/.exec(r.request().url());
+    r.fulfill({ path: path.join(LIBS, m[1] + '-' + m[2], 'dist', m[3]), contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' } });
+  });
+  await ctx.route(/cdn\.jsdelivr\.net\/npm\/lamejs@1\.2\.1\/lame\.min\.js$/, r => r.fulfill({ path: path.join(LIBS, 'lamejs-1.2.1', 'lame.min.js'), contentType: 'text/javascript' }));
+  await ctx.route('https://app.test/**', r => {
+    const u = new URL(r.request().url());
+    if (u.pathname === '/app/index.html') return r.fulfill({ path: path.join(T, 'online_wrapped.html'), contentType: 'text/html', headers: { 'content-security-policy': CSP } });
+    const m = /^\/app\/tts\/(.+)$/.exec(u.pathname);
+    if (m && fs.existsSync(path.join(LIBS, 'phone-voice', m[1]))) return r.fulfill({ path: path.join(LIBS, 'phone-voice', m[1]), contentType: m[1].endsWith('.json') ? 'application/json' : 'application/wasm' });
+    r.fulfill({ status: 404, body: '' });
+  });
+  await ctx.addInitScript({ path: path.join(T, 'sample_seed.js') });
+  await ctx.addInitScript(() => { window.__noTts = true; window.__pcExpose = true; });
+  await ctx.addInitScript({ path: path.join(T, 'mockclaude.js') });
+  const page = await ctx.newPage(); const errs = [], csp = [];
+  page.on('pageerror', e => errs.push(e.message));
+  page.on('console', m => { if (m.type() === 'error' && /Content Security Policy/.test(m.text())) csp.push(m.text().slice(0, 200)); });
+  await page.goto('https://app.test/app/index.html');
+  await page.waitForFunction(n => document.querySelector('#statTotal').textContent === String(n), N, { timeout: 15000 });
+  await page.evaluate(() => { window.__sampleDelay = 2; });
+  await page.click('#pcBtn');
+  ok(/No episodes yet/.test(await page.textContent('#pcBody')), 'the station opens with an empty episode list');
+  await page.click('[data-pc="new"]');
+  await page.selectOption('#pcTopic', 'contract|Promissory Estoppel');
+  ok(/will cover/.test(await page.textContent('#pcPool')), 'lists the cards the show will cover');
+  await page.click('[data-pc="len"][data-l="quick"]');
+  await page.click('[data-pc="make"]');
+  await page.waitForSelector('#pcCtl', { timeout: 20000 }).catch(async e => { console.log('BODY: ' + (await page.textContent('#pcBody')).slice(0, 400), errs); throw e; });
+  const prompt = await page.evaluate(() => window.__mock.podcast || '');
+  ok(/Tactics Board/.test(prompt) && /dave/.test(prompt) && /ACCURACY RULES/.test(prompt) && /CARDS \(id/.test(prompt), 'one request: the show format, the cast, the accuracy rules and the cards');
+  const segs = await page.evaluate(() => window.__pc.cur.segs.map(s => s.kind));
+  ok(segs[1] === 'ident', 'the theme and station ident follow the cold open (' + segs.join(', ') + ')');
+  ok(segs.indexOf('notebook') !== -1 && segs.indexOf('notebook') < segs.indexOf('fulltime'), 'cards the script missed are added in "From the Notebook" before full time');
+  ok(/to check/.test(await page.textContent('.pc-meta')), 'a case name not in the cards is flagged');
+  const t0 = Date.now();
+  await page.waitForFunction(() => /Recorded and saved|couldn|can.t/.test(document.querySelector('#pcRec').textContent), null, { timeout: 600000 });
+  const recNote = await page.textContent('#pcRec');
+  console.log('   recorded in ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s');
+  ok(/Recorded and saved/.test(recNote), 'the episode is recorded on the device ' + (/Recorded/.test(recNote) ? '' : recNote));
+  ok(csp.length === 0, 'nothing blocked by the security policy ' + csp.join(' | '));
+  const info = await page.evaluate(async () => {
+    const r = window.__pc.rec, buf = await r.full.arrayBuffer();
+    const ac = new AudioContext(), audio = await ac.decodeAudioData(buf.slice(0)), d = audio.getChannelData(0);
+    const win = n => { let s = 0; for (let i = 0; i < n.length; i++) s += n[i] * n[i]; return Math.sqrt(s / n.length); };
+    const sr = audio.sampleRate, at = (sec, len) => win(d.subarray(Math.floor(sec * sr), Math.floor((sec + len) * sr)));
+    const st = []; let x = 0; r.durs.forEach(v => { st.push(x); x += v; });
+    return { type: r.type, bytes: r.full.size, secs: audio.duration, est: r.durs.reduce((a, v) => a + v, 0), theme: at(st[1] + 1.2, 0.6), voice: at(st[0] + 0.5, 1.2), peak: d.reduce((m, v) => Math.max(m, Math.abs(v)), 0), segs: r.durs.length, b64: null };
+  });
+  console.log('   ' + info.type + ', ' + (info.bytes / 1024).toFixed(0) + ' KB, ' + info.secs.toFixed(1) + ' s (' + info.segs + ' segments), theme rms ' + info.theme.toFixed(3) + ', voice rms ' + info.voice.toFixed(3) + ', peak ' + info.peak.toFixed(2));
+  ok(info.type === 'mp3' && info.bytes > 20000, 'one MP3 for the whole episode');
+  ok(Math.abs(info.secs - info.est) < 2, 'its length matches the segments (chapters line up)');
+  ok(info.theme > 0.02 && info.voice > 0.02 && info.peak <= 1, 'music and voices are audible and nothing clips');
+  await page.click('[data-pc="save"]');
+  const saved = await page.evaluate(async () => { const s = window.__mock.saved; return s && { filename: s.filename, size: s.data.size, b64: btoa(String.fromCharCode.apply(null, new Uint8Array(await s.data.arrayBuffer()).subarray(0, 4))) }; });
+  ok(saved && /^Ratio FM – .+\.mp3$/.test(saved.filename) && saved.size === info.bytes, '"Save audio" hands over the MP3 (' + (saved && saved.filename) + ')');
+  if (OUT) { const b64 = await page.evaluate(async () => { const u = new Uint8Array(await window.__mock.saved.data.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(s); }); fs.writeFileSync(OUT, Buffer.from(b64, 'base64')); console.log('   saved ' + OUT); }
+  // Play, jump by segment, pause.
+  await page.click('[data-pc="toggle"]');
+  await page.waitForFunction(() => window.__pc.audio && window.__pc.audio.currentTime > 0.8, null, { timeout: 15000 });
+  ok(await page.evaluate(() => document.querySelector('#pcOnAir').classList.contains('on')), 'ON AIR lights up while playing');
+  await page.click('[data-pc="tab"][data-t="script"]');
+  ok(await page.$$eval('#pcList .pc-line', l => l.length) > 15, 'the transcript lists every line');
+  await page.click('[data-pc="tab"][data-t="chapters"]');
+  await page.click('.pc-chap[data-i="4"]');
+  await page.waitForTimeout(600);
+  ok(await page.evaluate(() => window.__pc.seg === 4 && /LIVE/.test(document.querySelector('#pcSegNow').textContent)), 'jumping to the live cross shows LIVE from the ground');
+  await page.keyboard.press('Escape');
+  ok(await page.isVisible('#pcMini'), 'closing the window keeps the show playing, with a mini player');
+  await page.click('#pcMini [data-pcm="toggle"]');
+  ok(await page.evaluate(() => window.__pc.audio.paused), 'the mini player pauses it');
+  // Reopen another time: the recording is reused from the device.
+  await page.evaluate(() => { window.__pc.rec = null; });
+  await page.click('#pcMini .pc-mini-t').catch(() => page.click('#pcBtn'));
+  await page.click('[data-pc="list"]'); await page.click('[data-pc="open"]');
+  await page.waitForFunction(() => /Recorded and saved/.test(document.querySelector('#pcRec').textContent), null, { timeout: 5000 }).then(() => ok(true, 'a saved episode is ready again at once'), () => ok(false, 'a saved episode is ready again at once'));
+  ok(errs.length === 0, 'no page errors ' + errs.join(' | '));
+  await b.close();
+})();

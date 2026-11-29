@@ -14,6 +14,8 @@
   var PV_ORT = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
   var PV_PHON = 'https://cdn.jsdelivr.net/npm/phonemizer@1.2.1/dist/phonemizer.js';
   var PV_VOICES = { bf_emma: 'Emma (British)', bm_george: 'George (British)', af_heart: 'Heart (American)' };
+  // Extra voices for the podcast cast (Ratio FM); also offered there for any role.
+  var PV_CAST = { bm_fable: 'Fable (British)', bm_lewis: 'Lewis (British)', bf_isabella: 'Isabella (British)', bm_daniel: 'Daniel (British)', am_michael: 'Michael (American)' };
   var pv = { state: 'off', pct: 0, err: '', worker: null, jobs: {}, seq: 0, ctx: null, mem: {}, pending: {}, queue: [], busy: false };
 
   function pvAvailable() { return /^https?:$/.test(location.protocol) && typeof WebAssembly === 'object' && typeof Worker === 'function' && !!(window.AudioContext || window.webkitAudioContext); }
@@ -82,7 +84,8 @@
     if (pv.starting) return pv.starting;
     pv.state = 'loading'; pv.pct = 0; pv.err = '';
     var step = function (t, p) { if (p != null) pv.pct = p; if (onStep) onStep(t, pv.pct); };
-    pv.starting = pvGet('manifest.json').then(function (buf) {
+    // manifest-v2 lists the podcast voices too (the first manifest.json stays cached in browsers that have it).
+    pv.starting = pvGet('manifest-v2.json').then(function (buf) {
       var man = JSON.parse(new TextDecoder().decode(buf)), total = man.bytes || 1, done = 0;
       var count = function (b) { done += b.byteLength; step('Downloading the phone voice (once)…', Math.min(95, Math.round(done / total * 95))); return b; };
       step('Downloading the phone voice (once)…', 0);
@@ -91,7 +94,7 @@
         var model = new Uint8Array(parts.reduce(function (n, b) { return n + b.byteLength; }, 0)), at = 0;
         parts.forEach(function (b) { model.set(new Uint8Array(b), at); at += b.byteLength; });
         return pvGet(man.wasm).then(count).then(function (wasm) {
-          var names = Object.keys(PV_VOICES);
+          var names = Object.keys(PV_VOICES).concat(Object.keys(PV_CAST)).filter(function (n) { return man.voices[n]; });
           return Promise.all(names.map(function (n) { return pvGet(man.voices[n]).then(count); })).then(function (vbufs) {
             var voices = {}; names.forEach(function (n, i) { voices[n] = vbufs[i]; });
             step('Getting the voice ready…', 96);
@@ -113,11 +116,12 @@
     return pv.starting;
   }
   // Make the audio for one piece of text (cached in memory and in this browser).
-  function pvSay(key, text, voice, speed, urgent) {
+  // noStore: made for a podcast, which keeps its own finished mix, so don't keep each sentence too.
+  function pvSay(key, text, voice, speed, urgent, noStore) {
     if (pv.mem[key]) return Promise.resolve(pv.mem[key]);
     var job = pv.pending[key];
     if (!job) {
-      job = pv.pending[key] = { key: key, text: text, voice: voice, speed: speed };
+      job = pv.pending[key] = { key: key, text: text, voice: voice, speed: speed, noStore: !!noStore };
       job.promise = new Promise(function (resolve, reject) { job.resolve = resolve; job.reject = reject; });
       job.promise.then(null, function () {});
       pv.queue.push(job);
@@ -143,13 +147,13 @@
     if (pv.busy || !pv.queue.length) return;
     var job = pv.queue.shift(); pv.busy = true;
     var done = function () { pv.busy = false; delete pv.pending[job.key]; pvPump(); if (pv.onMade) pv.onMade(); };
-    pvIdb('get', job.key).then(function (hit) {
+    (job.noStore ? Promise.resolve(null) : pvIdb('get', job.key)).then(function (hit) {
       if (hit) return new Float32Array(hit);
       if (pv.state !== 'ready') throw new Error('The phone voice is not ready.');
       var id = ++pv.seq;
       return new Promise(function (resolve, reject) { pv.jobs[id] = { resolve: resolve, reject: reject }; pv.worker.postMessage({ type: 'say', id: id, text: job.text, voice: job.voice, speed: job.speed }); })
-        .then(function (audio) { pvIdb('put', job.key, audio.buffer.slice(0)); return audio; });
-    }).then(function (audio) { pv.mem[job.key] = audio; job.resolve(audio); done(); }, function (err) { job.reject(err); done(); });
+        .then(function (audio) { if (!job.noStore) pvIdb('put', job.key, audio.buffer.slice(0)); return audio; });
+    }).then(function (audio) { if (!job.noStore) pv.mem[job.key] = audio; job.resolve(audio); done(); }, function (err) { job.reject(err); done(); });
   }
   // A tiny IndexedDB store for made audio (per video, line, voice and pace). Failures are ignored.
   function pvIdb(op, key, val) {

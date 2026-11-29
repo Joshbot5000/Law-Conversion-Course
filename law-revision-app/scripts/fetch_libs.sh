@@ -15,5 +15,8 @@ echo "Libraries saved in libs/"
 mkdir -p libs/onnxruntime-web-1.20.1 libs/phonemizer-1.2.1
 curl -sSL https://registry.npmjs.org/onnxruntime-web/-/onnxruntime-web-1.20.1.tgz | tar xz -C libs/onnxruntime-web-1.20.1 --strip-components=1
 curl -sSL https://registry.npmjs.org/phonemizer/-/phonemizer-1.2.1.tgz | tar xz -C libs/phonemizer-1.2.1 --strip-components=1
+# Podcasts encode episodes to MP3 with lamejs (from jsDelivr)
+mkdir -p libs/lamejs-1.2.1
+curl -sSL https://registry.npmjs.org/lamejs/-/lamejs-1.2.1.tgz | tar xz -C libs/lamejs-1.2.1 --strip-components=1
 # ...and the model files published next to the app under tts/ (about 105 MB)
 python3 scripts/make_phone_voice.py

@@ -96,6 +96,23 @@
       if (window.__vdLong) sc.forEach(function (s) { if (s.kind !== 'quiz') s.narration += ' ' + Array(70).join('This is extra detail that runs on. '); });
       return JSON.stringify({ title: 'Mock explainer', scenes: sc });
     }
+    if (text.indexOf('RADIO PODCAST SCRIPT') !== -1) {
+      window.__mock.podcast = text;
+      var pcards = [], pre = /^\[([^\]]+)\] (\w+) \| ([^|]+) \|/gm, px;
+      while ((px = pre.exec(text))) pcards.push({ id: px[1], type: px[2], name: px[3].trim() });
+      var pcs = pcards.filter(function (c) { return c.type === 'case'; }), L = function (who, t, x) { return Object.assign({ who: who, text: t }, x || {}); };
+      return JSON.stringify({ title: 'The Promise You Can\'t Break', offTopic: [], segments: [
+        { kind: 'cold', title: 'Cold open', cards: [], lines: [L('jess', 'Your landlord halves the rent. Then wants it all back.'), L('marcus', 'Can they do that? Stay tuned.')] },
+        { kind: 'welcome', title: 'Welcome', cards: [], lines: [L('marcus', 'Good evening and welcome to Extra Time!'), L('jess', 'Tonight, promises you can rely on.')] },
+        { kind: 'explain', title: 'The big idea', cards: pcards.filter(function (c) { return c.type !== 'case'; }).map(function (c) { return c.id; }), lines: [L('jess', 'A clear promise, relied on, can stop someone going back on it.'), L('marcus', 'So hang on, it is a shield?'), L('jess', 'Exactly. A shield, not a sword.')] },
+        { kind: 'live', title: 'Live from High Trees Park', ground: 'High Trees Park', cards: [], lines: [L('marcus', 'Let us go live to Dave at High Trees Park.'), L('dave', 'Thanks Marcus! The landlord plays it short, the tenant relies on it, and in it goes!', { roar: true }), L('marcus', 'Dave, was that fair?'), L('dave', 'Totally fair. Back to you.'), L('jess', 'So that was reliance, in law.')] },
+        { kind: 'case', title: 'The Replay', cards: pcs[0] ? [pcs[0].id] : [], lines: [L('jess', 'In ' + (pcs[0] ? pcs[0].name : 'a case') + ', the rent was halved in the war. Also Invented v Nobody.')] },
+        { kind: 'phonein', title: 'The phone-in', caller: { name: 'Sam', from: 'Leeds', gender: 'f' }, cards: [], lines: [L('marcus', 'Sam is on the line.'), L('caller', 'Can I sue on a promise?'), L('jess', 'No, Sam. Shield, not sword.')] },
+        { kind: 'quickfire', title: 'Quickfire', cards: [], lines: [L('jess', 'Can estoppel start a claim?', { pause: 2 }), L('marcus', 'No. It is a shield.')] },
+        { kind: 'fulltime', title: 'Full time', cards: [], lines: [L('jess', 'Remember: clear promise, reliance, fairness.')] },
+        { kind: 'outro', title: 'Sign-off', cards: [], lines: [L('marcus', 'That is all from us. See you next time!')] }
+      ] });
+    }
     if (text.indexOf('VIDEO TUTOR QUESTION') !== -1) { window.__mock.chat = text; return 'Think of estoppel as a shield, not a sword. In Combe v Combe the court said it can stop someone going back on a promise, but you cannot sue on it.'; }
     if (text.indexOf('EXPLAINER VIDEO SHORTEN') !== -1) {
       window.__mock.shortened = (window.__mock.shortened || 0) + 1;
