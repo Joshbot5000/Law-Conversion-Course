@@ -309,7 +309,7 @@
     });
     return pcRender(ctx).then(function (audio) {
       var peak = 0; for (var i = 0; i < audio.length; i++) { var a = Math.abs(audio[i]); if (a > peak) peak = a; }
-      if (peak > 0.97) { var k = 0.97 / peak; for (var j = 0; j < audio.length; j++) audio[j] *= k; }
+      if (peak > 0.9) { var k = 0.9 / peak; for (var j = 0; j < audio.length; j++) audio[j] *= k; }
       return { audio: audio, dur: audio.length / PC_SR, times: times };
     });
   }

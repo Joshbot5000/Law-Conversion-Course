@@ -105,7 +105,7 @@ let studioMp3 = null;   // served as the "studio" recording later in the test   
   ok(/Waiting for the studio/.test(await page.textContent('#pcStudio')), 'shows it\'s waiting for the studio');
   await page.evaluate(async () => {
     const p = window.__pc.cur, durs = window.__pc.rec.durs.slice(), db = await window.claude.use('db');
-    await db.collection('podcast').doc(p.id).update({ studio: { status: 'ready', model: 'pro', url: '/_blob/0123abcd', durs: durs, times: [], seconds: durs.reduce((a, v) => a + v, 0), at: new Date().toISOString() } });
+    await db.collection('podcast').doc(p.id).update({ studio: { status: 'ready', model: 'pro', url: '/_blob/0123456789abcdef0123456789abcdef', durs: durs, times: [], seconds: durs.reduce((a, v) => a + v, 0), at: new Date().toISOString() } });
   });
   await page.waitForFunction(() => window.__pc.rec && window.__pc.rec.studio && window.__pc.rec.done, null, { timeout: 15000 }).then(() => ok(true, 'when the studio is done, the app fetches its recording by itself'), () => ok(false, 'when the studio is done, the app fetches its recording by itself'));
   ok(/Studio voices/.test(await page.textContent('#pcStudio')) && /Re-record/.test(await page.textContent('#pcStudio')), 'shows "Studio voices (Google Pro)" with Re-record');
@@ -114,6 +114,14 @@ let studioMp3 = null;   // served as the "studio" recording later in the test   
   await page.click('[data-pc="toggle"]');
   // Delivery cues are performed by the studio voices but never read out or shown elsewhere.
   ok(await page.evaluate(() => !/\[laughing\]/.test(document.querySelector('#pcList') ? document.querySelector('#pcList').textContent : '')), 'cues like [laughing] are not shown in the transcript');
+  // Storage meter, and deleting an episode frees its recording's space.
+  await page.click('[data-pc="list"]');
+  await page.waitForSelector('#pcStore.pc-store', { timeout: 5000 }).catch(() => {});
+  ok(/33 MB of 1.00 GB used/.test(await page.textContent('#pcBody')) && /room for about \d+ more 20-minute episodes/.test(await page.textContent('#pcBody')), 'the episode list shows studio storage used and room left');
+  page.once('dialog', d => d.accept());
+  await page.click('[data-pc="delete"]');
+  await page.click('.modal:not([hidden]) .btn-danger').catch(() => {});
+  await page.waitForFunction(() => (window.__mock.assetDeletes || []).length > 0, null, { timeout: 5000 }).then(() => ok(true, 'deleting an episode deletes its studio recording too'), () => ok(false, 'deleting an episode deletes its studio recording too'));
   ok(errs.length === 0, 'no page errors ' + errs.join(' | '));
   await b.close();
 })();

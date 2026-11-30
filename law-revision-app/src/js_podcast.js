@@ -105,10 +105,29 @@
   function deletePodcast(id) {
     var p = state.podcasts.filter(function (x) { return x.id === id; })[0];
     if (p) pcIdb('del', 'ep:' + pcSig(p));
+    // The studio recording lives in the app's own storage: delete it too, to free the space.
+    var bid = p && p.studio && /^\/_blob\/([0-9a-f]{32})/.exec(p.studio.url || '');
+    if (bid) { pcIdb('del', 'studio:' + p.studio.url); pcAssets().then(function (a) { if (a) return a.delete(bid[1]); }).then(function () { pcStorage(); }, function () {}); }
     state.podcasts = state.podcasts.filter(function (x) { return x.id !== id; });
     if (store.mode === 'cloud' && claudeCaps.db) return claudeCaps.db.collection('podcast').doc(id).delete().then(null, function () {});
     try { kvSet(PC_KEY, JSON.stringify(readLocalPodcasts().filter(function (x) { return x && x.id !== id; }))); } catch (e) { /* ignore */ }
     return Promise.resolve();
+  }
+  // How much of the app's storage (1 GB) the studio recordings use, for the meter in the episode list.
+  function pcAssets() { return window.claude && typeof window.claude.use === 'function' && pcStudioOn() ? window.claude.use('assets').then(null, function () { return null; }) : Promise.resolve(null); }
+  function pcStorage() {
+    return pcAssets().then(function (a) { return a ? a.list() : null; }).then(function (r) {
+      pc.storage = r && r.usage ? r.usage : null;
+      var el = $('#pcStore'); if (el) el.outerHTML = pcStorageHTML();
+    }, function () { pc.storage = null; });
+  }
+  function pcStorageHTML() {
+    var u = pc.storage;
+    if (!u || !u.maxBytes) return '<div id="pcStore"></div>';
+    var mb = function (b) { return b >= 1e9 ? (b / 1073741824).toFixed(2) + ' GB' : Math.round(b / 1048576) + ' MB'; };
+    var pct = Math.min(100, u.bytes / u.maxBytes * 100), left = Math.max(0, u.maxBytes - u.bytes);
+    return '<div id="pcStore" class="pc-store' + (pct > 85 ? ' full' : '') + '"><div><b>Studio storage</b> ' + mb(u.bytes) + ' of ' + mb(u.maxBytes) + ' used · room for about <b>' + Math.floor(left / 15e6) + '</b> more 20-minute episodes (or ' + Math.floor(left / 4e6) + ' 5-minute ones)</div>' +
+      '<div class="pc-prog"><i style="width:' + pct.toFixed(1) + '%"></i></div>' + (pct > 85 ? '<small>Nearly full: save episodes you want to keep (Save audio), then delete old ones here to make room.</small>' : '') + '</div>';
   }
   function renderPodcastCount() { var c = $('#pcCount'); if (c) c.textContent = String(state.podcasts.length); }
   function importPodcasts(list) {
@@ -549,7 +568,7 @@
 
   /* ---- the window ---- */
   function openPodcast() {
-    pcLoadTts();
+    pcLoadTts(); pcStorage();
     if (pc.view !== 'gen' || !pc.job) pc.view = pc.cur && pc.view === 'play' ? 'play' : 'list';
     renderPodcast(); openModal($('#pcModal')); pcMini();
   }
@@ -632,7 +651,7 @@
       return;
     }
     var list = state.podcasts.slice().sort(function (a, b) { return a.createdAt < b.createdAt ? 1 : -1; });
-    body.innerHTML = '<div class="pc-hero">' + '<div><b>Ratio FM</b><span>Extra Time with Jess &amp; Marcus — law explained like match day.</span></div></div>' +
+    body.innerHTML = '<div class="pc-hero">' + '<div><b>Ratio FM</b><span>Extra Time with Jess &amp; Marcus — law explained like match day.</span></div></div>' + (pcStudioOn() ? pcStorageHTML() : '') +
       (list.length ? '<div class="rn-list">' + list.map(function (p) {
         var mins = Math.max(1, Math.round(p.segs.reduce(function (n, s) { return n + pcEstSeg(s); }, 0) / 60));
         return '<div class="rn-item pc-item"><div class="pc-thumb">' + pcCover(p) + '</div><div class="rn-item-text"><b>' + esc(p.title) + '</b><span>' + (p.module ? esc(MODULE_LABEL[p.module]) + ' · ' : '') + (p.length === 'quick' ? 'Quick refresher' : 'Full episode') + ' · about ' + mins + ' min · ' +

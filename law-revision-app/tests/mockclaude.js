@@ -236,6 +236,7 @@
     });
   }
   sample.json = function (input, opts) { return sample(input, Object.assign({}, opts, { onText: null })).then(function (r) { return JSON.parse(r.text); }); };
+  var assets = { list: function () { return Promise.resolve({ assets: [], usage: { files: 4, bytes: 33 * 1048576, maxFiles: 5000, maxBytes: 1073741824 } }); }, delete: function (id) { (window.__mock.assetDeletes = window.__mock.assetDeletes || []).push(id); return Promise.resolve({}); } };
   var downloads = { save: function (r) { window.__mock.saved = { filename: r.filename, size: r.data.length, data: r.data }; return Promise.resolve({}); } };
   // A stand-in for the platform voice: each line "plays" for __ttsLineMs, firing onLine / onState like the real one.
   var tl = { state: [], line: [] }, cur = null;
@@ -271,5 +272,5 @@
     onLine: function (f) { tl.line.push(f); return function () {}; },
     onPosition: function () { return function () {}; }
   };
-  window.claude = { use: function (n) { return Promise.resolve(n === 'db' ? (window.__noDb ? null : db) : n === 'sample' ? sample : n === 'downloads' ? downloads : n === 'tts' ? (window.__noTts ? null : tts) : null); } };
+  window.claude = { use: function (n) { return Promise.resolve(n === 'db' ? (window.__noDb ? null : db) : n === 'sample' ? sample : n === 'downloads' ? downloads : n === 'assets' ? assets : n === 'tts' ? (window.__noTts ? null : tts) : null); } };
 })();

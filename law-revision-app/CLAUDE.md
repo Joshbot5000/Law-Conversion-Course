@@ -144,6 +144,8 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   (`pcStudioLoad`: fetch once, cached in IndexedDB `lr-podcasts` 'studio:<url>'). Script lines may start with cues like [laughing],
   [sigh], [uhm], [short pause] (performed by Google; stripped by `pcSay` for Kokoro, Claude tts and the transcript).
   Capabilities on the main artifact now: sample, tts, db (owner rule), downloads, assets, mcp (Claude Code Remote: fire_trigger).
+  Asset store: 1 GB per artifact (~15 MB per 20-min episode at 96 kbps ≈ 65 episodes). Ratio FM's list shows a storage meter
+  (`pcStorage`: assets.list().usage); deleting an episode deletes its /_blob/ recording too. Uploads must be video/mp4 (MP3 refused).
 - Modules: Constitutional / Administrative ('public') was merged into English Legal System ('els') at the owner's request
   (it is one module). `MODULE_ALIAS`/`modId` in `src/data.js` read anything still stored as 'public' as 'els' (cards, sources,
   notes, posters, videos, quiz levels `public|topic`, exam dates). The live library was migrated too. Don't re-add 'public'.
