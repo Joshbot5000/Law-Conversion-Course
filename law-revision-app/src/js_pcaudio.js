@@ -328,11 +328,11 @@
   }
   function pcInt16(a) { var o = new Int16Array(a.length); for (var i = 0; i < a.length; i++) { var x = Math.max(-1, Math.min(1, a[i])); o[i] = x < 0 ? x * 32768 : x * 32767; } return o; }
   // MP3 (64 kbps mono, constant bit rate, so pieces can simply be joined end to end). Yields to the page as it goes.
-  function pcEncode(audio) {
+  function pcEncode(audio, kbps) {
     return pcLame().then(function (lame) {
       var pcm = pcInt16(audio);
       if (!lame) return { blob: pcWav(pcm), type: 'wav' };
-      var enc = new lame.Mp3Encoder(1, PC_SR, 64), out = [], at = 0, block = PC_SR * 4;
+      var enc = new lame.Mp3Encoder(1, PC_SR, kbps || 64), out = [], at = 0, block = PC_SR * 4;
       return new Promise(function (resolve) {
         (function step() {
           var end = Math.min(pcm.length, at + block);

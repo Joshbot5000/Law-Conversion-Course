@@ -30,7 +30,7 @@
   };
   var PC_RATES = [[0.85, '0.85×'], [1, '1×'], [1.15, '1.15×'], [1.3, '1.3×'], [1.5, '1.5×']];
   var pc = { view: 'list', mode: 'topic', topic: '', concept: '', length: 'full', excluded: {}, job: null, cur: null, rec: null, audio: null, url: '', pi: -1, wait: null, playing: false, seg: 0, line: null,
-    tab: 'chapters', rate: 1, engine: 'record', voices: {}, cv: {}, tts: null, ttsTried: false, liveTok: 0, live: false, liveSrc: [], follow: true };
+    tab: 'chapters', rate: 1, studioModel: 'pro', engine: 'record', voices: {}, cv: {}, tts: null, ttsTried: false, liveTok: 0, live: false, liveSrc: [], follow: true };
   state.podcasts = [];
   if (window.__pcExpose) window.__pc = pc;   // tests only
 
@@ -55,15 +55,37 @@
       length: p.length === 'quick' ? 'quick' : 'full', createdAt: p.createdAt && !isNaN(new Date(p.createdAt).getTime()) ? p.createdAt : nowISO(),
       cardIds: arr(p.cardIds, 80, 120), skipped: arr(p.skipped, 40, 200),
       coverage: p.coverage && typeof p.coverage === 'object' ? { cards: num(p.coverage.cards, 0), covered: num(p.coverage.covered, 0), added: num(p.coverage.added, 0), flagged: num(p.coverage.flagged, 0), offTopic: num(p.coverage.offTopic, 0) } : { cards: 0, covered: 0, added: 0, flagged: 0, offTopic: 0 },
-      segs: segs
+      segs: segs, studio: pcStudioClean(p.studio)
     };
   }
+  // The studio recording (Google's dialogue voices, made outside the page by scripts/studio_podcast.js; see STUDIO in CLAUDE.md).
+  function pcStudioClean(x) {
+    if (!x || typeof x !== 'object' || ['queued', 'recording', 'ready', 'failed'].indexOf(x.status) === -1) return null;
+    var url = typeof x.url === 'string' && /^(\/|https:\/\/)/.test(x.url) ? x.url.slice(0, 500) : '';
+    return { status: x.status === 'ready' && !url ? 'failed' : x.status, model: x.model === 'flash' ? 'flash' : 'pro', url: url, at: s_(x.at, 40), error: s_(x.error, 300),
+      seconds: num(x.seconds, 0), durs: (Array.isArray(x.durs) ? x.durs : []).slice(0, 60).map(function (d) { return Math.max(0, num(d, 0)); }),
+      times: (Array.isArray(x.times) ? x.times : []).slice(0, 60).map(function (t) { return (Array.isArray(t) ? t : []).slice(0, 80).map(function (v) { return Math.max(0, num(v, 0)); }); }) };
+  }
+  // Only the owner's own app (with its claude.ai database) can send episodes to the studio: it uses the owner's Google account.
+  function pcStudioOn() { return EDITION !== 'friends' && store.mode === 'cloud' && !!claudeCaps.db; }
+  function pcStudioReady(p) { return !!(p && p.studio && p.studio.status === 'ready' && p.studio.url && p.studio.durs.length === p.segs.length); }
+  // Square-bracket delivery cues ("[laughing]") are performed by the studio voices; everywhere else they're left out.
+  function pcSay(t) { return String(t).replace(/\[[a-z ]{2,24}\]\s*/gi, '').trim(); }
   function readLocalPodcasts() { try { var d = JSON.parse(kvGet(PC_KEY) || '[]'); return Array.isArray(d) ? d : []; } catch (e) { return []; } }
   function loadLocalPodcasts() { state.podcasts = readLocalPodcasts().map(sanitizePodcast).filter(Boolean); setTimeout(renderPodcastCount, 0); }
   function startPodcastCloud(db) {
     db.collection('podcast').onSnapshot(function (snap) {
       state.podcasts = snap.docs.map(function (d) { return sanitizePodcast(d.data()); }).filter(Boolean);
       renderPodcastCount();
+      // The studio finished (or changed) the episode that's open: pick it up.
+      var now = pc.cur && state.podcasts.filter(function (x) { return x.id === pc.cur.id; })[0];
+      if (now && JSON.stringify(now.studio) !== JSON.stringify(pc.cur.studio)) {
+        var became = pcStudioReady(now) && !pcStudioReady(pc.cur);
+        pc.cur = now;
+        if (became && !pc.playing) { if (pc.rec) pc.rec.cancelled = true; pc.rec = null; if (pc.url) { URL.revokeObjectURL(pc.url); pc.url = ''; } pc.pi = -1; pcRecord(now); toast('The studio version of “' + now.title + '” is ready.', { type: 'success' }); }
+        else if (became) toast('The studio version is ready — it plays next time you open the episode.');
+        if (pc.view === 'play' && !$('#pcModal').hidden) pcUI();
+      }
       if (!$('#pcModal').hidden && pc.view === 'list') renderPodcast();
     }, function () { /* list stays as it is */ });
   }
@@ -144,6 +166,7 @@
       '- A real live radio show: quick back-and-forth (most lines 1-3 sentences; an explanation can run to 4-5), natural reactions ("Oh, I love that.", "Hang on, hang on.", "Exactly!", "Get in!"), contractions, names used to hand over, a running joke or two, real warmth between the hosts. Never stiff, never a lecture, never a list read out.',
       '- Make it sound like two friends genuinely chatting on air, not reading: they react to each other, finish each other\'s points, tease each other, and get properly excited. Use a little natural hesitation ("I mean,", "look,", "honestly,") but sparingly.',
       '- Interruptions: a short line that cuts in before the other person has quite finished ("Wait, wait.", "No! Really?", "Ha! Exactly.") gets "over": true. Listening noises said quietly WHILE the other host is talking ("Mm-hm.", "Yeah.", "Right.", "Ha!") are their own short line with "under": true (under 6 words; at most one in every four or five lines). Never put information in an "under" or "over" line.',
+      '- Natural delivery cues: a line may START with one cue in square brackets that the voice actors perform: [laughing], [sigh], [uhm] or [short pause]. Use them like real people would: a genuine laugh at a joke or a callback, a sigh at a tough rule. Sparingly: [laughing] at most once every 8-10 lines.',
       '- Delivery: "tone": "up" for excited, punchy lines (goals, big reveals, banter); "tone": "calm" for careful explanations of a rule; leave it out otherwise.',
       '- Clarity first: one idea at a time; say the rule in plain words, then the legal words, then an example. Repeat the key test at least twice in different ways across the show ("if you\'ve just tuned in…"). The listener can\'t see anything, so spell out structure ("three things: one…, two…, three…") and never say "as you can see".',
       '- The sports analogies are vivid and fun, but each maps exactly onto the law and is explained back in plain legal terms; they are clearly analogies, never presented as law.',
@@ -217,8 +240,9 @@
       segs = segs.slice(0, at).concat([pcIdent()]).concat(segs.slice(at));
       var c = pcCoverage(segs, pool, arr(r.offTopic, 60, 120));
       var p = sanitizePodcast({ id: uid('pc'), title: s_(r.title, 120) || label, topic: label, module: t ? t.module : (pool[0] && pool[0].module) || '', length: pc.length, createdAt: nowISO(),
-        cardIds: pool.map(function (e) { return e.id; }), coverage: c.cov, skipped: c.skipped, segs: c.segs });
-      return savePodcast(p).then(function () { pc.job = null; pcOpen(p); renderPodcastCount(); toast('New episode: “' + p.title + '”.', { type: 'success' }); });
+        cardIds: pool.map(function (e) { return e.id; }), coverage: c.cov, skipped: c.skipped, segs: c.segs,
+        studio: pcStudioOn() && pc.studioModel !== 'off' ? { status: 'queued', model: pc.studioModel, at: nowISO() } : null });
+      return savePodcast(p).then(function () { pc.job = null; if (p.studio) pcStudioPoke(); pcOpen(p); renderPodcastCount(); toast('New episode: “' + p.title + '”.', { type: 'success' }); });
     }).then(null, function (err) {
       if (err && err.code === 'cancelled') return;
       if (err && (err.code === 'not_granted' || err.code === 'sampling_disabled')) claudeCaps.sample = null;
@@ -240,7 +264,8 @@
     if (cur.trim()) out.push(cur.trim());
     return out.length ? out : [String(t)];
   }
-  function pcRecord(p) {
+  function pcRecord(p, local) {
+    if (!local && pcStudioReady(p)) return pcStudioLoad(p);
     var sig = pcSig(p);
     if (pc.rec && pc.rec.sig === sig) return pc.rec;
     if (pc.rec) pc.rec.cancelled = true;
@@ -279,12 +304,29 @@
     });
     return rec;
   }
+  // The studio recording: fetched once from the app's own storage, then kept in this browser for offline listening.
+  function pcStudioLoad(p) {
+    var st = p.studio, sig = 'studio:' + st.url;
+    if (pc.rec && pc.rec.sig === sig) return pc.rec;
+    if (pc.rec) pc.rec.cancelled = true;
+    var rec = pc.rec = { sig: sig, p: p, studio: true, clips: {}, parts: [], durs: st.durs.slice(), times: st.times, full: null, done: false, error: '', step: 'Fetching the studio recording…', cancelled: false, made: 0, type: 'mp3' };
+    pcIdb('get', sig).then(function (hit) {
+      if (rec.cancelled) return null;
+      if (hit && hit.blob) return hit.blob;
+      return fetch(st.url).then(function (r) { if (!r.ok) throw new Error('The studio recording couldn\'t be downloaded (' + r.status + ').'); return r.blob(); })
+        .then(function (b) { pcIdb('put', sig, { blob: b }); return b; });
+    }).then(function (b) {
+      if (rec.cancelled || !b) return;
+      rec.full = b.type ? b : new Blob([b], { type: 'audio/mpeg' }); rec.done = true; rec.made = p.segs.length; rec.step = ''; pcRecUpdate();
+    }, function (err) { if (!rec.cancelled) { rec.error = (err && err.message) || 'The studio recording couldn\'t be loaded.'; pcRecUpdate(); } });
+    return rec;
+  }
   // Ask the engines for every line of segment i (they work through the queue in order).
   function pcSegClips(p, i) {
     var sg = p.segs[i];
     return Promise.all(sg.lines.map(function (l, li) {
       var voice = pcVoice(l.who, sg), speed = Math.round(PC_CAST[l.who].speed * (l.tone === 'up' ? 1.07 : l.tone === 'calm' ? 0.94 : 1) * 100) / 100;
-      return Promise.all(pcChunks(l.text).map(function (ch, k) { return pvSay('pc|' + p.id + '|' + i + '|' + li + '|' + k + '|' + voice + '|' + speed, ch, voice, speed, false, true); })).then(function (parts) {
+      return Promise.all(pcChunks(pcSay(l.text)).map(function (ch, k) { return pvSay('pc|' + p.id + '|' + i + '|' + li + '|' + k + '|' + voice + '|' + speed, ch, voice, speed, false, true); })).then(function (parts) {
         parts = parts.map(pcTrim);
         var gap = Math.round(PC_SR * 0.09), n = parts.reduce(function (a, x) { return a + x.length; }, 0) + gap * (parts.length - 1), audio = new Float32Array(n), at = 0;
         parts.forEach(function (x) { audio.set(x, at); at += x.length + gap; });
@@ -462,7 +504,7 @@
     var tok = ++pc.liveTok, p = pc.cur; pc.live = true; pc.lpaused = false; pc.playing = true;
     try { if (pvCtx().state === 'suspended') pvCtx().resume(); } catch (e) { /* ignore */ }
     var still = function () { return tok === pc.liveTok; };
-    var speakRun = function (i, lines) { return t.speak(lines.map(function (x) { return { text: x.l.text, voice: pc.cv[x.l.who] || PC_CAST[x.l.who].cv, id: 'p' + i + '_' + x.li }; }), { rate: pc.rate }); };
+    var speakRun = function (i, lines) { return t.speak(lines.map(function (x) { return { text: pcSay(x.l.text), voice: pc.cv[x.l.who] || PC_CAST[x.l.who].cv, id: 'p' + i + '_' + x.li }; }), { rate: pc.rate }); };
     var playSeg = function (i) {
       if (!still()) return;
       if (i >= p.segs.length) { pc.live = false; pc.playing = false; pc.ended = true; pcUI(); return; }
@@ -515,8 +557,37 @@
     if (pc.cur && pc.cur.id !== p.id) { pcStop(); if (pc.url) { URL.revokeObjectURL(pc.url); pc.url = ''; } pc.pi = -1; if (pc.audio) pc.audio.removeAttribute('src'); }
     pc.cur = p; pc.seg = 0; pc.line = null; pc.pos = 0; pc.ended = false; pc.view = 'play';
     pcMakeArt(p);
-    if (pc.engine !== 'claude' || !pc.tts) pcRecord(p);
+    if (pc.rec && pc.rec.p && pc.rec.p.id !== p.id) { pc.rec.cancelled = true; pc.rec = null; }
+    // Waiting for the studio: don't spend the phone's battery recording it again (unless asked: "Listen now").
+    if ((pc.engine !== 'claude' || !pc.tts) && !(p.studio && !pcStudioReady(p) && p.studio.status !== 'failed')) pcRecord(p);
     renderPodcast();
+  }
+  // Wake the studio: fires the owner's "Ratio FM studio" scheduled task (a Claude Code cloud session that runs
+  // scripts/STUDIO.md) through the Claude Code Remote connector. If that isn't allowed here, the episode simply waits
+  // in the queue until the studio next runs.
+  var PC_STUDIO_TRIGGER = 'trig_01H31C1DMzUm2bn3UKmkB2kw';
+  function pcStudioPoke() {
+    if (!window.claude || typeof window.claude.use !== 'function') return;
+    window.claude.use('mcp').then(function (m) {
+      if (!m) return;
+      return m.callTool('Claude Code Remote', 'fire_trigger', { trigger_id: PC_STUDIO_TRIGGER, text: 'An episode was just queued in the app.' });
+    }).then(null, function (err) { pc.pokeErr = (err && (err.code || err.message)) || 'failed'; });
+  }
+  // Send this episode to the studio (again).
+  function pcStudioQueue(p) {
+    if (!pcStudioOn()) return;
+    var next = Object.assign({}, p, { studio: { status: 'queued', model: pc.studioModel === 'flash' ? 'flash' : 'pro', at: nowISO() } });
+    savePodcast(sanitizePodcast(next)).then(function () { pc.cur = sanitizePodcast(next); pcUI(); toast('Sent to the studio. It appears here by itself when it\'s recorded.'); pcStudioPoke(); }, function () { toast('It couldn\'t be sent to the studio.', { type: 'error' }); });
+  }
+  function pcStudioHTML() {
+    var p = pc.cur; if (!p || !pcStudioOn()) return '';
+    var st = p.studio, M = function (m) { return m === 'flash' ? 'Flash' : 'Pro'; };
+    var sel = '<label class="vd-sel">Studio voices <select id="pcStudioModel"><option value="pro"' + (pc.studioModel === 'pro' ? ' selected' : '') + '>Google Pro (best)</option><option value="flash"' + (pc.studioModel === 'flash' ? ' selected' : '') + '>Google Flash (cheaper)</option><option value="off"' + (pc.studioModel === 'off' ? ' selected' : '') + '>Off (free voices only)</option></select></label>';
+    if (pcStudioReady(p)) return '<div class="pc-studio-st ok">🎙 <b>Studio voices</b> (Google ' + M(st.model) + ')' + (st.at ? ' · ' + esc(new Date(st.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })) : '') + ' <button type="button" class="btn btn-sm btn-ghost" data-pc="studio">Re-record</button>' + sel + '</div>';
+    if (st && (st.status === 'queued' || st.status === 'recording')) return '<div class="pc-studio-st">🎙 ' + (st.status === 'recording' ? '<b>Recording in the studio now…</b>' : '<b>Waiting for the studio</b> (Google ' + M(st.model) + ' voices). It appears here by itself when it\'s ready.') +
+      (pc.rec ? '' : ' <button type="button" class="btn btn-sm" data-pc="local">Listen now with the free voices</button>') + '</div>';
+    return '<div class="pc-studio-st">' + (st && st.status === 'failed' ? '<span class="warn">The studio couldn\'t record it' + (st.error ? ': ' + esc(st.error) : '') + '</span> ' : 'Want human-sounding hosts? ') +
+      '<button type="button" class="btn btn-sm btn-primary" data-pc="studio">🎙 Record with studio voices</button>' + sel + '</div>';
   }
   function pcCastHTML() {
     var used = {}; pc.cur.segs.forEach(function (s) { s.lines.forEach(function (l) { used[l.who] = true; }); });
@@ -537,7 +608,7 @@
         '<div class="pc-meta">' + (p.module ? esc(MODULE_LABEL[p.module]) + ' · ' : '') + (p.length === 'quick' ? 'Quick refresher' : 'Full episode') + ' · <b class="vd-cov">covers ' + c.covered + (c.added ? ' + ' + c.added : '') + ' of ' + plural(c.cards, 'card') + '</b>' + (c.added ? ' (' + c.added + ' added in "From the Notebook")' : '') + (c.flagged ? ' · <b class="vd-bad">' + c.flagged + ' case name' + (c.flagged > 1 ? 's' : '') + ' to check</b>' : '') + (c.offTopic ? ' · ' + c.offTopic + ' off-topic left out' : '') + '</div>' +
         '<div class="pc-seg" id="pcSegNow"></div><div class="pc-cast" id="pcCast">' + pcCastHTML() + '</div></div></div>' +
         '<div class="pc-bar"><div class="pc-track" id="pcTrack"><div class="pc-fill" id="pcFill"></div><div class="pc-ticks" id="pcTicks"></div></div><span class="pc-time" id="pcTime">0:00</span></div>' +
-        '<div class="pc-ctl" id="pcCtl"></div><div class="pc-rec" id="pcRec"></div>' +
+        '<div class="pc-ctl" id="pcCtl"></div><div class="pc-rec" id="pcRec"></div><div id="pcStudio"></div>' +
         '<div class="seg pc-tabs"><button type="button" class="seg-btn' + (pc.tab === 'chapters' ? ' on' : '') + '" data-pc="tab" data-t="chapters">Running order</button><button type="button" class="seg-btn' + (pc.tab === 'script' ? ' on' : '') + '" data-pc="tab" data-t="script">Transcript</button><button type="button" class="seg-btn' + (pc.tab === 'voices' ? ' on' : '') + '" data-pc="tab" data-t="voices">Voices</button></div>' +
         '<div class="pc-list" id="pcList"></div>';
       foot.innerHTML = '<button type="button" class="btn" data-pc="list">← All episodes</button><span class="spacer"></span><button type="button" class="btn" data-close>Close</button>';
@@ -589,6 +660,8 @@
       else if (rec.done) r.innerHTML = '<span class="pc-ok">✓ Recorded and saved on this device — replays instantly, even offline.</span>';
       else r.innerHTML = '<span class="spinner"></span> ' + esc(rec.step || 'Recording…') + ' <span class="muted">· ' + rec.made + ' of ' + pc.cur.segs.length + ' segments ready' + (rec.made ? ' — you can start listening now' : '') + '</span><div class="pc-prog"><i style="width:' + Math.round(rec.made / pc.cur.segs.length * 100) + '%"></i></div>';
     }
+    var stEl = $('#pcStudio'); if (stEl) stEl.innerHTML = pcStudioHTML();
+    if (r && !rec && pc.cur && pc.cur.studio && !pcStudioReady(pc.cur)) r.innerHTML = '';
     var air = $('#pcOnAir'); if (air) air.classList.toggle('on', !!playing);
     var ticks = $('#pcTicks');
     if (ticks && !live) { var st = pcStarts(), tot = st[st.length - 1] || 1; ticks.innerHTML = st.slice(1, -1).map(function (s) { return '<i style="left:' + (s / tot * 100) + '%"></i>'; }).join(''); }
@@ -624,7 +697,7 @@
       el.innerHTML = '<label class="pc-follow"><input type="checkbox" id="pcFollow"' + (pc.follow ? ' checked' : '') + '> Follow along</label>' + p.segs.map(function (sg, i) {
         return '<div class="pc-sec"><h4 data-seg="' + i + '">' + esc(sg.title) + '</h4>' + sg.lines.map(function (l, li) {
           var c = PC_CAST[l.who], nm = l.who === 'caller' && sg.caller && sg.caller.name ? sg.caller.name : c.name;
-          return '<p class="pc-line" data-pc="line" data-s="' + i + '" data-l="' + li + '"><b style="color:' + c.col + '">' + esc(nm) + '</b> ' + esc(l.text) + (l.pause ? ' <em class="muted">(' + l.pause + ' seconds to think)</em>' : '') + '</p>';
+          return '<p class="pc-line" data-pc="line" data-s="' + i + '" data-l="' + li + '"><b style="color:' + c.col + '">' + esc(nm) + '</b> ' + esc(pcSay(l.text)) + (l.pause ? ' <em class="muted">(' + l.pause + ' seconds to think)</em>' : '') + '</p>';
         }).join('') + (sg.warn && sg.warn.length ? '<p class="warn small">Not in your cards — check: ' + esc(sg.warn.join(', ')) + '</p>' : '') + '</div>';
       }).join('');
       pcNowShow();
@@ -661,6 +734,8 @@
     else if (a === 'line') { var s = +el.getAttribute('data-s'), l = +el.getAttribute('data-l'); if (pc.engine === 'claude' && pc.tts) pcLivePlay(s); else { var tm = pc.rec && pc.rec.times[s]; pcPlayAt(pcStarts()[s] + (tm ? tm[l] : 0)); } }
     else if (a === 'tab') { pc.tab = el.getAttribute('data-t'); document.querySelectorAll('.pc-tabs .seg-btn').forEach(function (b) { b.classList.toggle('on', b === el); }); pcList(); }
     else if (a === 'save') pcSave();
+    else if (a === 'studio') pcStudioQueue(pc.cur);
+    else if (a === 'local') { pcRecord(pc.cur, true); pcUI(); }
     else if (a === 'hear') { var w = el.getAttribute('data-who'); if (pc.tts) pc.tts.speak('Hi, I\'m ' + PC_CAST[w].name + ', and this is Ratio FM.', { voice: pc.cv[w] || PC_CAST[w].cv, rate: pc.rate }).then(null, function () {}); }
     else if (a === 'delete') {
       var m = state.podcasts.filter(function (x) { return x.id === id; })[0]; if (!m) return;
@@ -676,6 +751,7 @@
       if (pp.cv && typeof pp.cv === 'object') Object.keys(pp.cv).forEach(function (w) { if (PC_CAST[w] && VD_VOICES[pp.cv[w]]) pc.cv[w] = pp.cv[w]; });
       if (pp.engine === 'claude') pc.engine = 'claude';
       if (pp.length === 'quick') pc.length = 'quick';
+      if (pp.studio === 'flash' || pp.studio === 'off') pc.studioModel = pp.studio;
     } catch (e) { /* ignore */ }
     $('#pcBtn').addEventListener('click', function () { openPodcast(); });
     var m = $('#pcModal');
@@ -696,6 +772,7 @@
       else if (t.id === 'pcRate') { pc.rate = +t.value || 1; pcPref('rate', pc.rate); if (pc.audio) { pc.audio.playbackRate = pc.rate; pc.audio.defaultPlaybackRate = pc.rate; } if (pc.live && pc.tts && pc.tts.setRate) pc.tts.setRate(pc.rate).then(null, function () {}); }
       else if (t.id === 'pcEngine') { pcStop(); pc.engine = t.value === 'claude' ? 'claude' : 'record'; pcPref('engine', pc.engine); if (pc.engine === 'record' && pc.cur) pcRecord(pc.cur); renderPodcast(); }
       else if (t.id === 'pcFollow') pc.follow = t.checked;
+      else if (t.id === 'pcStudioModel') { pc.studioModel = t.value; pcPref('studio', t.value); toast(t.value === 'off' ? 'New episodes will use the free voices only.' : 'New episodes go to the studio with Google ' + (t.value === 'flash' ? 'Flash' : 'Pro') + ' voices.'); }
       else if (t.matches('[data-pcvoice]')) {
         var w = t.getAttribute('data-pcvoice'); if (t.value) pc.voices[w] = t.value; else delete pc.voices[w];
         pcPref('voices', pc.voices); var was = pcNow(); pcStop(); if (pc.url) { URL.revokeObjectURL(pc.url); pc.url = ''; } pc.pi = -1; pc.pos = was;

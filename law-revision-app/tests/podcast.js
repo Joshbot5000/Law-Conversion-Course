@@ -7,7 +7,8 @@ const T = __dirname, LIBS = path.join(T, '..', 'libs');
 const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process.exitCode = 1; };
 const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net/npm/ https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob:; font-src 'self' data: blob: https://fonts.gstatic.com; media-src 'self' data: blob:; connect-src 'self' blob: https://fonts.googleapis.com https://fonts.gstatic.com; worker-src 'self' blob:";
 if (!fs.existsSync(path.join(LIBS, 'phone-voice', 'manifest-v2.json'))) { console.log('skip: libs/phone-voice is missing (see scripts/fetch_libs.sh)'); process.exit(0); }
-const OUT = process.env.PC_OUT;   // optional: where to save the recorded test episode
+const OUT = process.env.PC_OUT;
+let studioMp3 = null;   // served as the "studio" recording later in the test   // optional: where to save the recorded test episode
 (async () => {
   const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
   const ctx = await b.newContext({ viewport: { width: 1360, height: 900 }, acceptDownloads: true });
@@ -21,12 +22,13 @@ const OUT = process.env.PC_OUT;   // optional: where to save the recorded test e
   await ctx.route('https://app.test/**', r => {
     const u = new URL(r.request().url());
     if (u.pathname === '/app/index.html') return r.fulfill({ path: path.join(T, 'online_wrapped.html'), contentType: 'text/html', headers: { 'content-security-policy': CSP } });
+    if (u.pathname.startsWith('/_blob/') && studioMp3) return r.fulfill({ body: studioMp3, contentType: 'audio/mpeg' });
     const m = /^\/app\/tts\/(.+)$/.exec(u.pathname);
     if (m && fs.existsSync(path.join(LIBS, 'phone-voice', m[1]))) return r.fulfill({ path: path.join(LIBS, 'phone-voice', m[1]), contentType: m[1].endsWith('.json') ? 'application/json' : 'application/wasm' });
     r.fulfill({ status: 404, body: '' });
   });
   await ctx.addInitScript({ path: path.join(T, 'sample_seed.js') });
-  await ctx.addInitScript(() => { window.__noTts = true; window.__pcExpose = true; });
+  await ctx.addInitScript(() => { window.__noTts = true; window.__pcExpose = true; try { if (!sessionStorage.getItem('pcInit')) { localStorage.setItem('lawRevisionApp.v1.podcastPrefs', JSON.stringify({ studio: 'off' })); sessionStorage.setItem('pcInit', '1'); } } catch (e) {} });
   await ctx.addInitScript({ path: path.join(T, 'mockclaude.js') });
   const page = await ctx.newPage(); const errs = [], csp = [];
   page.on('pageerror', e => errs.push(e.message));
@@ -92,6 +94,26 @@ const OUT = process.env.PC_OUT;   // optional: where to save the recorded test e
   await page.click('#pcMini .pc-mini-t').catch(() => page.click('#pcBtn'));
   await page.click('[data-pc="list"]'); await page.click('[data-pc="open"]');
   await page.waitForFunction(() => /Recorded and saved/.test(document.querySelector('#pcRec').textContent), null, { timeout: 5000 }).then(() => ok(true, 'a saved episode is ready again at once'), () => ok(false, 'a saved episode is ready again at once'));
+  // The studio: new episodes are queued for Google's voices; when the studio has recorded one, the app plays that.
+  studioMp3 = Buffer.from(await page.evaluate(async () => { const u = new Uint8Array(await window.__pc.rec.full.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(s); }), 'base64');
+  ok(await page.$('#pcStudio [data-pc="studio"]'), 'the owner is offered "Record with studio voices"');
+  await page.selectOption('#pcStudioModel', 'pro');
+  await page.click('#pcStudio [data-pc="studio"]');
+  await page.waitForFunction(() => window.__pc.cur.studio && window.__pc.cur.studio.status === 'queued');
+  const queued = await page.evaluate(async () => { const db = await window.claude.use('db'); const d = await db.collection('podcast').doc(window.__pc.cur.id).get(); return d.data().studio; });
+  ok(queued && queued.status === 'queued' && queued.model === 'pro', 'the episode is queued for the studio in the database (Google Pro)');
+  ok(/Waiting for the studio/.test(await page.textContent('#pcStudio')), 'shows it\'s waiting for the studio');
+  await page.evaluate(async () => {
+    const p = window.__pc.cur, durs = window.__pc.rec.durs.slice(), db = await window.claude.use('db');
+    await db.collection('podcast').doc(p.id).update({ studio: { status: 'ready', model: 'pro', url: '/_blob/0123abcd', durs: durs, times: [], seconds: durs.reduce((a, v) => a + v, 0), at: new Date().toISOString() } });
+  });
+  await page.waitForFunction(() => window.__pc.rec && window.__pc.rec.studio && window.__pc.rec.done, null, { timeout: 15000 }).then(() => ok(true, 'when the studio is done, the app fetches its recording by itself'), () => ok(false, 'when the studio is done, the app fetches its recording by itself'));
+  ok(/Studio voices/.test(await page.textContent('#pcStudio')) && /Re-record/.test(await page.textContent('#pcStudio')), 'shows "Studio voices (Google Pro)" with Re-record');
+  await page.click('[data-pc="toggle"]');
+  await page.waitForFunction(() => window.__pc.audio.currentTime > 0.5, null, { timeout: 15000 }).then(() => ok(true, 'the studio recording plays'), () => ok(false, 'the studio recording plays'));
+  await page.click('[data-pc="toggle"]');
+  // Delivery cues are performed by the studio voices but never read out or shown elsewhere.
+  ok(await page.evaluate(() => !/\[laughing\]/.test(document.querySelector('#pcList') ? document.querySelector('#pcList').textContent : '')), 'cues like [laughing] are not shown in the transcript');
   ok(errs.length === 0, 'no page errors ' + errs.join(' | '));
   await b.close();
 })();

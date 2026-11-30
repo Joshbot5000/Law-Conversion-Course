@@ -5,7 +5,7 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
 
 ## Golden rules
 - **Publish updates to the same URL** (Artifact publish with `url` = the link above). Never create a new artifact for
-  the app and never delete it. Capabilities (sample, db with an owner-only rule, downloads, tts) carry forward; leave them alone (omit `capabilities` on publish).
+  the app and never delete it. Capabilities (sample, db with an owner-only rule, downloads, tts, assets, mcp for the studio) carry forward; leave them alone (omit `capabilities` on publish).
 - **Never delete, overwrite or "reset" the owner's cards**, and never write to the artifact database unless asked.
   Any change to how entries are stored must keep old entries loading (see `sanitizeEntry` in `src/js_core.js`).
 - **This repo is public.** Never commit the owner's library, exports, textbook text or lecture notes. Tests use only
@@ -128,6 +128,22 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   (up ×1.07 / calm ×0.94 pace); pauses vary (seeded per segment); studio voices get warmth/presence EQ, compression and a small room.
   Kokoro cannot laugh: laughter is written as words ("Ha!"). Optional "Claude studio voices (live)" engine reads it with
   the tts capability (per-role voice picker; stings via WebAudio). Test: `tests/podcast.js` (real voices; PC_OUT=file saves the mp3).
+- STUDIO (human-sounding podcasts, owner's choice after trying free voices): Google Gemini dialogue voices via Google Cloud
+  Text-to-Speech (`texttospeech.googleapis.com`, models gemini-2.5-pro-tts / gemini-2.5-flash-tts, multi-speaker: both hosts in ONE
+  request, like NotebookLM). The CSP stops the page calling Google, so episodes are recorded OUTSIDE the page by
+  `scripts/studio_podcast.js` (curl to Google through the cloud environment's proxy → each segment mixed with js_pcaudio.js in headless
+  Chromium → MP3 96 kbps + `<mp3>.json` {durs, times}). Auth: the `law-conversion-course` cloud environment has an OAuth 2.0 JWT bearer
+  network secret (service account claude-podcast@gen-lang-client-0689305156, scope cloud-platform, roles Service Usage Consumer +
+  Vertex AI User) for texttospeech.googleapis.com; billing = Google Cloud free trial. (The free AI Studio key route is impossible:
+  network secrets can't send x-goog-api-key and the Gemini API refuses service accounts.)
+  Flow: owner's app (`pcStudioOn`: main edition + cloud db only) queues new episodes as `studio: {status: 'queued', model}`
+  (`pc.studioModel`, prefs `studio`: pro default / flash / off) and fires the scheduled task "Ratio FM studio"
+  (trig_01H31C1DMzUm2bn3UKmkB2kw, fresh session per fire, env law-conversion-course) via the `mcp` capability → Claude Code Remote
+  `fire_trigger` (`pcStudioPoke`). That session follows `scripts/STUDIO.md`: status recording → render → upload the MP3 as an artifact
+  ASSET (page declares `assets`) → `studio: {status: 'ready', url, durs, times, seconds, model, at}`. The app's snapshot picks it up
+  (`pcStudioLoad`: fetch once, cached in IndexedDB `lr-podcasts` 'studio:<url>'). Script lines may start with cues like [laughing],
+  [sigh], [uhm], [short pause] (performed by Google; stripped by `pcSay` for Kokoro, Claude tts and the transcript).
+  Capabilities on the main artifact now: sample, tts, db (owner rule), downloads, assets, mcp (Claude Code Remote: fire_trigger).
 - Modules: Constitutional / Administrative ('public') was merged into English Legal System ('els') at the owner's request
   (it is one module). `MODULE_ALIAS`/`modId` in `src/data.js` read anything still stored as 'public' as 'els' (cards, sources,
   notes, posters, videos, quiz levels `public|topic`, exam dates). The live library was migrated too. Don't re-add 'public'.
