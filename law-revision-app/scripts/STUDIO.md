@@ -8,8 +8,9 @@ Google's dialogue voices. Work quietly and quickly; touch nothing else in the ap
   `studio.status` is `"queued"`.
 
 ## Steps
-1. In the repository checkout (`law-revision-app/`), use the branch `add-law-revision-app`
-   (`git fetch origin add-law-revision-app && git checkout add-law-revision-app` if needed).
+1. Get the code (a public repository; scheduled sessions start without it):
+   `git clone --depth 1 -b add-law-revision-app https://github.com/Joshbot5000/Law-Conversion-Course.git /home/user/lcc`
+   and run everything below from `/home/user/lcc/law-revision-app`.
 2. If `law-revision-app/libs/lamejs-1.2.1/lame.min.js` is missing:
    `mkdir -p libs/lamejs-1.2.1 && curl -sSL https://registry.npmjs.org/lamejs/-/lamejs-1.2.1.tgz | tar xz -C libs/lamejs-1.2.1 --strip-components=1`
 3. List the `podcast` collection (ArtifactData `list`, with `out_dir` in /tmp). Take the episodes whose
