@@ -317,7 +317,7 @@
         .then(function (b) { pcIdb('put', sig, { blob: b }); return b; });
     }).then(function (b) {
       if (rec.cancelled || !b) return;
-      rec.full = b.type ? b : new Blob([b], { type: 'audio/mpeg' }); rec.done = true; rec.made = p.segs.length; rec.step = ''; pcRecUpdate();
+      rec.full = b.type ? b : new Blob([b], { type: 'video/mp4' }); rec.type = /mpeg/.test(rec.full.type) ? 'mp3' : 'm4a'; rec.done = true; rec.made = p.segs.length; rec.step = ''; pcRecUpdate();
     }, function (err) { if (!rec.cancelled) { rec.error = (err && err.message) || 'The studio recording couldn\'t be loaded.'; pcRecUpdate(); } });
     return rec;
   }
@@ -712,7 +712,7 @@
   function pcPref(k, v) { try { var p = JSON.parse(localStorage.getItem('lawRevisionApp.v1.podcastPrefs') || '{}'); p[k] = v; localStorage.setItem('lawRevisionApp.v1.podcastPrefs', JSON.stringify(p)); } catch (e) { /* ignore */ } }
   function pcSave() {
     var rec = pc.rec; if (!rec || !rec.full) return;
-    var name = 'Ratio FM – ' + pc.cur.title.replace(/[\\/:*?"<>|]+/g, '') + '.' + (rec.type === 'wav' ? 'wav' : 'mp3');
+    var name = 'Ratio FM – ' + pc.cur.title.replace(/[\\/:*?"<>|]+/g, '') + '.' + (rec.type === 'wav' ? 'wav' : rec.type === 'm4a' ? 'm4a' : 'mp3');
     if (claudeCaps.downloads) { claudeCaps.downloads.save({ filename: name, data: rec.full }).then(null, function (err) { if (err && err.code !== 'cancelled' && err.code !== 'declined') toast('The file couldn\'t be saved.', { type: 'error' }); }); return; }
     var a = document.createElement('a'); a.href = URL.createObjectURL(rec.full); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
   }

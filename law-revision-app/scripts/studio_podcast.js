@@ -4,7 +4,8 @@
 //   node scripts/studio_podcast.js <episode.json> <out.mp3> [--model pro|flash]
 //
 // episode.json is a podcast document as the app stores it ({title, segs: [{kind, title, lines: [{who, text, pause, roar}]}]}).
-// Writes <out.mp3> and <out.mp3>.json ({durs, times, model, seconds, chars}) for the app's chapters and transcript.
+// Writes <out.mp3>, <out.mp3>.mp4 (the same audio as AAC in an MP4: the artifact's asset store takes video/mp4 but not MP3)
+// and <out.mp3>.json ({durs, times, model, seconds, chars}) for the app's chapters and transcript.
 // Google is reached with curl through this environment's proxy, which adds the login (a service account set up as a
 // network secret for texttospeech.googleapis.com). Nothing here holds a key.
 const fs = require('fs'), path = require('path'), os = require('os');
@@ -136,7 +137,8 @@ function blocks(sg) {
   }
   await b.close();
   fs.writeFileSync(outFile, Buffer.concat(parts));
+  await new Promise((res, rej) => execFile('ffmpeg', ['-loglevel', 'error', '-y', '-i', outFile, '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', outFile + '.mp4'], e => e ? rej(new Error('ffmpeg: ' + e.message)) : res()));
   const seconds = durs.reduce((a, v) => a + v, 0);
-  fs.writeFileSync(outFile + '.json', JSON.stringify({ model, durs, times, seconds, chars, bytes: fs.statSync(outFile).size }));
+  fs.writeFileSync(outFile + '.json', JSON.stringify({ model, durs, times, seconds, chars, bytes: fs.statSync(outFile + '.mp4').size, file: path.basename(outFile) + '.mp4' }));
   console.log('\n  done: ' + outFile + ' — ' + (seconds / 60).toFixed(1) + ' min, ' + (fs.statSync(outFile).size / 1048576).toFixed(1) + ' MB, in ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s');
 })().catch(e => { console.error('\nFAILED: ' + (e && e.message || e)); process.exit(1); });

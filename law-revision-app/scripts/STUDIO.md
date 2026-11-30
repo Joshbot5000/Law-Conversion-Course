@@ -19,8 +19,9 @@ Google's dialogue voices. Work quietly and quickly; touch nothing else in the ap
    a. ArtifactData `update` the doc: `{"studio": {"status": "recording"}}` (pinned with `if_version`).
    b. Save the doc's JSON to `/tmp/<id>.json` and run
       `node scripts/studio_podcast.js /tmp/<id>.json /tmp/<id>.mp3 --model <studio.model>` (from `law-revision-app/`).
-   c. Upload `/tmp/<id>.mp3` to the artifact's asset store: Artifact `publish` with `url` (the app above),
-      `asset: true`, `file_path: /tmp/<id>.mp3`. Note the returned asset `url`.
+   c. Upload `/tmp/<id>.mp3.mp4` (the script makes it; the asset store refuses .mp3) to the artifact's asset store:
+      Artifact `publish` with `url` (the app above), `asset: true`, `file_path: /tmp/<id>.mp3.mp4`. Note the returned
+      asset `url` ("/_blob/...").
    d. Read `/tmp/<id>.mp3.json` and ArtifactData `update` the doc's `studio` to
       `{"status": "ready", "model": <model>, "url": <asset url>, "durs": <durs>, "times": <times>, "seconds": <seconds>, "at": <now ISO>}`
       (pinned with the version from step a).
