@@ -129,6 +129,70 @@
     return '<div id="pcStore" class="pc-store' + (pct > 85 ? ' full' : '') + '"><div><b>Studio storage</b> ' + mb(u.bytes) + ' of ' + mb(u.maxBytes) + ' used · room for about <b>' + Math.floor(left / 15e6) + '</b> more 20-minute episodes (or ' + Math.floor(left / 4e6) + ' 5-minute ones)</div>' +
       '<div class="pc-prog"><i style="width:' + pct.toFixed(1) + '%"></i></div>' + (pct > 85 ? '<small>Nearly full: save episodes you want to keep (Save audio), then delete old ones here to make room.</small>' : '') + '</div>';
   }
+  /* ---- what the app keeps on THIS device (podcast downloads and the free-voice engine) ----
+     Your library is never counted or cleared here: it lives in claude.ai (or, in the friends' edition, its own database). */
+  function pcIdbSize(name) {
+    return new Promise(function (resolve) {
+      try {
+        var rq = indexedDB.open(name, 1), total = 0, n = 0;
+        rq.onupgradeneeded = function () { rq.result.createObjectStore('a'); };
+        rq.onerror = function () { resolve({ bytes: 0, n: 0 }); };
+        rq.onsuccess = function () {
+          try {
+            var cur = rq.result.transaction('a', 'readonly').objectStore('a').openCursor();
+            cur.onsuccess = function () {
+              var c = cur.result;
+              if (!c) { rq.result.close(); resolve({ bytes: total, n: n }); return; }
+              var v = c.value; n++;
+              total += v && v.blob ? v.blob.size : v && v.byteLength ? v.byteLength : v && v.size ? v.size : 0;
+              c.continue();
+            };
+            cur.onerror = function () { resolve({ bytes: total, n: n }); };
+          } catch (e) { resolve({ bytes: 0, n: 0 }); }
+        };
+      } catch (e) { resolve({ bytes: 0, n: 0 }); }
+    });
+  }
+  function pcEngineSize() {
+    if (!window.caches) return Promise.resolve(0);
+    return caches.has('lr-phone-voice-v1').then(function (has) {
+      if (!has) return 0;
+      return caches.open('lr-phone-voice-v1').then(function (c) {
+        return c.keys().then(function (keys) {
+          return Promise.all(keys.map(function (k) { return c.match(k).then(function (res) { var len = res && +res.headers.get('content-length'); return len || (res ? res.blob().then(function (b) { return b.size; }) : 0); }); }));
+        });
+      }).then(function (sizes) { return sizes.reduce(function (a, v) { return a + v; }, 0); });
+    }).then(null, function () { return 0; });
+  }
+  function pcDevice() {
+    return Promise.all([pcIdbSize('lr-podcasts'), pcEngineSize(), pcIdbSize('lr-phone-voice'),
+      navigator.storage && navigator.storage.estimate ? navigator.storage.estimate().then(null, function () { return null; }) : Promise.resolve(null)])
+      .then(function (r) {
+        pc.device = { episodes: r[0].bytes, nEp: r[0].n, engine: r[1], video: r[2].bytes, total: r[3] && r[3].usage || 0 };
+        var el = $('#pcDevice'); if (el) el.outerHTML = pcDeviceHTML();
+      });
+  }
+  function pcMB(b) { return b >= 1e9 ? (b / 1073741824).toFixed(2) + ' GB' : b >= 1048576 ? Math.round(b / 1048576) + ' MB' : b > 0 ? '<1 MB' : '0 MB'; }
+  function pcDeviceHTML() {
+    var d = pc.device;
+    if (!d) return '<div id="pcDevice"></div>';
+    var mine = d.episodes + d.engine + d.video;
+    return '<div id="pcDevice" class="pc-store"><div><b>This device</b> ' + pcMB(mine) + ' of downloads: ' + pcMB(d.episodes) + ' of episodes kept for offline listening' + (d.engine ? ', ' + pcMB(d.engine) + ' free-voice engine' : '') + (d.video ? ', ' + pcMB(d.video) + ' explainer-video voices' : '') +
+      (d.total ? ' <span class="muted">(' + pcMB(d.total) + ' for everything this app keeps here)</span>' : '') + '</div>' +
+      (mine > 0 ? '<button type="button" class="btn btn-sm" data-pc="clearDevice">Clear downloads from this device</button> <small class="muted">Your cards, notes and episodes are not affected; episodes download again when you play them.</small>' : '') + '</div>';
+  }
+  function pcClearDevice() {
+    dialog({ title: 'Clear downloads from this device?', message: 'This removes the episodes kept on this device for offline listening and the free-voice engine (' + pcMB((pc.device && (pc.device.episodes + pc.device.engine + pc.device.video)) || 0) + '). Your cards, notes and episodes stay safe in your account, and episodes download again when you next play them. To listen offline again, play each one once while you have signal.',
+      buttons: [{ label: 'Cancel', value: false }, { label: 'Clear', value: true, style: 'btn-danger' }] }).then(function (yes) {
+      if (!yes) return;
+      pcStop(); if (pc.rec) pc.rec.cancelled = true; pc.rec = null; if (pc.url) { URL.revokeObjectURL(pc.url); pc.url = ''; } pc.pi = -1; if (pc.audio) pc.audio.removeAttribute('src');
+      pv.mem = {};
+      var del = function (n) { return new Promise(function (res) { try { var q = indexedDB.deleteDatabase(n); q.onsuccess = q.onerror = q.onblocked = function () { res(); }; } catch (e) { res(); } }); };
+      Promise.all([del('lr-podcasts'), del('lr-phone-voice'), window.caches ? caches.delete('lr-phone-voice-v1').then(null, function () {}) : null]).then(function () {
+        toast('Downloads cleared from this device.', { type: 'success' }); pcDevice();
+      });
+    });
+  }
   function renderPodcastCount() { var c = $('#pcCount'); if (c) c.textContent = String(state.podcasts.length); }
   function importPodcasts(list) {
     if (!Array.isArray(list)) return Promise.resolve(0);
@@ -568,7 +632,7 @@
 
   /* ---- the window ---- */
   function openPodcast() {
-    pcLoadTts(); pcStorage();
+    pcLoadTts(); pcStorage(); pcDevice();
     if (pc.view !== 'gen' || !pc.job) pc.view = pc.cur && pc.view === 'play' ? 'play' : 'list';
     renderPodcast(); openModal($('#pcModal')); pcMini();
   }
@@ -651,7 +715,7 @@
       return;
     }
     var list = state.podcasts.slice().sort(function (a, b) { return a.createdAt < b.createdAt ? 1 : -1; });
-    body.innerHTML = '<div class="pc-hero">' + '<div><b>Ratio FM</b><span>Extra Time with Jess &amp; Marcus — law explained like match day.</span></div></div>' + (pcStudioOn() ? pcStorageHTML() : '') +
+    body.innerHTML = '<div class="pc-hero">' + '<div><b>Ratio FM</b><span>Extra Time with Jess &amp; Marcus — law explained like match day.</span></div></div>' + (pcStudioOn() ? pcStorageHTML() : '') + pcDeviceHTML() +
       (list.length ? '<div class="rn-list">' + list.map(function (p) {
         var mins = Math.max(1, Math.round(p.segs.reduce(function (n, s) { return n + pcEstSeg(s); }, 0) / 60));
         return '<div class="rn-item pc-item"><div class="pc-thumb">' + pcCover(p) + '</div><div class="rn-item-text"><b>' + esc(p.title) + '</b><span>' + (p.module ? esc(MODULE_LABEL[p.module]) + ' · ' : '') + (p.length === 'quick' ? 'Quick refresher' : 'Full episode') + ' · about ' + mins + ' min · ' +
@@ -753,6 +817,7 @@
     else if (a === 'line') { var s = +el.getAttribute('data-s'), l = +el.getAttribute('data-l'); if (pc.engine === 'claude' && pc.tts) pcLivePlay(s); else { var tm = pc.rec && pc.rec.times[s]; pcPlayAt(pcStarts()[s] + (tm ? tm[l] : 0)); } }
     else if (a === 'tab') { pc.tab = el.getAttribute('data-t'); document.querySelectorAll('.pc-tabs .seg-btn').forEach(function (b) { b.classList.toggle('on', b === el); }); pcList(); }
     else if (a === 'save') pcSave();
+    else if (a === 'clearDevice') pcClearDevice();
     else if (a === 'studio') pcStudioQueue(pc.cur);
     else if (a === 'local') { pcRecord(pc.cur, true); pcUI(); }
     else if (a === 'hear') { var w = el.getAttribute('data-who'); if (pc.tts) pc.tts.speak('Hi, I\'m ' + PC_CAST[w].name + ', and this is Ratio FM.', { voice: pc.cv[w] || PC_CAST[w].cv, rate: pc.rate }).then(null, function () {}); }

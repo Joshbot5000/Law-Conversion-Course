@@ -122,6 +122,17 @@ let studioMp3 = null;   // served as the "studio" recording later in the test   
   await page.click('[data-pc="delete"]');
   await page.click('.modal:not([hidden]) .btn-danger').catch(() => {});
   await page.waitForFunction(() => (window.__mock.assetDeletes || []).length > 0, null, { timeout: 5000 }).then(() => ok(true, 'deleting an episode deletes its studio recording too'), () => ok(false, 'deleting an episode deletes its studio recording too'));
+  // This device: shows what's downloaded here, and clears it without touching the episodes.
+  await page.evaluate(() => document.querySelector('#pcBtn') && 0);
+  await page.waitForSelector('#pcDevice .btn', { timeout: 8000 }).catch(() => {});
+  const dev = await page.textContent('#pcDevice').catch(() => '');
+  console.log('   device: ' + dev.replace(/\s+/g, ' ').slice(0, 160));
+  ok(/This device/.test(dev) && /free-voice engine/.test(dev), 'the list shows what this device keeps (episodes, free-voice engine)');
+  const nEp = await page.evaluate(() => window.__pc && document.querySelectorAll('[data-pc="open"]').length);
+  await page.click('[data-pc="clearDevice"]');
+  await page.click('.modal:not([hidden]) .btn-danger');
+  await page.waitForFunction(() => window.__pc.device && window.__pc.device.episodes === 0 && window.__pc.device.engine === 0, null, { timeout: 10000 }).then(() => ok(true, 'Clear removes the downloads from this device'), () => ok(false, 'Clear removes the downloads from this device'));
+  ok(await page.evaluate(n => document.querySelectorAll('[data-pc="open"]').length === n, nEp), 'the episodes themselves are still there');
   ok(errs.length === 0, 'no page errors ' + errs.join(' | '));
   await b.close();
 })();

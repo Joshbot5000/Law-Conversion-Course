@@ -146,6 +146,8 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   Capabilities on the main artifact now: sample, tts, db (owner rule), downloads, assets, mcp (Claude Code Remote: fire_trigger).
   Asset store: 1 GB per artifact (~15 MB per 20-min episode at 96 kbps ≈ 65 episodes). Ratio FM's list shows a storage meter
   (`pcStorage`: assets.list().usage); deleting an episode deletes its /_blob/ recording too. Uploads must be video/mp4 (MP3 refused).
+  "This device" line (`pcDevice`): sizes of IndexedDB lr-podcasts + lr-phone-voice and Cache Storage lr-phone-voice-v1 (Kokoro ~103 MB),
+  plus navigator.storage.estimate(); "Clear downloads" (`pcClearDevice`) deletes only those three — never the library or friends' KV database.
 - Modules: Constitutional / Administrative ('public') was merged into English Legal System ('els') at the owner's request
   (it is one module). `MODULE_ALIAS`/`modId` in `src/data.js` read anything still stored as 'public' as 'els' (cards, sources,
   notes, posters, videos, quiz levels `public|topic`, exam dates). The live library was migrated too. Don't re-add 'public'.
