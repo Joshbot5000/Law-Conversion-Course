@@ -148,6 +148,13 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   (`pcStorage`: assets.list().usage); deleting an episode deletes its /_blob/ recording too. Uploads must be video/mp4 (MP3 refused).
   "This device" line (`pcDevice`): sizes of IndexedDB lr-podcasts + lr-phone-voice and Cache Storage lr-phone-voice-v1 (Kokoro ~103 MB),
   plus navigator.storage.estimate(); "Clear downloads" (`pcClearDevice`) deletes only those three — never the library or friends' KV database.
+  PHONE-IN (owner asked): "📞 Call the show" in the player writes `podcall/<id>` {podcastId, question, seg, pos, at, status} as
+  "Josh from London" (`PC_CALLER`) and pokes the studio. STUDIO.md step 5 answers calls FIRST: the helper reads the episode + the owner's
+  cards, writes a 45-120 s Jess/Marcus answer (hosts read the question out), VERIFIES every legal point online (WebSearch/WebFetch on
+  legislation.gov.uk, BAILII, Find Case Law, judiciary/UKSC, reputable law schools) without mentioning it on air — the owner's explicit
+  exception to the cards-only rule, for calls only — records it as one kind 'call' segment (phone ring sting) and sets
+  {status: 'ready', url, dur, lines}. The app (`podcall` onSnapshot) plays it at the next segment break (`pc.callNext` in pcTick):
+  pauses the show, plays the call in its own <audio>, resumes. Calls are listed under the episode with "Play my call".
 - Modules: Constitutional / Administrative ('public') was merged into English Legal System ('els') at the owner's request
   (it is one module). `MODULE_ALIAS`/`modId` in `src/data.js` read anything still stored as 'public' as 'els' (cards, sources,
   notes, posters, videos, quiz levels `public|topic`, exam dates). The live library was migrated too. Don't re-add 'public'.

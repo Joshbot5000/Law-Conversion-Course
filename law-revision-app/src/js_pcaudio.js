@@ -188,7 +188,7 @@
     if (kind === 'var') { pcBeep(ctx, out, t, 1046, 0.12, 0.16); pcBeep(ctx, out, t + 0.22, 1046, 0.12, 0.16); pcBeep(ctx, out, t + 0.44, 1318, 0.3, 0.18); pcKick(ctx, out, t + 0.8, 0.7); return 1.3; }
     if (kind === 'quickfire') { for (var j = 0; j < 8; j++) pcTick(ctx, out, t + j * (0.2 - j * 0.012), 0.5, j % 2); pcBell(ctx, out, t + 1.3, 0.12); return 1.9; }
     if (kind === 'fulltime') { pcWhistle(ctx, out, t, 0.28, 0.2); pcWhistle(ctx, out, t + 0.45, 0.28, 0.2); pcWhistle(ctx, out, t + 0.9, 1.0, 0.2); pcCrowd(ctx, out, t + 1.2, 4.5, 0.55, [t + 1.3]); return 2.4; }
-    if (kind === 'phonein') { pcRing(ctx, out, t, 0.12); pcBeep(ctx, out, t + 1.2, 2200, 0.02, 0.1, 'square'); return 1.45; }
+    if (kind === 'phonein' || kind === 'call') { pcRing(ctx, out, t, 0.12); pcBeep(ctx, out, t + 1.2, 2200, 0.02, 0.1, 'square'); return 1.45; }
     if (kind === 'stab' || kind === 'explain' || kind === 'notebook') { pcKick(ctx, out, t, 0.7); pcChord(ctx, out, t, 0.18, [62, 66, 69], 0.42, { cut: 3000 }); pcChord(ctx, out, t + PC_BEAT * 0.75, 0.5, [64, 69, 73], 0.48, { cut: 3000, r: 0.35 }); pcKick(ctx, out, t + PC_BEAT * 0.75, 0.6); pcCrash(ctx, out, t + PC_BEAT * 0.75, 0.12); return 1.25; }
     return 0.3;
   }
@@ -218,8 +218,8 @@
   function pcMixSegment(seg, clips, opts) {
     opts = opts || {};
     var kind = seg.kind, t = 0.25, times = [], plan = [];
-    var lead = { tactics: 1, case: 1, var: 1, quickfire: 1, fulltime: 1, phonein: 0, explain: 1, notebook: 1 }[kind] ? 'sting' : '';
-    var stingLen = { tactics: 1.75, case: 1.7, var: 1.3, quickfire: 1.9, fulltime: 2.4, explain: 1.25, notebook: 1.25 }[kind] || 0;
+    var lead = { tactics: 1, case: 1, var: 1, quickfire: 1, fulltime: 1, phonein: 0, explain: 1, notebook: 1, call: 1 }[kind] ? 'sting' : '';
+    var stingLen = { tactics: 1.75, case: 1.7, var: 1.3, quickfire: 1.9, fulltime: 2.4, explain: 1.25, notebook: 1.25, call: 1.45 }[kind] || 0;
     if (kind === 'ident') t = 1.9; else if (lead) t = 0.15 + stingLen;
     var prev = null, ground = null, phoneAt = null, roars = [], ticks = [], dings = [];
     // The line to the ground opens before the first reporter line and closes after the last one; a host's

@@ -32,6 +32,7 @@
   var pc = { view: 'list', mode: 'topic', topic: '', concept: '', length: 'full', excluded: {}, job: null, cur: null, rec: null, audio: null, url: '', pi: -1, wait: null, playing: false, seg: 0, line: null,
     tab: 'chapters', rate: 1, studioModel: 'pro', engine: 'record', voices: {}, cv: {}, tts: null, ttsTried: false, liveTok: 0, live: false, liveSrc: [], follow: true };
   state.podcasts = [];
+  pc.calls = [];   // listener calls ('Josh from London'): podcall/<id>
   if (window.__pcExpose) window.__pc = pc;   // tests only
 
   /* ---- storage ---- */
@@ -73,7 +74,69 @@
   function pcSay(t) { return String(t).replace(/\[[a-z ]{2,24}\]\s*/gi, '').trim(); }
   function readLocalPodcasts() { try { var d = JSON.parse(kvGet(PC_KEY) || '[]'); return Array.isArray(d) ? d : []; } catch (e) { return []; } }
   function loadLocalPodcasts() { state.podcasts = readLocalPodcasts().map(sanitizePodcast).filter(Boolean); setTimeout(renderPodcastCount, 0); }
+  /* ---- the phone-in: the owner calls the show with a question; the studio answers it on air ---- */
+  var PC_CALLER = { name: 'Josh', from: 'London' };
+  function cleanCall(c) {
+    if (!c || typeof c !== 'object' || typeof c.id !== 'string' || typeof c.podcastId !== 'string') return null;
+    var url = typeof c.url === 'string' && /^(\/|https:\/\/)/.test(c.url) ? c.url.slice(0, 500) : '';
+    var st = ['queued', 'recording', 'ready', 'failed'].indexOf(c.status) !== -1 ? c.status : 'queued';
+    return { id: c.id.slice(0, 80), podcastId: c.podcastId.slice(0, 80), question: s_(c.question, 600), seg: Math.max(0, Math.round(num(c.seg, 0))), at: s_(c.at, 40),
+      status: st === 'ready' && !url ? 'failed' : st, url: url, dur: num(c.dur, 0), error: s_(c.error, 300),
+      lines: (Array.isArray(c.lines) ? c.lines : []).slice(0, 40).map(function (l) { return l && PC_CAST[l.who] ? { who: l.who, text: s_(l.text, 1200) } : null; }).filter(Boolean) };
+  }
+  function pcCallsFor(p) { return pc.calls.filter(function (c) { return p && c.podcastId === p.id; }).sort(function (a, b) { return a.at < b.at ? -1 : 1; }); }
+  function pcCallSend() {
+    var q = ($('#pcCallQ') || {}).value || '';
+    q = q.replace(/\s+/g, ' ').trim();
+    if (q.length < 5) { toast('Type your question first.'); return; }
+    if (!pcStudioOn() || !pc.cur) return;
+    var t = pcNow(), call = { id: uid('call'), podcastId: pc.cur.id, question: q.slice(0, 600), seg: pcSegAt(t), pos: Math.round(t), at: nowISO(), status: 'queued' };
+    setSync('busy');
+    claudeCaps.db.collection('podcall').doc(call.id).set(call).then(function () {
+      if (!anyQueued()) setSync('ok');
+      pc.callOpen = false; pc.calls.push(cleanCall(call)); pcCallUI(); pcStudioPoke();
+      toast('You\'re through to the studio. Jess and Marcus will take your call after the next break (usually 2-3 minutes).', { type: 'success', timeout: 7000 });
+    }, function () { setSync('error', 'The call couldn\'t be put through'); toast('The call couldn\'t be put through. Try again.', { type: 'error' }); });
+  }
+  function pcCallHTML() {
+    if (!pc.cur || !pcStudioOn()) return '';
+    var calls = pcCallsFor(pc.cur);
+    var h = '<div class="pc-call">';
+    if (pc.callOpen) h += '<div class="pc-call-form"><label class="lbl" for="pcCallQ">📞 You\'re on the line as <b>' + PC_CALLER.name + ' from ' + PC_CALLER.from + '</b>. What\'s your question for Jess and Marcus?</label>' +
+      '<textarea class="input" id="pcCallQ" rows="2" maxlength="600" placeholder="e.g. Hang on, how is that different from frustration?"></textarea>' +
+      '<div class="pc-call-btns"><button type="button" class="btn btn-sm" data-pc="callCancel">Cancel</button><button type="button" class="btn btn-sm btn-primary" data-pc="callSend">Put me through</button></div></div>';
+    else h += '<button type="button" class="btn btn-sm" data-pc="call">📞 Call the show</button>';
+    calls.forEach(function (c) {
+      var st = c.status === 'ready' ? (pc.callPlaying === c.id ? '<b class="pc-live">● ON AIR</b>' : '<button type="button" class="btn btn-sm btn-ghost" data-pc="callPlay" data-id="' + esc(c.id) + '">▶ Play my call</button>')
+        : c.status === 'failed' ? '<span class="warn">The call dropped' + (c.error ? ': ' + esc(c.error) : '') + '</span> <button type="button" class="btn btn-sm btn-ghost" data-pc="callRetry" data-id="' + esc(c.id) + '">Call again</button>'
+        : '<span class="muted"><span class="spinner"></span> ' + (c.status === 'recording' ? 'The hosts are answering your call…' : 'On hold for the studio…') + '</span>';
+      h += '<div class="pc-callrow"><span>📞 <b>' + PC_CALLER.name + ' from ' + PC_CALLER.from + ':</b> “' + esc(c.question) + '”</span> ' + st + '</div>';
+    });
+    return h + '</div>';
+  }
+  function pcCallUI() { var el = $('#pcCall'); if (el) { var keep = $('#pcCallQ') && $('#pcCallQ').value; el.innerHTML = pcCallHTML(); if (keep && $('#pcCallQ')) $('#pcCallQ').value = keep; } }
+  // Put a ready call on air: the show pauses, the call plays, then the show carries on.
+  function pcCallPlay(id) {
+    var c = pc.calls.filter(function (x) { return x.id === id; })[0]; if (!c || !c.url) return;
+    if (!pc.callAudio) {
+      pc.callAudio = new Audio();
+      pc.callAudio.addEventListener('ended', function () { var was = pc.callResume; pc.callPlaying = null; pcCallUI(); if (was) pcPlayAt(pcNow()); });
+    }
+    pc.callResume = !!(pc.playing && pc.audio && !pc.audio.paused);
+    if (pc.audio) pc.audio.pause();
+    pc.callPlaying = c.id; pc.callDone = pc.callDone || {}; pc.callDone[c.id] = true; pc.callNext = null;
+    pc.callAudio.src = c.url; pc.callAudio.playbackRate = pc.rate;
+    var pr = pc.callAudio.play(); if (pr && pr.then) pr.then(null, function () { pc.callPlaying = null; pcCallUI(); });
+    pcCallUI();
+  }
   function startPodcastCloud(db) {
+    db.collection('podcall').onSnapshot(function (snap) {
+      var before = {}; pc.calls.forEach(function (c) { before[c.id] = c.status; });
+      pc.calls = snap.docs.map(function (d) { return cleanCall(d.data()); }).filter(Boolean);
+      // A call for the episode that's playing has just been answered: it goes on air at the next break.
+      pc.calls.forEach(function (c) { if (c.status === 'ready' && before[c.id] && before[c.id] !== 'ready' && pc.cur && c.podcastId === pc.cur.id && !(pc.callDone && pc.callDone[c.id])) { pc.callNext = c.id; pc.callAtSeg = pc.seg; toast('Jess and Marcus have your call: it\'s on air at the next break.'); } });
+      if (pc.view === 'play' && !$('#pcModal').hidden) pcCallUI();
+    }, function () { /* calls stay as they are */ });
     db.collection('podcast').onSnapshot(function (snap) {
       state.podcasts = snap.docs.map(function (d) { return sanitizePodcast(d.data()); }).filter(Boolean);
       renderPodcastCount();
@@ -485,12 +548,13 @@
     if (pc.engine === 'claude' && pc.tts) { if (pc.live) pcLivePause(); else pcLivePlay(pc.seg || 0); return; }
     if (pc.playing) pcPause(); else pcPlayAt(pc.ended ? 0 : pcNow());
   }
-  function pcStop() { pc.wait = null; pcLiveStop(); if (pc.audio) { pc.audio.pause(); } pc.playing = false; pcMini(); }
+  function pcStop() { if (pc.callAudio) { pc.callAudio.pause(); pc.callPlaying = null; } pc.wait = null; pcLiveStop(); if (pc.audio) { pc.audio.pause(); } pc.playing = false; pcMini(); }
   function pcSegAt(t) { var st = pcStarts(), i = 0; while (i < st.length - 2 && t >= st[i + 1]) i++; return i; }
   function pcLineAt(si, t) { var tm = pc.rec && pc.rec.times[si], st = pcStarts()[si], li = 0; if (!tm) return null; for (var k = 0; k < tm.length; k++) if (t >= st + tm[k] - 0.1) li = k; return li; }
   function pcTick() {
     if (!pc.cur || pc.live) return;
     var t = pcNow(), si = pcSegAt(t), li = pcLineAt(si, t);
+    if (pc.callNext && pc.playing && si !== pc.callAtSeg) { pcCallPlay(pc.callNext); return; }
     var bar = $('#pcFill'), lab = $('#pcTime'), tot = pcStarts().slice(-1)[0];
     if (bar) bar.style.width = Math.min(100, t / Math.max(1, tot) * 100) + '%';
     if (lab) lab.textContent = pcFmt(t) + ' / ' + (pc.rec && pc.rec.done ? '' : '~') + pcFmt(tot);
@@ -691,7 +755,7 @@
         '<div class="pc-meta">' + (p.module ? esc(MODULE_LABEL[p.module]) + ' · ' : '') + (p.length === 'quick' ? 'Quick refresher' : 'Full episode') + ' · <b class="vd-cov">covers ' + c.covered + (c.added ? ' + ' + c.added : '') + ' of ' + plural(c.cards, 'card') + '</b>' + (c.added ? ' (' + c.added + ' added in "From the Notebook")' : '') + (c.flagged ? ' · <b class="vd-bad">' + c.flagged + ' case name' + (c.flagged > 1 ? 's' : '') + ' to check</b>' : '') + (c.offTopic ? ' · ' + c.offTopic + ' off-topic left out' : '') + '</div>' +
         '<div class="pc-seg" id="pcSegNow"></div><div class="pc-cast" id="pcCast">' + pcCastHTML() + '</div></div></div>' +
         '<div class="pc-bar"><div class="pc-track" id="pcTrack"><div class="pc-fill" id="pcFill"></div><div class="pc-ticks" id="pcTicks"></div></div><span class="pc-time" id="pcTime">0:00</span></div>' +
-        '<div class="pc-ctl" id="pcCtl"></div><div class="pc-rec" id="pcRec"></div><div id="pcStudio"></div>' +
+        '<div class="pc-ctl" id="pcCtl"></div><div class="pc-rec" id="pcRec"></div><div id="pcStudio"></div><div id="pcCall"></div>' +
         '<div class="seg pc-tabs"><button type="button" class="seg-btn' + (pc.tab === 'chapters' ? ' on' : '') + '" data-pc="tab" data-t="chapters">Running order</button><button type="button" class="seg-btn' + (pc.tab === 'script' ? ' on' : '') + '" data-pc="tab" data-t="script">Transcript</button><button type="button" class="seg-btn' + (pc.tab === 'voices' ? ' on' : '') + '" data-pc="tab" data-t="voices">Voices</button></div>' +
         '<div class="pc-list" id="pcList"></div>';
       foot.innerHTML = '<button type="button" class="btn" data-pc="list">← All episodes</button><span class="spacer"></span><button type="button" class="btn" data-close>Close</button>';
@@ -744,6 +808,7 @@
       else r.innerHTML = '<span class="spinner"></span> ' + esc(rec.step || 'Recording…') + ' <span class="muted">· ' + rec.made + ' of ' + pc.cur.segs.length + ' segments ready' + (rec.made ? ' — you can start listening now' : '') + '</span><div class="pc-prog"><i style="width:' + Math.round(rec.made / pc.cur.segs.length * 100) + '%"></i></div>';
     }
     var stEl = $('#pcStudio'); if (stEl) stEl.innerHTML = pcStudioHTML();
+    if ($('#pcCall') && !$('#pcCallQ')) pcCallUI();
     if (r && !rec && pc.cur && pc.cur.studio && !pcStudioReady(pc.cur)) r.innerHTML = '';
     var air = $('#pcOnAir'); if (air) air.classList.toggle('on', !!playing);
     var ticks = $('#pcTicks');
@@ -818,6 +883,11 @@
     else if (a === 'tab') { pc.tab = el.getAttribute('data-t'); document.querySelectorAll('.pc-tabs .seg-btn').forEach(function (b) { b.classList.toggle('on', b === el); }); pcList(); }
     else if (a === 'save') pcSave();
     else if (a === 'clearDevice') pcClearDevice();
+    else if (a === 'call') { pc.callOpen = true; pcCallUI(); var q = $('#pcCallQ'); if (q) q.focus(); }
+    else if (a === 'callCancel') { pc.callOpen = false; pcCallUI(); }
+    else if (a === 'callSend') pcCallSend();
+    else if (a === 'callPlay') pcCallPlay(el.getAttribute('data-id'));
+    else if (a === 'callRetry') { var rc = pc.calls.filter(function (x) { return x.id === el.getAttribute('data-id'); })[0]; if (rc) { pc.callOpen = true; pcCallUI(); var qq = $('#pcCallQ'); if (qq) qq.value = rc.question; } }
     else if (a === 'studio') pcStudioQueue(pc.cur);
     else if (a === 'local') { pcRecord(pc.cur, true); pcUI(); }
     else if (a === 'hear') { var w = el.getAttribute('data-who'); if (pc.tts) pc.tts.speak('Hi, I\'m ' + PC_CAST[w].name + ', and this is Ratio FM.', { voice: pc.cv[w] || PC_CAST[w].cv, rate: pc.rate }).then(null, function () {}); }

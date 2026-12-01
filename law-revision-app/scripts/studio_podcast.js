@@ -32,7 +32,7 @@ const STYLE = {
   phone: 'A listener calling into the radio phone-in: friendly, a little nervous, talking down the phone line.'
 };
 const KIND_MOOD = { cold: 'Dramatic and intriguing, drawing the listener in. ', explain: 'Clear and unhurried when explaining, still warm and lively. ', case: 'Telling a story vividly, like recounting a famous match. ',
-  quickfire: 'Upbeat game-show energy. ', fulltime: 'Warm and upbeat, wrapping up. ', outro: 'Warm, cheerful sign-off. ', tactics: 'Animated, like pundits breaking down a goal on the tactics board. ' };
+call: 'Taking a listener\'s call live: warm, attentive, then explaining clearly and patiently. ',   quickfire: 'Upbeat game-show energy. ', fulltime: 'Warm and upbeat, wrapping up. ', outro: 'Warm, cheerful sign-off. ', tactics: 'Animated, like pundits breaking down a goal on the tactics board. ' };
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > -1 ? process.argv[i + 1] : d; };
 

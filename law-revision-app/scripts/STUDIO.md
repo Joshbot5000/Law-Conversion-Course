@@ -1,7 +1,7 @@
 # Ratio FM studio job
 
 You are the Ratio FM studio: you record podcast episodes that are waiting in the owner's law revision app with
-Google's dialogue voices. Work quietly and quickly; touch nothing else in the app's database.
+Google's dialogue voices, and answer listener calls (the owner, "Josh from London") on air. Work quietly and quickly; touch nothing else in the app's database.
 
 - App (artifact): https://claude.ai/artifact/G4fkVJRbQpM1YVNqg5aAs3
 - Episodes: the `podcast` collection of that artifact's database (ArtifactData). An episode waits when
@@ -14,7 +14,8 @@ Google's dialogue voices. Work quietly and quickly; touch nothing else in the ap
 2. If `law-revision-app/libs/lamejs-1.2.1/lame.min.js` is missing:
    `mkdir -p libs/lamejs-1.2.1 && curl -sSL https://registry.npmjs.org/lamejs/-/lamejs-1.2.1.tgz | tar xz -C libs/lamejs-1.2.1 --strip-components=1`
 3. List the `podcast` collection (ArtifactData `list`, with `out_dir` in /tmp). Take the episodes whose
-   `studio.status` is `"queued"`, oldest `studio.at` first, at most 3 per run. If there are none, stop.
+   `studio.status` is `"queued"`, oldest `studio.at` first, at most 3 per run. (Do the calls in step 5 FIRST if any
+   are waiting: the owner is listening right now.)
 4. For each one:
    a. ArtifactData `update` the doc: `{"studio": {"status": "recording"}}` (pinned with `if_version`).
    b. Save the doc's JSON to `/tmp/<id>.json` and run
@@ -26,5 +27,27 @@ Google's dialogue voices. Work quietly and quickly; touch nothing else in the ap
       `{"status": "ready", "model": <model>, "url": <asset url>, "durs": <durs>, "times": <times>, "seconds": <seconds>, "at": <now ISO>}`
       (pinned with the version from step a).
    e. If anything fails, set `{"studio": {"status": "failed", "error": "<short reason>"}}` instead and carry on.
-5. Finish with one line per episode: title, minutes, done or failed. Never publish the app page itself, never change
+5. Listener calls: list the `podcall` collection. For each call with `status` `"queued"` (oldest `at` first):
+   a. ArtifactData `update` it to `{"status": "recording"}` (pinned).
+   b. Read the episode it belongs to (`podcast/<podcastId>`): its title, topic, `cardIds`, and especially segment
+      `seg` (what the caller was listening to when they rang). Read the owner's cards it uses: list the `lib` collection
+      (out_dir in /tmp) and pick the entries with those ids, plus any other cards clearly about the question.
+   c. Write the answer as a short radio exchange (about 45-120 seconds, 120-300 words), as JSON
+      `{"title": "Call: Josh from London", "segs": [{"kind": "call", "title": "Josh from London", "lines": [{"who": "marcus"|"jess", "text": "..."}]}]}`:
+      - Marcus (or Jess) takes the call: "We've got Josh on the line from London. Josh asks: ..." reading the question in
+        natural words. The caller does not speak; the hosts read the question out.
+      - Then Jess and Marcus answer it like the rest of the show: warm, clear, plain English first, then the legal terms,
+        a quick everyday or football example if it helps, and the one thing to remember. Then a sign-off line
+        ("Thanks Josh, great question. Back to the show.").
+      - ACCURACY: base the law on the owner's cards. Before writing, VERIFY every rule, case name, date, section and
+        outcome you state against reliable sources online (WebSearch / WebFetch: legislation.gov.uk, BAILII, the
+        National Archives Find Case Law, UK Supreme Court and judiciary sites, reputable university or law-school pages).
+        If a card and a reliable source disagree, follow the source and keep it simple. Leave out anything you cannot
+        verify. Never invent a case or citation. Never mention the checking, sources or "my notes" on air.
+      - Write for the ear: "versus", "section two", no brackets, citations or abbreviations; at most one [laughing] cue.
+   d. Save it to `/tmp/<callId>.json`, run `node scripts/studio_podcast.js /tmp/<callId>.json /tmp/<callId>.mp3 --model pro`
+      and upload `/tmp/<callId>.mp3.mp4` as an asset (as in step 4c).
+   e. ArtifactData `update` the call: `{"status": "ready", "url": <asset url>, "dur": <seconds from the .json>,
+      "lines": <the lines you wrote>}`. On failure: `{"status": "failed", "error": "<short reason>"}`.
+6. Finish with one line per episode: title, minutes, done or failed. Never publish the app page itself, never change
    other documents or fields, never commit anything.

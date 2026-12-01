@@ -112,6 +112,20 @@ let studioMp3 = null;   // served as the "studio" recording later in the test   
   await page.click('[data-pc="toggle"]');
   await page.waitForFunction(() => window.__pc.audio.currentTime > 0.5, null, { timeout: 15000 }).then(() => ok(true, 'the studio recording plays'), () => ok(false, 'the studio recording plays'));
   await page.click('[data-pc="toggle"]');
+  // The phone-in: the owner calls the show; when the studio has answered, the call goes on air.
+  await page.click('[data-pc="call"]');
+  await page.fill('#pcCallQ', 'Hang on, can estoppel ever be used to start a claim?');
+  await page.click('[data-pc="callSend"]');
+  await page.waitForFunction(() => window.__pc.calls.some(c => c.status === 'queued'), null, { timeout: 5000 });
+  const callDoc = await page.evaluate(async () => { const db = await window.claude.use('db'); const c = window.__pc.calls[0]; const d = await db.collection('podcall').doc(c.id).get(); return d.data(); });
+  ok(callDoc && callDoc.status === 'queued' && /start a claim/.test(callDoc.question) && callDoc.podcastId, 'the call is put through to the studio with the question and the episode');
+  ok(/On hold for the studio/.test(await page.textContent('#pcCall')) && /Josh from London/.test(await page.textContent('#pcCall')), 'shows "Josh from London" on hold');
+  await page.evaluate(async (id) => { const db = await window.claude.use('db'); await db.collection('podcall').doc(id).update({ status: 'ready', url: '/_blob/fedcba9876543210fedcba9876543210', dur: 30, lines: [{ who: 'marcus', text: 'We have got Josh on the line from London.' }] }); }, callDoc.id);
+  await page.waitForSelector('[data-pc="callPlay"]', { timeout: 8000 });
+  await page.click('[data-pc="callPlay"]');
+  await page.waitForFunction(() => window.__pc.callAudio && window.__pc.callAudio.currentTime > 0.3, null, { timeout: 10000 }).then(() => ok(true, 'the answered call plays on air'), () => ok(false, 'the answered call plays on air'));
+  ok(/ON AIR/.test(await page.textContent('#pcCall')), 'shows the call ON AIR');
+  await page.evaluate(() => window.__pc.callAudio.pause());
   // Delivery cues are performed by the studio voices but never read out or shown elsewhere.
   ok(await page.evaluate(() => !/\[laughing\]/.test(document.querySelector('#pcList') ? document.querySelector('#pcList').textContent : '')), 'cues like [laughing] are not shown in the transcript');
   // Storage meter, and deleting an episode frees its recording's space.
