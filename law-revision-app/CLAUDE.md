@@ -155,6 +155,13 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   exception to the cards-only rule, for calls only — records it as one kind 'call' segment (phone ring sting) and sets
   {status: 'ready', url, dur, lines}. The app (`podcall` onSnapshot) plays it at the next segment break (`pc.callNext` in pcTick):
   pauses the show, plays the call in its own <audio>, resumes. Calls are listed under the episode with "Play my call".
+- Revision checklists (`src/js_checklist.js`, MAIN edition only — owner asked, not in the friends' version): the owner's own checklists
+  (e.g. "Criminal Law Oral Assessment: Revision Checklist", copied from their Claude Docs doc) stored privately as `checklist/<id>`
+  {title, source, module, blocks: h / p / q (question line) / c (tick item {id, x, sub}) / tbl (rows {id, a, b}), ticks: {id: bool}}.
+  The CONTENT is the owner's notes: put it in the database, never in this public repo. Sidebar "✅ Revision checklists": progress
+  per checklist and section, priority filter ([Almost certain]/[Likely]/[Curveball] at the start of an item or its question),
+  "Hide ticked", "Untick all". Ticks are merge-written in batches (false = unticked; the page db can't delete a field). In backups.
+  Test: tests/checklist.js (made-up data).
 - Modules: Constitutional / Administrative ('public') was merged into English Legal System ('els') at the owner's request
   (it is one module). `MODULE_ALIAS`/`modId` in `src/data.js` read anything still stored as 'public' as 'els' (cards, sources,
   notes, posters, videos, quiz levels `public|topic`, exam dates). The live library was migrated too. Don't re-add 'public'.
