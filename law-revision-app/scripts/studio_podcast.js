@@ -31,8 +31,18 @@ const STYLE = {
   ground: 'A football reporter live at a packed, noisy stadium, delivering breathless, excited match commentary into a microphone, voice rising at the big moments.',
   phone: 'A listener calling into the radio phone-in: friendly, a little nervous, talking down the phone line.'
 };
-const KIND_MOOD = { cold: 'Dramatic and intriguing, drawing the listener in. ', explain: 'Clear and unhurried when explaining, still warm and lively. ', case: 'Telling a story vividly, like recounting a famous match. ',
-call: 'Taking a listener\'s call live: warm, attentive, then explaining clearly and patiently. ',   quickfire: 'Upbeat game-show energy. ', fulltime: 'Warm and upbeat, wrapping up. ', outro: 'Warm, cheerful sign-off. ', tactics: 'Animated, like pundits breaking down a goal on the tactics board. ' };
+// Who each voice is: sent with every request so accents stay put (Google's voices aren't tied to an accent on their own).
+const WHO = {
+  jess: 'Jess is a woman from London in her thirties with a warm, natural British (south-east English) accent.',
+  marcus: 'Marcus is a man from London in his forties with a natural British (London) accent, ALWAYS British, never American, from his first word to his last.',
+  dave: 'Dave is a gruff northern English football reporter in his fifties.',
+  stuart: 'Stuart is a young, excitable English football reporter from the Midlands.',
+  priya: 'Priya is a calm, sharp British football reporter from London.',
+  caller: 'The caller is a British listener.'
+};
+const PACE = 'Everyone speaks at a natural, brisk radio pace, like real presenters on BBC Radio 5 Live or talkSPORT: about 170 words a minute, never slow, drawn out or over-enunciated. ';
+const KIND_MOOD = { cold: 'Dramatic and intriguing, drawing the listener in. ', explain: 'Clear and confident when explaining, still lively and at normal radio pace. ', case: 'Telling a story vividly, like recounting a famous match. ',
+call: 'Taking a listener\'s call live: warm and attentive, then explaining clearly at normal radio pace. ',   quickfire: 'Upbeat game-show energy. ', fulltime: 'Warm and upbeat, wrapping up. ', outro: 'Warm, cheerful sign-off. ', tactics: 'Animated, like pundits breaking down a goal on the tactics board. ' };
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > -1 ? process.argv[i + 1] : d; };
 
@@ -50,12 +60,14 @@ function curlJSON(url, body) {
 // One request to Google: one or two speakers talking together. Returns 16-bit PCM at 24 kHz.
 // Google sometimes stops a fraction of a second early and swallows the last syllable: every request ends on a pause cue, and a
 // recording that still ends mid-sound is asked for again (up to twice).
+// Words actually spoken (delivery cues in brackets don't count).
+function pcSayWords(t) { return String(t).replace(/\[[a-z ]{2,24}\]/gi, ' ').split(/\s+/).filter(Boolean).length; }
 const ENDCUE = [' [short pause]', ' [medium pause]', ' [long pause]'];
 async function speak(block, model, tries = 0, again = 0) {
   const sp = [...new Set(block.lines.map(l => l.who))];
   const voiceOf = w => w === 'caller' && block.callerF ? CAST.caller.voiceF : CAST[w].voice;
   const alias = w => (w === 'caller' ? (block.callerName || 'Caller') : CAST[w].name).replace(/[^A-Za-z]/g, '') || 'Caller';
-  const prompt = BASE + STYLE[block.kind] + (KIND_MOOD[block.segKind] || '');
+  const prompt = BASE + PACE + STYLE[block.kind] + ' ' + (KIND_MOOD[block.segKind] || '') + sp.map(w => WHO[w]).join(' ');
   const voice = { languageCode: 'en-GB', modelName: MODELS[model] };
   const input = { prompt };
   if (sp.length === 2) {
@@ -100,6 +112,27 @@ function cutShort(a) {
 }
 // A 25 ms fade at the very end, so even a hard stop never clicks.
 function fadeOut(a) { const f = Math.min(a.length, Math.round(SR * 0.025)); const o = a.slice(); for (let k = 0; k < f; k++) o[o.length - 1 - k] = Math.round(o[o.length - 1 - k] * k / f); return o; }
+// Speaking pace: words per minute of speech in a recording (pauses over 0.35 s don't count as speaking time).
+function wpm(a, words) {
+  const w = Math.round(SR * 0.01), n = Math.floor(a.length / w); let peak = 0; const env = new Float32Array(n);
+  for (let i = 0; i < n; i++) { let sum = 0; for (let j = i * w; j < (i + 1) * w; j++) sum += a[j] * a[j]; env[i] = Math.sqrt(sum / w); if (env[i] > peak) peak = env[i]; }
+  let speak = 0, quiet = 0;
+  for (let i = 0; i < n; i++) { if (env[i] < peak * 0.03) { quiet++; continue; } speak += 1 + (quiet <= 35 ? quiet : 0); quiet = 0; }
+  return speak ? words / (speak / 100 / 60) : 0;
+}
+// Too slow for radio? Speed it up just enough (up to 18%), keeping the pitch.
+const TARGET_WPM = 165, SLOW_WPM = 150;
+function pace(pcm, words) {
+  const now = wpm(pcm, words);
+  if (!now || now >= SLOW_WPM || words < 8) return Promise.resolve({ pcm, now, factor: 1 });
+  const factor = Math.min(1.18, TARGET_WPM / now), id = path.join(os.tmpdir(), 'pace-' + process.pid + '-' + Math.random().toString(36).slice(2));
+  fs.writeFileSync(id + '.raw', Buffer.from(pcm.buffer, pcm.byteOffset, pcm.byteLength));
+  return new Promise((resolve) => execFile('ffmpeg', ['-loglevel', 'error', '-y', '-f', 's16le', '-ar', String(SR), '-ac', '1', '-i', id + '.raw', '-filter:a', 'atempo=' + factor.toFixed(3), '-f', 's16le', id + '.out'], (e) => {
+    try { if (e) throw e; const b = fs.readFileSync(id + '.out'); resolve({ pcm: new Int16Array(b.buffer, b.byteOffset, b.length >> 1).slice(), now, factor }); }
+    catch (err) { resolve({ pcm, now, factor: 1 }); }
+    finally { [id + '.raw', id + '.out'].forEach(f => { try { fs.unlinkSync(f); } catch (x) { /* ignore */ } }); }
+  }));
+}
 // A segment's lines → blocks: one request per run of lines with at most two speakers from the same place (studio / ground /
 // phone), broken after a quiz pause or a crowd roar (the mixer adds those), and kept to a sensible size.
 function blocks(sg) {
@@ -131,10 +164,12 @@ function blocks(sg) {
   console.log('episode: ' + ep.title + ' | ' + ep.segs.length + ' segments, ' + all.length + ' voice requests, ' + chars + ' characters, model ' + MODELS[model]);
   // Ask Google for several blocks at once.
   let next = 0, done = 0;
-  const worker = async () => { while (next < all.length) { const b = all[next++]; b.pcm = await speak(b, model); done++; process.stdout.write('\r  voices ' + done + '/' + all.length); } };
+  const worker = async () => { while (next < all.length) { const b = all[next++]; const raw = await speak(b, model); const words = b.lines.reduce((n, l) => n + pcSayWords(l.text), 0); const pz = await pace(raw, words); b.pcm = pz.pcm; b.wpm = Math.round(pz.now); b.sped = pz.factor; done++; process.stdout.write('\r  voices ' + done + '/' + all.length); } };
   await Promise.all([0, 1, 2, 3].map(worker));
   const retakes = all.reduce((n, b) => n + (b.retakes || 0), 0), stillShort = all.filter(b => b.short).length;
-  console.log('\n  voices made in ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s' + (retakes ? ' (' + retakes + ' retaken because they stopped mid-word)' : '') + (stillShort ? '; ' + stillShort + ' still end abruptly' : ''));
+  const sped = all.filter(b => b.sped > 1);
+  console.log('\n  pace (words a minute): ' + all.map(b => b.wpm + (b.sped > 1 ? '→' + Math.round(b.wpm * b.sped) : '')).join(', ') + (sped.length ? ' (' + sped.length + ' slow ones sped up)' : ''));
+  console.log('  voices made in ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s' + (retakes ? ' (' + retakes + ' retaken because they stopped mid-word)' : '') + (stillShort ? '; ' + stillShort + ' still end abruptly' : ''));
   // Mix with the app's sound desk in a headless browser.
   const desk = fs.readFileSync(path.join(ROOT, 'src', 'js_pcaudio.js'), 'utf8'), lame = fs.readFileSync(path.join(ROOT, 'libs', 'lamejs-1.2.1', 'lame.min.js'), 'utf8');
   const b = await chromium.launch(); const page = await b.newPage();

@@ -148,6 +148,9 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   quite often: every request ends on a pause cue ([short pause] → [medium] → [long] on retakes) and `cutShort` (last 60 ms within 26 dB
   of the speech peak) asks again, up to twice (~6 of 14 blocks get retaken, +30-40% Google cost); then a 25 ms fade. 'over' lines no
   longer overlap the previous line's last word. STUDIO_DEBUG=1 prints what each trim removed.
+  VOICES (owner): every request carries who each speaker is (`WHO`: Marcus is ALWAYS a British London accent, never American; Jess
+  London; Dave northern; Stuart Midlands; Priya London) and the pace (`PACE`: brisk radio, ~170 wpm; no "unhurried"). Backstop: `wpm`
+  measures each recording's speaking rate and `pace` speeds anything under 150 wpm towards 165 with ffmpeg atempo (pitch kept, ≤ +18%).
   SCRIPT RULES (owner): football analogies must be real football/match-day situations mapped logically onto the law (list in the
   prompt), the crowd only reacts to football moments, commentary never announces it's made up (only flags when facts ARE a real case),
   every line a finished sentence, and VAR is always spoken "V-A-R" (`pcSpell` in the app, `clean` in the recorder).
