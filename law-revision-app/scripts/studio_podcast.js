@@ -48,7 +48,10 @@ function curlJSON(url, body) {
   });
 }
 // One request to Google: one or two speakers talking together. Returns 16-bit PCM at 24 kHz.
-async function speak(block, model, tries = 0) {
+// Google sometimes stops a fraction of a second early and swallows the last syllable: every request ends on a pause cue, and a
+// recording that still ends mid-sound is asked for again (up to twice).
+const ENDCUE = [' [short pause]', ' [medium pause]', ' [long pause]'];
+async function speak(block, model, tries = 0, again = 0) {
   const sp = [...new Set(block.lines.map(l => l.who))];
   const voiceOf = w => w === 'caller' && block.callerF ? CAST.caller.voiceF : CAST[w].voice;
   const alias = w => (w === 'caller' ? (block.callerName || 'Caller') : CAST[w].name).replace(/[^A-Za-z]/g, '') || 'Caller';
@@ -57,38 +60,56 @@ async function speak(block, model, tries = 0) {
   const input = { prompt };
   if (sp.length === 2) {
     voice.multiSpeakerVoiceConfig = { speakerVoiceConfigs: sp.map(w => ({ speakerAlias: alias(w), speakerId: voiceOf(w) })) };
-    input.multiSpeakerMarkup = { turns: block.lines.map(l => ({ speaker: alias(l.who), text: l.text })) };
+    input.multiSpeakerMarkup = { turns: block.lines.map((l, i) => ({ speaker: alias(l.who), text: l.text + (i === block.lines.length - 1 ? ENDCUE[again] : '') })) };
   } else {
     voice.name = voiceOf(sp[0]);
-    input.text = block.lines.map(l => l.text).join(' ');
+    input.text = block.lines.map(l => l.text).join(' ') + ENDCUE[again];
   }
   const r = await curlJSON('https://texttospeech.googleapis.com/v1/text:synthesize', { input, voice, audioConfig: { audioEncoding: 'LINEAR16', sampleRateHertz: SR } });
   if (r.error) {
-    if ((r.error.code === 429 || r.error.code >= 500) && tries < 5) { await new Promise(res => setTimeout(res, 4000 * (tries + 1))); return speak(block, model, tries + 1); }
+    if ((r.error.code === 429 || r.error.code >= 500) && tries < 5) { await new Promise(res => setTimeout(res, 4000 * (tries + 1))); return speak(block, model, tries + 1, again); }
     throw new Error('Google: ' + r.error.code + ' ' + r.error.message);
   }
   const buf = Buffer.from(r.audioContent, 'base64');
   let at = 12; // skip the WAV header to the "data" chunk
   while (at < buf.length - 8 && buf.toString('ascii', at, at + 4) !== 'data') at += 8 + buf.readUInt32LE(at + 4);
   const pcm = new Int16Array(buf.buffer.slice(buf.byteOffset + at + 8, buf.byteOffset + buf.length - ((buf.length - at - 8) % 2)));
-  return trim(pcm);
+  if (cutShort(pcm) && again < 2) { block.retakes = (block.retakes || 0) + 1; return speak(block, model, 0, again + 1); }
+  block.short = cutShort(pcm);
+  return fadeOut(trim(pcm));
 }
+// Cut the silence Google leaves before and after the speech, judged by loudness over 10 ms windows relative to the clip's own
+// peak, keeping a generous margin after the last sound: soft word endings ("s", "t", "th") must never be clipped.
 function trim(a) {
-  const th = 400; let s = 0, e = a.length - 1;
-  while (s < e && Math.abs(a[s]) < th) s++;
-  while (e > s && Math.abs(a[e]) < th) e--;
-  if (e - s < SR * 0.1) return a;
-  return a.slice(Math.max(0, s - SR * 0.03), Math.min(a.length, e + SR * 0.08));
+  const w = Math.round(SR * 0.01), n = Math.floor(a.length / w), env = new Float32Array(n); let peak = 0;
+  for (let i = 0; i < n; i++) { let sum = 0; for (let j = i * w; j < (i + 1) * w; j++) sum += a[j] * a[j]; env[i] = Math.sqrt(sum / w); if (env[i] > peak) peak = env[i]; }
+  if (!peak || n < 20) return a;
+  const th = Math.max(100, peak * 0.03); let s = 0, e = n - 1;
+  while (s < e && env[s] < th) s++;
+  while (e > s && env[e] < th) e--;
+  const cut = Math.min(a.length, (e + 30) * w);
+  if (process.env.STUDIO_DEBUG) { let m = 0; for (let k = cut; k < a.length; k++) m = Math.max(m, Math.abs(a[k])); console.log('\n  trim: kept ' + (cut / SR).toFixed(2) + 's of ' + (a.length / SR).toFixed(2) + 's; loudest sample cut from the end ' + (20 * Math.log10(Math.max(1, m) / 32768)).toFixed(0) + ' dBFS (speech peak ' + (20 * Math.log10(peak / 32768)).toFixed(0) + ' dB rms; last 60 ms ' + (20 * Math.log10(Math.max(1, env.slice(-6).reduce((x, v) => Math.max(x, v), 0)) / 32768)).toFixed(0) + ' dB)'); }
+  return a.slice(Math.max(0, (s - 8) * w), cut);
 }
+// Does the recording stop while still speaking? (its last 60 ms within 26 dB of the speech level)
+function cutShort(a) {
+  const w = Math.round(SR * 0.01), n = Math.floor(a.length / w); if (n < 30) return false;
+  let peak = 0, tail = 0;
+  for (let i = 0; i < n; i++) { let sum = 0; for (let j = i * w; j < (i + 1) * w; j++) sum += a[j] * a[j]; const v = Math.sqrt(sum / w); if (v > peak) peak = v; if (i >= n - 6 && v > tail) tail = v; }
+  return tail > peak * 0.05;
+}
+// A 25 ms fade at the very end, so even a hard stop never clicks.
+function fadeOut(a) { const f = Math.min(a.length, Math.round(SR * 0.025)); const o = a.slice(); for (let k = 0; k < f; k++) o[o.length - 1 - k] = Math.round(o[o.length - 1 - k] * k / f); return o; }
 // A segment's lines → blocks: one request per run of lines with at most two speakers from the same place (studio / ground /
 // phone), broken after a quiz pause or a crowd roar (the mixer adds those), and kept to a sensible size.
 function blocks(sg) {
   const out = []; let cur = null;
-  const clean = t => String(t).replace(/\s+/g, ' ').trim();
+  // Spoken forms: V-A-R as letters; every line ends as a finished sentence (an unfinished one makes the voice trail off).
+  const clean = t => { let x = String(t).replace(/\s+/g, ' ').trim().replace(/\bV\.?-?A\.?-?R\b\.?/g, 'V-A-R'); if (!/[.!?…"'”’)]$/.test(x)) x += '.'; return x; };
   sg.lines.forEach((l, li) => {
     const kind = CAST[l.who].kind, sp = cur ? new Set(cur.lines.map(x => x.who).concat([l.who])) : null;
     const chars = cur ? cur.lines.reduce((n, x) => n + x.text.length, 0) : 0;
-    if (!cur || cur.kind !== kind || sp.size > 2 || chars + l.text.length > 2400 || cur.cut) {
+    if (!cur || cur.kind !== kind || sp.size > 2 || chars + l.text.length > 1500 || cur.cut) {
       cur = { kind, segKind: sg.kind, lines: [], li: [], callerF: sg.caller && sg.caller.gender === 'f', callerName: sg.caller && sg.caller.name };
       out.push(cur);
     }
@@ -112,7 +133,8 @@ function blocks(sg) {
   let next = 0, done = 0;
   const worker = async () => { while (next < all.length) { const b = all[next++]; b.pcm = await speak(b, model); done++; process.stdout.write('\r  voices ' + done + '/' + all.length); } };
   await Promise.all([0, 1, 2, 3].map(worker));
-  console.log('\n  voices made in ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s');
+  const retakes = all.reduce((n, b) => n + (b.retakes || 0), 0), stillShort = all.filter(b => b.short).length;
+  console.log('\n  voices made in ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s' + (retakes ? ' (' + retakes + ' retaken because they stopped mid-word)' : '') + (stillShort ? '; ' + stillShort + ' still end abruptly' : ''));
   // Mix with the app's sound desk in a headless browser.
   const desk = fs.readFileSync(path.join(ROOT, 'src', 'js_pcaudio.js'), 'utf8'), lame = fs.readFileSync(path.join(ROOT, 'libs', 'lamejs-1.2.1', 'lame.min.js'), 'utf8');
   const b = await chromium.launch(); const page = await b.newPage();

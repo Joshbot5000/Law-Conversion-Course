@@ -45,6 +45,8 @@ Google's dialogue voices, and answer listener calls (the owner, "Josh from Londo
         If a card and a reliable source disagree, follow the source and keep it simple. Leave out anything you cannot
         verify. Never invent a case or citation. Never mention the checking, sources or "my notes" on air.
       - Write for the ear: "versus", "section two", no brackets, citations or abbreviations; at most one [laughing] cue.
+      - Any football example must be something that really happens in football or on match days, mapped logically onto the
+        law. Never say an example is made up or hypothetical. Say V-A-R as letters. Every line is a finished sentence.
    d. Save it to `/tmp/<callId>.json`, run `node scripts/studio_podcast.js /tmp/<callId>.json /tmp/<callId>.mp3 --model pro`
       and upload `/tmp/<callId>.mp3.mp4` as an asset (as in step 4c).
    e. ArtifactData `update` the call: `{"status": "ready", "url": <asset url>, "dur": <seconds from the .json>,

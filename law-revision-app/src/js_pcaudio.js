@@ -240,7 +240,8 @@
       if (prev) {
         var gap = prev.who === c.who ? 0.2 + rnd() * 0.15 : (prev.kind !== 'studio' && c.kind !== 'studio' ? 0.15 : 0.12 + rnd() * 0.28);
         // Cutting in: starts just before the other person has finished.
-        if (c.over && prev.who !== c.who && !prev.pause && !prev.roar) gap = -Math.min(0.32, (t - prevStart) * 0.2);
+        // A quick interjection comes in tight on the end of the other line, but never over its last word.
+        if (c.over && prev.who !== c.who && !prev.pause && !prev.roar) gap = 0.04;
         if (prev.pause) { ticks.push([t + 0.1, prev.pause]); gap = prev.pause + 0.35; dings.push(t + prev.pause + 0.05); }
         if (prev.roar) { roars.push(t - 0.25); gap = Math.max(gap, 1.6); }
         t += gap;
@@ -259,7 +260,7 @@
     var musicEnd = t;
     var tail = kind === 'cold' ? 1.1 : kind === 'outro' ? 0 : kind === 'ident' ? 0 : 0.3;
     var total = t + tail;
-    if (kind === 'ident') total = Math.max(total, 1 + 0.95 + 16 * PC_BEAT + 1.3);
+    if (kind === 'ident') total = Math.max(total + 0.6, 1 + 0.95 + 16 * PC_BEAT + 1.3);
     if (kind === 'outro') total = t + 0.3 + 8 * PC_BEAT + 2.1;
     var ctx = pcOffline(total + 0.05);
     var master = ctx.createDynamicsCompressor();

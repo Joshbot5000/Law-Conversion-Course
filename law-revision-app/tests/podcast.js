@@ -47,6 +47,7 @@ let studioMp3 = null;   // served as the "studio" recording later in the test   
   const prompt = await page.evaluate(() => window.__mock.podcast || '');
   ok(/Tactics Board/.test(prompt) && /dave/.test(prompt) && /ACCURACY RULES/.test(prompt) && /CARDS \(id/.test(prompt), 'one request: the show format, the cast, the accuracy rules and the cards');
   const segs = await page.evaluate(() => window.__pc.cur.segs.map(s => s.kind));
+  ok(/FOOTBALL ANALOGIES/.test(prompt) && /NEVER say they are made up/.test(prompt) && /V-A-R/.test(prompt) && !/checked by VAR/.test(prompt), 'the script rules: real football analogies, no "made up" announcements, V-A-R');
   const welcome = await page.evaluate(() => window.__pc.cur.segs[2].lines.map(l => (l.over ? 'over:' : '') + (l.tone || '') + l.who).join(','));
   ok(/over:jess/.test(welcome) && /upmarcus/.test(welcome), 'interruptions and delivery are kept from the script (' + welcome + ')');
   ok(segs[1] === 'ident', 'the theme and station ident follow the cold open (' + segs.join(', ') + ')');

@@ -71,7 +71,9 @@
   function pcStudioOn() { return EDITION !== 'friends' && store.mode === 'cloud' && !!claudeCaps.db; }
   function pcStudioReady(p) { return !!(p && p.studio && p.studio.status === 'ready' && p.studio.url && p.studio.durs.length === p.segs.length); }
   // Square-bracket delivery cues ("[laughing]") are performed by the studio voices; everywhere else they're left out.
-  function pcSay(t) { return String(t).replace(/\[[a-z ]{2,24}\]\s*/gi, '').trim(); }
+  function pcSay(t) { return pcSpell(String(t).replace(/\[[a-z ]{2,24}\]\s*/gi, '')).trim(); }
+  // How abbreviations are SAID: VAR is always "V-A-R" (the letters), however the script spells it.
+  function pcSpell(t) { return String(t).replace(/\bV\.?-?A\.?-?R\b\.?/g, 'V-A-R'); }
   function readLocalPodcasts() { try { var d = JSON.parse(kvGet(PC_KEY) || '[]'); return Array.isArray(d) ? d : []; } catch (e) { return []; } }
   function loadLocalPodcasts() { state.podcasts = readLocalPodcasts().map(sanitizePodcast).filter(Boolean); setTimeout(renderPodcastCount, 0); }
   /* ---- the phone-in: the owner calls the show with a question; the studio answers it on air ---- */
@@ -299,10 +301,10 @@
       '- "welcome": a quick hello, a moment of banter, then the running order in a breath: what the listener will know by full time.',
       '- "explain": "The Big Idea": the concept from scratch: the problem the law solves, the rule in plain English, every legal term explained the moment it appears, an everyday analogy. Jess leads; Marcus checks it back ("So hang on, what you\'re saying is…"). Use one per major idea.',
       '- "tactics": "The Tactics Board": a football analysis of a multi-step test: a team, a formation and a passage of play in which EVERY step stands for ONE legal element, in the right order, saying so out loud ("the centre-back stepping out to win it — that\'s your duty of care"). The goal is the legal result (say, a successful claim); defenders, offside, VAR and red cards are the defences, limits and breaks in the chain. Then translate it back into plain legal language, step by step.',
-      '- "live": "Live from the ground": a host crosses live ("Let\'s go live to Dave at Caparo Park…"); the reporter commentates a made-up match moment IN REAL TIME that applies the law step by step to a hypothetical, with the crowd\'s reactions; the host asks the reporter one sharp question; then back in the studio the hosts say what it showed, in law. Set "ground" to a ground named after a leading case in the cards. Put "roar": true on the 1-2 lines after which the crowd erupts.',
+      '- "live": "Live from the ground": a host crosses live ("Let\'s go live to Dave at Caparo Park…"); the reporter commentates a match-day scenario IN REAL TIME that applies the law step by step, with the crowd\'s reactions (see FOOTBALL ANALOGIES); the host asks the reporter one sharp question; then back in the studio the hosts say what it showed, in law. Set "ground" to a ground named after a leading case in the cards. Put "roar": true on the 1-2 lines after which the crowd erupts.',
       '- "case": "The Replay": an important case told as a vivid short story: who, what happened, what the court decided, WHY, and what it means in the exam. Up to 2 smaller cases may share one.',
       '- "phonein": a listener calls with a common confusion or exam worry; the hosts sort it out kindly and clearly.',
-      '- "var": "VAR Check": 2-3 common mistakes or look-alike rules, each checked by VAR and the decision given.',
+      '- "var": "V-A-R Check": 2-3 common mistakes or look-alike rules, each checked by V-A-R and the decision given. Always write V-A-R (said as the three letters), never VAR.',
       '- "quickfire": "Quickfire Round": questions to the LISTENER about a made-up scenario. On each question line set "pause": 4 (a clock ticks while they think); the next line gives the answer and why, naming the rule or case.',
       '- "fulltime": "The Full-Time Report": the 3-6 things to remember, said simply, one exam tip, and "the final score".',
       '- "outro": a warm sign-off and what to listen to or revise next (the theme plays under it automatically).',
@@ -315,11 +317,17 @@
       '- Natural delivery cues: a line may START with one cue in square brackets that the voice actors perform: [laughing], [sigh], [uhm] or [short pause]. Use them like real people would: a genuine laugh at a joke or a callback, a sigh at a tough rule. Sparingly: [laughing] at most once every 8-10 lines.',
       '- Delivery: "tone": "up" for excited, punchy lines (goals, big reveals, banter); "tone": "calm" for careful explanations of a rule; leave it out otherwise.',
       '- Clarity first: one idea at a time; say the rule in plain words, then the legal words, then an example. Repeat the key test at least twice in different ways across the show ("if you\'ve just tuned in…"). The listener can\'t see anything, so spell out structure ("three things: one…, two…, three…") and never say "as you can see".',
-      '- The sports analogies are vivid and fun, but each maps exactly onto the law and is explained back in plain legal terms; they are clearly analogies, never presented as law.',
+      '- The sports analogies are vivid and fun, but each maps exactly onto the law and is explained back in plain legal terms; they are analogies, never presented as law.',
+      'FOOTBALL ANALOGIES (they must feel like real football, not law with a football sticker on it):',
+      '- Use ONLY things that genuinely happen in football and on match days: tackles, fouls, handballs, offside, penalties, free kicks and corners, yellow and red cards, the referee and assistants, V-A-R reviews, injuries and the physio, substitutions, the manager on the touchline, two managers arguing in the tunnel, the dressing room, transfer deals and medicals, agents, player contracts and release clauses, loans, fines and bans, the stewards, ticketing, the turnstiles, the away end, pitch invasions, a supporter hit by a stray ball, a club bus, the kit man, sponsors, takeovers. Never anything that would not happen at a football club or match (no bulldozers, no cooking, no random accidents unrelated to football).',
+      '- Pick the football situation whose STRUCTURE matches the legal facts, so the mapping makes sense on its own: a contract dispute → a transfer or contract wrangle between clubs, player and agent; negligence → a steward, a club or a player failing to take care (a collapsing barrier, a reckless tackle in training); theft or burglary → kit or trophies taken from the dressing room; self-defence → a player shoving someone in a tunnel bust-up; omissions → a physio or club doctor who stands by. Every person, act and consequence in the analogy has one clear legal counterpart, said out loud.',
+      '- The crowd only reacts to football moments (a goal, a red card, a penalty given, a V-A-R decision, a dramatic save), and its reaction must fit what just happened.',
+      '- Commentary scenarios are invented: NEVER say they are made up, hypothetical or imaginary. Only when the facts you describe are those of a real case in the cards, say so ("and this is exactly what happened in Donoghue versus Stevenson").',
+      '- Every line is a complete sentence ending in a full stop, question mark or exclamation mark; never end a line mid-thought or trail off.',
       '- Write for speaking: "section two", "Donoghue versus Stevenson", "nineteen thirty-two". No brackets, citations, abbreviations, bullet points, stage directions, sound-effect cues or emojis. Never write laughter ("haha"); show it in words ("Ha! Brilliant.").',
       'ACCURACY RULES:',
       '- Every specific rule, case, statute section, fact, date or outcome must come from the cards below. General explanation of why a rule exists or how ideas connect is fine; never invent a case, citation, date, section or holding.',
-      '- Real football clubs and players may appear only as harmless colour in made-up commentary. Every hypothetical is clearly made up.',
+      '- Real football clubs and players may appear only as harmless colour in the commentary. Never present an invented scenario as a real case.',
       '- Cover every on-topic card: put its id in "cards" on the segment that teaches it, and say every case\'s name aloud there.',
       'LENGTH: about ' + words + ' words of speech in total (' + (q ? 'roughly 7-9 minutes' : 'roughly 14-18 minutes') + '); never more than ' + Math.round(words * 1.1) + '. Spend the words on the core rules and leading cases; cover less detail rather than rushing.',
       'Reply with ONLY JSON: {"plan": {"bigIdea": "", "elements": [""], "misconceptions": [""], "analogy": ""}, "title": "a catchy episode title, under 60 characters", "offTopic": ["ids"], "segments": [{"kind": "", "title": "a short, fun segment title", "cards": ["ids"], "ground": "", "caller": {"name": "", "from": "", "gender": "f|m"}, "lines": [{"who": "jess", "text": "", "tone": "", "over": false, "under": false, "pause": 0, "roar": false}]}]}',
@@ -493,11 +501,15 @@
   }
   // The voice adds silence before and after each sentence; trim it, so the talk flows like live radio.
   function pcTrim(a) {
-    var th = 0.012, s = 0, e = a.length - 1;
-    while (s < e && Math.abs(a[s]) < th) s++;
-    while (e > s && Math.abs(a[e]) < th) e--;
-    if (e - s < PC_SR * 0.1) return a;
-    return a.subarray(Math.max(0, s - Math.round(PC_SR * 0.03)), Math.min(a.length, e + Math.round(PC_SR * 0.07)));
+    // Find speech by its loudness over 10 ms windows (not single samples), relative to this clip's own peak, and keep a generous
+    // margin after the last sound, so soft endings ("s", "t", "th") and breaths are never clipped.
+    var w = Math.round(PC_SR * 0.01), n = Math.floor(a.length / w), env = new Float32Array(n), peak = 0;
+    for (var i = 0; i < n; i++) { var sum = 0; for (var j = i * w; j < (i + 1) * w; j++) sum += a[j] * a[j]; env[i] = Math.sqrt(sum / w); if (env[i] > peak) peak = env[i]; }
+    if (!peak || n < 20) return a;
+    var th = Math.max(0.003, peak * 0.03), s0 = 0, e0 = n - 1;
+    while (s0 < e0 && env[s0] < th) s0++;
+    while (e0 > s0 && env[e0] < th) e0--;
+    return a.subarray(Math.max(0, (s0 - 8) * w), Math.min(a.length, (e0 + 30) * w));
   }
   function pcStarts() { var s = [], at = 0; (pc.rec ? pc.rec.durs : []).forEach(function (d) { s.push(at); at += d; }); s.push(at); return s; }
   function pcRecUpdate() {
