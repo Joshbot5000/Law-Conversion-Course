@@ -149,8 +149,8 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   of the speech peak) asks again, up to twice (~6 of 14 blocks get retaken, +30-40% Google cost); then a 25 ms fade. 'over' lines no
   longer overlap the previous line's last word. STUDIO_DEBUG=1 prints what each trim removed.
   VOICES (owner): every request carries who each speaker is (`WHO`: Marcus is ALWAYS a British London accent, never American; Jess
-  London; Dave northern; Stuart Midlands; Priya London) and the pace (`PACE`: brisk radio, ~170 wpm; no "unhurried"). Backstop: `wpm`
-  measures each recording's speaking rate and `pace` speeds anything under 150 wpm towards 165 with ffmpeg atempo (pitch kept, ≤ +18%).
+  London; Dave northern; Stuart Midlands; Priya London) and the pace (`PACE`: natural, steady radio pace, ~165 wpm, neither rushed nor
+  slow; no "unhurried"). `wpm` measures each recording's speaking rate (see PACE below).
   CONSISTENT VOICES (owner): a block = one request = up to two speakers WHATEVER their place, so a live cross (host + reporter) or a
   phone-in (host + caller) is recorded in ONE go (the reporter's voice no longer changes after the host's question). `splitAt` then cuts
   the recording after hand-overs, quiz pauses and roars, in the silence nearest each line's expected end (by its share of the words),
