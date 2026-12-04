@@ -34,7 +34,7 @@ Google's dialogue voices, and answer listener calls (the owner, "Josh from Londo
       (out_dir in /tmp) and pick the entries with those ids, plus any other cards clearly about the question.
    c. Write the answer as a short radio exchange (about 45-120 seconds, 120-300 words), as JSON
       `{"title": "Call: Josh from London", "segs": [{"kind": "call", "title": "Josh from London", "lines": [{"who": "marcus"|"jess", "text": "..."}]}]}`:
-      - Marcus (or Jess) takes the call: "We've got Josh on the line from London. Josh asks: ..." reading the question in
+      - ONE host (Marcus or Jess) takes the call and reads the question; the other host can then join the answer: "We've got Josh on the line from London. Josh asks: ..." reading the question in
         natural words. The caller does not speak; the hosts read the question out.
       - Then Jess and Marcus answer it like the rest of the show: warm, clear, plain English first, then the legal terms,
         a quick everyday or football example if it helps, and the one thing to remember. Then a sign-off line

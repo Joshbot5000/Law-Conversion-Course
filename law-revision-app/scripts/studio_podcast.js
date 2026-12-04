@@ -40,7 +40,7 @@ const WHO = {
   priya: 'Priya is a calm, sharp British football reporter from London.',
   caller: 'The caller is a British listener.'
 };
-const PACE = 'Everyone speaks at a natural, brisk radio pace, like real presenters on BBC Radio 5 Live or talkSPORT: about 170 words a minute, never slow, drawn out or over-enunciated. ';
+const PACE = 'Everyone speaks at a natural, steady radio pace, like real presenters on BBC Radio 5 Live or talkSPORT: about 165 words a minute, the same pace all the way through, neither rushed nor slow. ';
 const KIND_MOOD = { cold: 'Dramatic and intriguing, drawing the listener in. ', explain: 'Clear and confident when explaining, still lively and at normal radio pace. ', case: 'Telling a story vividly, like recounting a famous match. ',
 call: 'Taking a listener\'s call live: warm and attentive, then explaining clearly at normal radio pace. ',   quickfire: 'Upbeat game-show energy. ', fulltime: 'Warm and upbeat, wrapping up. ', outro: 'Warm, cheerful sign-off. ', tactics: 'Animated, like pundits breaking down a goal on the tactics board. ' };
 
@@ -67,7 +67,7 @@ async function speak(block, model, tries = 0, again = 0) {
   const sp = [...new Set(block.lines.map(l => l.who))];
   const voiceOf = w => w === 'caller' && block.callerF ? CAST.caller.voiceF : CAST[w].voice;
   const alias = w => (w === 'caller' ? (block.callerName || 'Caller') : CAST[w].name).replace(/[^A-Za-z]/g, '') || 'Caller';
-  const prompt = BASE + PACE + STYLE[block.kind] + ' ' + (KIND_MOOD[block.segKind] || '') + sp.map(w => WHO[w]).join(' ');
+  const prompt = BASE + PACE + block.kinds.map(k => STYLE[k]).join(' ') + (block.kind === 'mixed' ? ' The host is in the studio; the other speaker is on a live line from elsewhere, and each keeps exactly the same voice, accent and energy on every turn.' : '') + ' ' + (KIND_MOOD[block.segKind] || '') + sp.map(w => WHO[w]).join(' ');
   const voice = { languageCode: 'en-GB', modelName: MODELS[model] };
   const input = { prompt };
   if (sp.length === 2) {
@@ -121,11 +121,12 @@ function wpm(a, words) {
   return speak ? words / (speak / 100 / 60) : 0;
 }
 // Too slow for radio? Speed it up just enough (up to 18%), keeping the pitch.
-const TARGET_WPM = 165, SLOW_WPM = 150;
+// Every recording is brought into the same band (155-178 words a minute), slowing fast ones as well as speeding slow ones.
+const TARGET_WPM = 165, LOW_WPM = 155, HIGH_WPM = 178;
 function pace(pcm, words) {
   const now = wpm(pcm, words);
-  if (!now || now >= SLOW_WPM || words < 8) return Promise.resolve({ pcm, now, factor: 1 });
-  const factor = Math.min(1.18, TARGET_WPM / now), id = path.join(os.tmpdir(), 'pace-' + process.pid + '-' + Math.random().toString(36).slice(2));
+  if (!now || (now >= LOW_WPM && now <= HIGH_WPM) || words < 8) return Promise.resolve({ pcm, now, factor: 1 });
+  const factor = Math.max(0.8, Math.min(1.18, TARGET_WPM / now)), id = path.join(os.tmpdir(), 'pace-' + process.pid + '-' + Math.random().toString(36).slice(2));
   fs.writeFileSync(id + '.raw', Buffer.from(pcm.buffer, pcm.byteOffset, pcm.byteLength));
   return new Promise((resolve) => execFile('ffmpeg', ['-loglevel', 'error', '-y', '-f', 's16le', '-ar', String(SR), '-ac', '1', '-i', id + '.raw', '-filter:a', 'atempo=' + factor.toFixed(3), '-f', 's16le', id + '.out'], (e) => {
     try { if (e) throw e; const b = fs.readFileSync(id + '.out'); resolve({ pcm: new Int16Array(b.buffer, b.byteOffset, b.length >> 1).slice(), now, factor }); }
@@ -139,19 +140,43 @@ function blocks(sg) {
   const out = []; let cur = null;
   // Spoken forms: V-A-R as letters; every line ends as a finished sentence (an unfinished one makes the voice trail off).
   const clean = t => { let x = String(t).replace(/\s+/g, ' ').trim().replace(/\bV\.?-?A\.?-?R\b\.?/g, 'V-A-R'); if (!/[.!?…"'”’)]$/.test(x)) x += '.'; return x; };
+  // A live cross (host + reporter) or a phone-in (host + caller) is recorded in ONE request, so each voice stays the same all the
+  // way through; it is split afterwards at the hand-overs, so the reporter still gets the stadium sound. A new request only starts
+  // when a third speaker joins or the block gets long.
   sg.lines.forEach((l, li) => {
-    const kind = CAST[l.who].kind, sp = cur ? new Set(cur.lines.map(x => x.who).concat([l.who])) : null;
+    const sp = cur ? new Set(cur.lines.map(x => x.who).concat([l.who])) : null;
     const chars = cur ? cur.lines.reduce((n, x) => n + x.text.length, 0) : 0;
-    if (!cur || cur.kind !== kind || sp.size > 2 || chars + l.text.length > 1500 || cur.cut) {
-      cur = { kind, segKind: sg.kind, lines: [], li: [], callerF: sg.caller && sg.caller.gender === 'f', callerName: sg.caller && sg.caller.name };
+    if (!cur || sp.size > 2 || chars + l.text.length > 1500) {
+      cur = { segKind: sg.kind, lines: [], li: [], callerF: sg.caller && sg.caller.gender === 'f', callerName: sg.caller && sg.caller.name };
       out.push(cur);
     }
-    cur.lines.push({ who: l.who, text: clean(l.text) }); cur.li.push(li);
-    if (l.pause || l.roar) { cur.cut = true; cur.pause = l.pause || 0; cur.roar = !!l.roar; }
+    cur.lines.push({ who: l.who, text: clean(l.text), pause: l.pause || 0, roar: !!l.roar }); cur.li.push(li);
   });
+  out.forEach(b => { const ks = [...new Set(b.lines.map(l => CAST[l.who].kind))]; b.kind = ks.length === 1 ? ks[0] : 'mixed'; b.kinds = ks; });
   return out;
 }
-
+// Split a recording into pieces after the given lines (hand-overs, quiz pauses, crowd roars): each cut goes in the silence nearest
+// to where that line should end (judged by its share of the words). Returns [{pcm, from, to}] (line index ranges).
+function splitAt(pcm, lines, cuts) {
+  if (!cuts.length) return [{ pcm, from: 0, to: lines.length - 1 }];
+  const w = Math.round(SR * 0.01), n = Math.floor(pcm.length / w), env = new Float32Array(n); let peak = 0;
+  for (let i = 0; i < n; i++) { let sum = 0; for (let j = i * w; j < (i + 1) * w; j++) sum += pcm[j] * pcm[j]; env[i] = Math.sqrt(sum / w); if (env[i] > peak) peak = env[i]; }
+  const gaps = []; let run = 0;
+  for (let i = 0; i <= n; i++) { if (i < n && env[i] < peak * 0.03) { run++; continue; } if (run >= 12) gaps.push({ mid: i - run / 2, len: run }); run = 0; }
+  const words = lines.map(l => pcSayWords(l.text)), tot = words.reduce((a, v) => a + v, 0) || 1;
+  const at = [], used = new Set(); let last = 0;
+  cuts.forEach(ci => {
+    const want = n * words.slice(0, ci + 1).reduce((a, v) => a + v, 0) / tot;
+    let best = null;
+    gaps.forEach((g, gi) => { if (used.has(gi) || g.mid <= last) return; const score = Math.abs(g.mid - want) - Math.min(g.len, 40) * 0.5; if (!best || score < best.score) best = { gi, score, mid: g.mid }; });
+    if (!best) return;
+    used.add(best.gi); last = best.mid; at.push({ ci, cut: Math.round(best.mid) * w });
+  });
+  const out = []; let from = 0, start = 0;
+  at.forEach(c => { out.push({ pcm: pcm.slice(start, c.cut), from, to: c.ci }); from = c.ci + 1; start = c.cut; });
+  out.push({ pcm: pcm.slice(start), from, to: lines.length - 1 });
+  return out.map(p => ({ ...p, pcm: fadeOut(trim(p.pcm)) }));
+}
 (async () => {
   const [inFile, outFile] = process.argv.slice(2);
   const model = arg('--model', 'pro') === 'flash' ? 'flash' : 'pro';
@@ -167,8 +192,8 @@ function blocks(sg) {
   const worker = async () => { while (next < all.length) { const b = all[next++]; const raw = await speak(b, model); const words = b.lines.reduce((n, l) => n + pcSayWords(l.text), 0); const pz = await pace(raw, words); b.pcm = pz.pcm; b.wpm = Math.round(pz.now); b.sped = pz.factor; done++; process.stdout.write('\r  voices ' + done + '/' + all.length); } };
   await Promise.all([0, 1, 2, 3].map(worker));
   const retakes = all.reduce((n, b) => n + (b.retakes || 0), 0), stillShort = all.filter(b => b.short).length;
-  const sped = all.filter(b => b.sped > 1);
-  console.log('\n  pace (words a minute): ' + all.map(b => b.wpm + (b.sped > 1 ? '→' + Math.round(b.wpm * b.sped) : '')).join(', ') + (sped.length ? ' (' + sped.length + ' slow ones sped up)' : ''));
+  const sped = all.filter(b => b.sped !== 1);
+  console.log('\n  pace (words a minute): ' + all.map(b => b.wpm + (b.sped !== 1 ? '→' + Math.round(b.wpm * b.sped) : '')).join(', ') + (sped.length ? ' (' + sped.length + ' evened out)' : ''));
   console.log('  voices made in ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s' + (retakes ? ' (' + retakes + ' retaken because they stopped mid-word)' : '') + (stillShort ? '; ' + stillShort + ' still end abruptly' : ''));
   // Mix with the app's sound desk in a headless browser.
   const desk = fs.readFileSync(path.join(ROOT, 'src', 'js_pcaudio.js'), 'utf8'), lame = fs.readFileSync(path.join(ROOT, 'libs', 'lamejs-1.2.1', 'lame.min.js'), 'utf8');
@@ -177,7 +202,16 @@ function blocks(sg) {
   const parts = [], durs = [], times = [];
   for (let i = 0; i < segs.length; i++) {
     const { sg, blocks: bl } = segs[i];
-    const clips = bl.map(x => ({ who: x.lines[0].who, kind: x.kind, pause: x.pause || 0, roar: !!x.roar, b64: Buffer.from(x.pcm.buffer, x.pcm.byteOffset, x.pcm.byteLength).toString('base64'), lens: x.lines.map(l => l.text.length), li: x.li }));
+    const clips = [];
+    bl.forEach(x => {
+      const cuts = []; x.lines.forEach((l, k) => { if (k < x.lines.length - 1 && (l.pause || l.roar || CAST[l.who].kind !== CAST[x.lines[k + 1].who].kind)) cuts.push(k); });
+      const pieces = splitAt(x.pcm, x.lines, cuts);
+      if (process.env.STUDIO_DEBUG && cuts.length) console.log('\n  ' + sg.kind + ': one recording for ' + [...new Set(x.lines.map(l => l.who))].join(' + ') + ', split into ' + pieces.length + ' pieces (' + pieces.map(p => (p.pcm.length / SR).toFixed(1) + 's ' + x.lines[p.from].who).join(', ') + ')');
+      pieces.forEach(pc => {
+        const ls = x.lines.slice(pc.from, pc.to + 1), lst = ls[ls.length - 1];
+        clips.push({ who: ls[0].who, kind: CAST[ls[0].who].kind, pause: lst.pause || 0, roar: !!lst.roar, b64: Buffer.from(pc.pcm.buffer, pc.pcm.byteOffset, pc.pcm.byteLength).toString('base64'), lens: ls.map(l => l.text.length), li: x.li.slice(pc.from, pc.to + 1) });
+      });
+    });
     const r = await page.evaluate(async ({ sg, clips }) => {
       const cs = clips.map(c => { const bin = atob(c.b64), u = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) u[k] = bin.charCodeAt(k); const i16 = new Int16Array(u.buffer), f = new Float32Array(i16.length); for (let k = 0; k < f.length; k++) f[k] = i16[k] / 32768; return { who: c.who, kind: c.kind, pause: c.pause, roar: c.roar, audio: f }; });
       const mix = await window.__desk.pcMixSegment(sg, cs, { seed: 1 });
