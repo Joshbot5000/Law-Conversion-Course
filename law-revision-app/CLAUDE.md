@@ -18,9 +18,12 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
 ## Friends' edition
 - A second artifact, https://claude.ai/artifact/MQEG6zDGu7GzNpf1HoJUCd, for the owner's friends. Same code with
   `EDITION = 'friends'`: each friend's library is saved in their own browser (IndexedDB, `src/js_friends.js`),
-  seeded on first open from a STARTER copy of the owner's library built into the page. It never declares or uses `db`;
+  seeded on first open from a STARTER copy of the owner's library, published NEXT TO the page as `starter/part-<hash>-N.txt`
+  (≈900 KB text parts of one JSON) and fetched once (`seedFromStarter`). It used to be built into the page, which made the page 6.7 MB
+  and claude.ai's review for people outside the owner's account failed, so friends couldn't open it. Keep the page small. It never declares or uses `db`;
   it declares only `sample`, `downloads` and `tts`, so Claude features run on each friend's own claude.ai account.
 - Build: `python3 src/build.py --friends /path/outside/repo/starter.json /path/outside/repo/law-revision-friends.html`.
+  It writes the parts to `starter/` beside the output; publish them with the page (`files`: {"starter/part-…txt": path}).
   starter.json is `{entries, sources:{meta, text}}` read from the owner's artifact database (lib, src, srctext;
   not progress, prefs or notes). **Never commit starter.json or a friends build** (both are gitignored).
 - Republishing it (same URL) updates the app for everyone but never resets anyone's library: the starter is only used

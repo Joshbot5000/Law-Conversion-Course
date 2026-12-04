@@ -53,8 +53,21 @@
       };
     });
   }
-  // A brand-new friend: give them their own copy of the starter library.
+  // A brand-new friend: give them their own copy of the starter library. It is published next to the page as text parts
+  // (starter/part-*.txt) and downloaded once; older builds had it inside the page.
   function seedFromStarter() {
+    if (!STARTER.parts) { applyStarter(STARTER); return; }
+    state.entries = [];
+    setTimeout(function () { toast('Setting up your library…', { timeout: 4000 }); }, 300);
+    Promise.all(STARTER.parts.map(function (p) { return fetch(p).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }); }))
+      .then(function (texts) { return JSON.parse(texts.join('')); })
+      .then(function (data) {
+        applyStarter(data);
+        state.sources = readLocalSources().meta.map(sanitizeSourceMeta).filter(Boolean);
+        renderAll();
+      }, function () { toast('Your starter library couldn\'t be downloaded. Check your connection and reopen the app.', { type: 'error', timeout: 12000 }); });
+  }
+  function applyStarter(STARTER) {
     state.entries = (STARTER.entries || []).map(function (e) {
       var copy = JSON.parse(JSON.stringify(e));
       copy.verified = copy.verified === true;

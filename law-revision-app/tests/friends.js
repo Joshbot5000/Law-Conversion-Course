@@ -20,12 +20,22 @@ cp.execFileSync('python3', [path.join(T, '..', 'src', 'build.py'), '--friends', 
 fs.writeFileSync(page1, '<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>body{margin:0;font:14px system-ui}[hidden]{display:none!important}</style></head><body>' + fs.readFileSync(built, 'utf8') + '</body></html>');
 
 (async () => {
-  const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1360, height: 900 } });
+  const b = await chromium.launch();
+  const serve = async (c) => c.route('https://app.test/**', r => {
+    const u = new URL(r.request().url());
+    if (u.pathname === '/f/index.html') return r.fulfill({ path: page1, contentType: 'text/html' });
+    const m = /^\/f\/starter\/(part-[\w-]+\.txt)$/.exec(u.pathname);
+    if (m && fs.existsSync(path.join(tmp, 'starter', m[1]))) { served++; return r.fulfill({ path: path.join(tmp, 'starter', m[1]), contentType: 'text/plain; charset=utf-8' }); }
+    r.fulfill({ status: 404, body: '' });
+  });
+  let served = 0;
+  const ctx = await b.newContext({ viewport: { width: 1360, height: 900 } }); await serve(ctx);
   await ctx.addInitScript({ path: path.join(T, 'mockclaude.js') });   // claude.ai stand-in: db available but must not be used
   const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message)); page.on('dialog', d => { errs.push('dialog ' + d.message()); d.dismiss(); });
-  await page.goto('file://' + page1);
+  await page.goto('https://app.test/f/index.html');
   await page.waitForFunction(n => document.querySelector('#statTotal').textContent === String(n), entries.length);
-  ok(true, 'friend starts with the whole starter library (' + entries.length + ' cards)');
+  ok(true, 'friend starts with the whole starter library (' + entries.length + ' cards), downloaded from ' + served + ' starter file(s) next to the page');
+  ok(fs.statSync(built).size < 1500000, 'the page itself is small (' + Math.round(fs.statSync(built).size / 1024) + ' KB): the library is not built into it');
   ok(await page.textContent('#sourceCount') === String(meta.length), 'and all ' + meta.length + ' sources');
   ok((await page.textContent('#syncText')).trim() === 'Saved in this browser', 'sync line: ' + await page.textContent('#syncText'));
   await page.waitForSelector('.toast >> text=Welcome!');
@@ -75,8 +85,8 @@ fs.writeFileSync(page1, '<!doctype html><html><head><meta charset=utf8><meta nam
   ok(exp.n === entries.length && exp.s === meta.length, 'backup export includes every card and source');
 
   // A different friend (fresh browser) gets their own untouched copy
-  const ctx2 = await b.newContext(); await ctx2.addInitScript({ path: path.join(T, 'mockclaude.js') });
-  const p2 = await ctx2.newPage(); await p2.goto('file://' + page1);
+  const ctx2 = await b.newContext(); await serve(ctx2); await ctx2.addInitScript({ path: path.join(T, 'mockclaude.js') });
+  const p2 = await ctx2.newPage(); await p2.goto('https://app.test/f/index.html');
   await p2.waitForFunction(n => document.querySelector('#statTotal').textContent === String(n), entries.length);
   await p2.fill('#searchInput', 'Donoghue v Stevenson'); await p2.waitForTimeout(400);
   ok(!(await p2.locator('.card.entry[data-id="' + cid + '"]').textContent()).includes("Friend's own addition."), 'another friend\'s copy is separate');
