@@ -28,7 +28,16 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   Viewer/Commenter hold `view` and can't write, even their own subtree; they must be invited as EDITOR, and only while the artifact
   isn't shared by public link) it falls back to the browser (IndexedDB) as before. First cloud load (`maybeMigrate` → `friendsFill`):
   if the private area is empty, the browser library is moved in via `applyBackup` (everything a backup holds) or, for a new friend,
-  the starter. The browser copy is left as it was. Claude features still run on each friend's own account. Tests: tests/friends.js
+  the starter. The browser copy is left as it was. Claude features still run on each friend's own account.
+  OWN STUDIO (owner asked: friends' Google voices must never use the owner's Claude usage or Google account): a friend who is an
+  Editor can set up their own studio. Ratio FM shows "Set up your own studio" (`pcOwnHTML`/`pcOwnGuideHTML`): a message to paste
+  into their own Claude Code, which follows `scripts/FRIEND_STUDIO_SETUP.md` (their own cloud environment + Google Cloud project +
+  JWT-bearer network secret, a "Ratio FM studio" scheduled task in THEIR account running `scripts/FRIEND_STUDIO.md`), then writes
+  `data/users/me/app/meta/studio` {on, trigger, schedule}. `pc.own` (meta snapshot) turns `pcStudioOn` on for that friend; episodes
+  queue in their private area and the task records them, uploading to this artifact's assets (Editors can; outside Editors delete only
+  their own; the 1 GB is shared by everyone). The page tries to wake their task through `mcp` (`fire_trigger` with their own trigger);
+  people outside the owner's organization may get `null` there, so the task also runs on its schedule or with "Run now". No phone-in
+  in the friends' edition (`pcCallsOn`). Capabilities now add assets and mcp (Claude Code Remote: fire_trigger). Tests: tests/friends.js
   (view-only friend, browser), tests/friends_cloud.js (Editor friends: move-in, second device, new friend, privacy of paths).
 - Build: `python3 src/build.py --friends /path/outside/repo/starter.json /path/outside/repo/law-revision-friends.html`.
   It writes the parts to `starter/` beside the output; publish them with the page (`files`: {"starter/part-…txt": path}).

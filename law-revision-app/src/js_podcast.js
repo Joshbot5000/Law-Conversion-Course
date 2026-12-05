@@ -68,7 +68,16 @@
       times: (Array.isArray(x.times) ? x.times : []).slice(0, 60).map(function (t) { return (Array.isArray(t) ? t : []).slice(0, 80).map(function (v) { return Math.max(0, num(v, 0)); }); }) };
   }
   // Only the owner's own app (with its claude.ai database) can send episodes to the studio: it uses the owner's Google account.
-  function pcStudioOn() { return EDITION !== 'friends' && store.mode === 'cloud' && !!claudeCaps.db; }
+  // Friends' edition: a friend who has set up THEIR OWN studio (their own Claude Code scheduled task and Google account,
+  // scripts/FRIEND_STUDIO_SETUP.md) has meta/studio {on, trigger} in their private area; their studio records their episodes.
+  function pcStudioOn() { return store.mode === 'cloud' && !!claudeCaps.db && (EDITION !== 'friends' || !!(pc.own && pc.own.on)); }
+  // The phone-in answers as "Josh from London": the owner's app only.
+  function pcCallsOn() { return EDITION !== 'friends' && pcStudioOn(); }
+  function pcOwnClean(x) {
+    if (!x || typeof x !== 'object') return null;
+    return { on: x.on === true, trigger: typeof x.trigger === 'string' && /^trig_[A-Za-z0-9]{6,60}$/.test(x.trigger) ? x.trigger : '',
+      schedule: typeof x.schedule === 'string' ? x.schedule.slice(0, 120) : '' };
+  }
   function pcStudioReady(p) { return !!(p && p.studio && p.studio.status === 'ready' && p.studio.url && p.studio.durs.length === p.segs.length); }
   // Square-bracket delivery cues ("[laughing]") are performed by the studio voices; everywhere else they're left out.
   function pcSay(t) { return pcSpell(String(t).replace(/\[[a-z ]{2,24}\]\s*/gi, '')).trim(); }
@@ -91,7 +100,7 @@
     var q = ($('#pcCallQ') || {}).value || '';
     q = q.replace(/\s+/g, ' ').trim();
     if (q.length < 5) { toast('Type your question first.'); return; }
-    if (!pcStudioOn() || !pc.cur) return;
+    if (!pcCallsOn() || !pc.cur) return;
     var t = pcNow(), call = { id: uid('call'), podcastId: pc.cur.id, question: q.slice(0, 600), seg: pcSegAt(t), pos: Math.round(t), at: nowISO(), status: 'queued' };
     setSync('busy');
     claudeCaps.db.collection('podcall').doc(call.id).set(call).then(function () {
@@ -101,7 +110,7 @@
     }, function () { setSync('error', 'The call couldn\'t be put through'); toast('The call couldn\'t be put through. Try again.', { type: 'error' }); });
   }
   function pcCallHTML() {
-    if (!pc.cur || !pcStudioOn()) return '';
+    if (!pc.cur || !pcCallsOn()) return '';
     var calls = pcCallsFor(pc.cur);
     var h = '<div class="pc-call">';
     if (pc.callOpen) h += '<div class="pc-call-form"><label class="lbl" for="pcCallQ">📞 You\'re on the line as <b>' + PC_CALLER.name + ' from ' + PC_CALLER.from + '</b>. What\'s your question for Jess and Marcus?</label>' +
@@ -132,7 +141,13 @@
     pcCallUI();
   }
   function startPodcastCloud(db) {
-    db.collection('podcall').onSnapshot(function (snap) {
+    if (EDITION === 'friends') db.collection('meta').onSnapshot(function (snap) {
+      var d = snap.docs.filter(function (x) { return x.id === 'studio'; })[0];
+      var was = !!(pc.own && pc.own.on);
+      pc.own = d ? pcOwnClean(d.data()) : null;
+      if (was !== !!(pc.own && pc.own.on) && !$('#pcModal').hidden) { if (pc.view === 'play') pcUI(); else if (pc.view !== 'gen') renderPodcast(); }
+    }, function () { /* no studio */ });
+    if (EDITION !== 'friends') db.collection('podcall').onSnapshot(function (snap) {
       var before = {}; pc.calls.forEach(function (c) { before[c.id] = c.status; });
       pc.calls = snap.docs.map(function (d) { return cleanCall(d.data()); }).filter(Boolean);
       // A call for the episode that's playing has just been answered: it goes on air at the next break.
@@ -727,9 +742,12 @@
   var PC_STUDIO_TRIGGER = 'trig_01H31C1DMzUm2bn3UKmkB2kw';
   function pcStudioPoke() {
     if (!window.claude || typeof window.claude.use !== 'function') return;
+    pc.pokeErr = '';
     window.claude.use('mcp').then(function (m) {
-      if (!m) return;
-      return m.callTool('Claude Code Remote', 'fire_trigger', { trigger_id: PC_STUDIO_TRIGGER, text: 'An episode was just queued in the app.' });
+      if (!m) { pc.pokeErr = 'unavailable'; return; }
+      var trig = EDITION === 'friends' ? (pc.own && pc.own.trigger) : PC_STUDIO_TRIGGER;
+      if (!trig) return;
+      return m.callTool('Claude Code Remote', 'fire_trigger', { trigger_id: trig, text: 'An episode was just queued in the app.' });
     }).then(null, function (err) { pc.pokeErr = (err && (err.code || err.message)) || 'failed'; });
   }
   // Send this episode to the studio (again).
@@ -743,10 +761,45 @@
     var st = p.studio, M = function (m) { return m === 'flash' ? 'Flash' : 'Pro'; };
     var sel = '<label class="vd-sel">Studio voices <select id="pcStudioModel"><option value="pro"' + (pc.studioModel === 'pro' ? ' selected' : '') + '>Google Pro (best)</option><option value="flash"' + (pc.studioModel === 'flash' ? ' selected' : '') + '>Google Flash (cheaper)</option><option value="off"' + (pc.studioModel === 'off' ? ' selected' : '') + '>Off (free voices only)</option></select></label>';
     if (pcStudioReady(p)) return '<div class="pc-studio-st ok">🎙 <b>Studio voices</b> (Google ' + M(st.model) + ')' + (st.at ? ' · ' + esc(new Date(st.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })) : '') + ' <button type="button" class="btn btn-sm btn-ghost" data-pc="studio">Re-record</button>' + sel + '</div>';
-    if (st && (st.status === 'queued' || st.status === 'recording')) return '<div class="pc-studio-st">🎙 ' + (st.status === 'recording' ? '<b>Recording in the studio now…</b>' : '<b>Waiting for the studio</b> (Google ' + M(st.model) + ' voices). It appears here by itself when it\'s ready.') +
+    if (st && (st.status === 'queued' || st.status === 'recording')) return '<div class="pc-studio-st">🎙 ' + (st.status === 'recording' ? '<b>Recording in the studio now…</b>' : '<b>Waiting for the studio</b> (Google ' + M(st.model) + ' voices). It appears here by itself when it\'s ready.' + (EDITION === 'friends' ? ' Your studio records it the next time it runs' + (pc.own && pc.own.schedule ? ' (' + esc(pc.own.schedule) + ')' : '') + ', or straight away if you press <b>Run now</b> on your “Ratio FM studio” task in Claude.' : '')) +
       (pc.rec ? '' : ' <button type="button" class="btn btn-sm" data-pc="local">Listen now with the free voices</button>') + '</div>';
     return '<div class="pc-studio-st">' + (st && st.status === 'failed' ? '<span class="warn">The studio couldn\'t record it' + (st.error ? ': ' + esc(st.error) : '') + '</span> ' : 'Want human-sounding hosts? ') +
       '<button type="button" class="btn btn-sm btn-primary" data-pc="studio">🎙 Record with studio voices</button>' + sel + '</div>';
+  }
+  /* ---- friends' edition: each friend's own studio ---- */
+  var PC_OWN_REPO = 'https://github.com/Joshbot5000/Law-Conversion-Course';
+  var PC_OWN_GUIDE = 'law-revision-app/scripts/FRIEND_STUDIO_SETUP.md';
+  function pcOwnPrompt() {
+    return 'Set up my own Ratio FM studio for the Law Revision friends\' app, so my podcast episodes are recorded with Google\'s dialogue voices on my own Google Cloud account. ' +
+      'Clone ' + PC_OWN_REPO + ' (branch add-law-revision-app; it is public) and follow ' + PC_OWN_GUIDE + ' step by step. I am not technical: guide me one step at a time.';
+  }
+  function pcOwnHTML() {
+    if (EDITION !== 'friends') return '';
+    if (store.mode !== 'cloud') return '<p class="muted pc-own-note">Want Google\'s human-sounding voices? You can set up your own studio once the app\'s owner gives you <b>Editor</b> access.</p>';
+    if (pc.own && pc.own.on) return '<div class="pc-studio-st ok pc-own">🎙 <b>Your own studio is on.</b> New episodes are recorded with Google\'s voices on your own Google and Claude accounts' + (pc.own.schedule ? ' (it runs ' + esc(pc.own.schedule) + ')' : '') + '. <button type="button" class="btn btn-sm btn-ghost" data-pc="ownOff">Switch off</button></div>';
+    if (pc.own && pc.own.trigger) return '<div class="pc-studio-st pc-own">🎙 Your own studio is switched off. <button type="button" class="btn btn-sm" data-pc="ownOn">Switch on</button></div>';
+    return '<div class="pc-studio-st pc-own">Want human-sounding hosts? <button type="button" class="btn btn-sm" data-pc="ownGuide">🎙 Set up your own studio</button></div>';
+  }
+  function pcOwnSet(on) {
+    var d = Object.assign({}, pc.own || {}, { on: on, at: nowISO() });
+    claudeCaps.db.collection('meta').doc('studio').set(d).then(function () {
+      pc.own = pcOwnClean(d); renderPodcast();
+      toast(on ? 'Your studio is on: new episodes are sent to it.' : 'Your studio is off: new episodes use the free voices.');
+    }, function () { toast('That couldn\'t be saved. Try again.', { type: 'error' }); });
+  }
+  function pcOwnGuideHTML() {
+    return '<div class="pc-guide"><h3>🎙 Your own studio</h3>' +
+      '<p>The studio records your episodes with Google\'s dialogue voices: two hosts who chat, laugh and sound like real radio. It runs on <b>your own</b> accounts, so it\'s private to you and you pay for your own episodes.</p>' +
+      '<p><b>What you need</b></p><ul>' +
+      '<li>A paid Claude plan that includes <b>Claude Code</b> (Pro or Max). The studio is a Claude Code task that runs in the cloud.</li>' +
+      '<li>A <b>Google Cloud</b> account with billing switched on. New accounts get a free trial credit; after that, roughly 25-50p per 20-minute episode.</li>' +
+      '<li>A computer (not a phone) for about <b>45 minutes</b>, once.</li></ul>' +
+      '<p><b>How to set it up</b></p><ol>' +
+      '<li>On a computer, open <b>claude.ai/code</b> and start a new session.</li>' +
+      '<li>Paste the message below and send it. Your Claude walks you through the Google screens one step at a time, sets up your studio and switches it on here.</li>' +
+      '<li>When it\'s done, this page says <b>Your own studio is on</b>.</li></ol>' +
+      '<textarea class="input pc-own-prompt" id="pcOwnPrompt" rows="5" readonly>' + esc(pcOwnPrompt()) + '</textarea>' +
+      '<p class="muted">Your studio only records the episodes you send it. Your library, episodes and recordings stay private to you; nobody else using this app, including its owner, can see them.</p></div>';
   }
   function pcCastHTML() {
     var used = {}; pc.cur.segs.forEach(function (s) { s.lines.forEach(function (l) { used[l.who] = true; }); });
@@ -755,6 +808,11 @@
   function renderPodcast() {
     var body = $('#pcBody'), foot = $('#pcFoot');
     if (!body) return;
+    if (pc.view === 'own') {
+      body.innerHTML = pcOwnGuideHTML();
+      foot.innerHTML = '<button type="button" class="btn" data-pc="list">Back</button><span class="spacer"></span><button type="button" class="btn btn-primary" data-pc="ownCopy">Copy the message</button>';
+      return;
+    }
     if (pc.view === 'gen') {
       var j = pc.job || {};
       body.innerHTML = '<div class="vd-gen">' + (j.error ? '<p class="step-note warn">' + esc(j.error) + '</p>' : '<p><span class="spinner"></span> The producers are writing the running order on <b>' + esc(j.label || '') + '</b> from ' + plural(j.n || 0, 'card') + '…</p><p class="muted">One request to Claude writes the whole show. The voices, music, crowd and coverage check are made here, for free.</p>') + '</div>';
@@ -791,7 +849,7 @@
       return;
     }
     var list = state.podcasts.slice().sort(function (a, b) { return a.createdAt < b.createdAt ? 1 : -1; });
-    body.innerHTML = '<div class="pc-hero">' + '<div><b>Ratio FM</b><span>Extra Time with Jess &amp; Marcus — law explained like match day.</span></div></div>' + (pcStudioOn() ? pcStorageHTML() : '') + pcDeviceHTML() +
+    body.innerHTML = '<div class="pc-hero">' + '<div><b>Ratio FM</b><span>Extra Time with Jess &amp; Marcus — law explained like match day.</span></div></div>' + (pcStudioOn() ? pcStorageHTML() : '') + pcOwnHTML() + pcDeviceHTML() +
       (list.length ? '<div class="rn-list">' + list.map(function (p) {
         var mins = Math.max(1, Math.round(p.segs.reduce(function (n, s) { return n + pcEstSeg(s); }, 0) / 60));
         return '<div class="rn-item pc-item"><div class="pc-thumb">' + pcCover(p) + '</div><div class="rn-item-text"><b>' + esc(p.title) + '</b><span>' + (p.module ? esc(MODULE_LABEL[p.module]) + ' · ' : '') + (p.length === 'quick' ? 'Quick refresher' : 'Full episode') + ' · about ' + mins + ' min · ' +
@@ -901,6 +959,14 @@
     else if (a === 'callPlay') pcCallPlay(el.getAttribute('data-id'));
     else if (a === 'callRetry') { var rc = pc.calls.filter(function (x) { return x.id === el.getAttribute('data-id'); })[0]; if (rc) { pc.callOpen = true; pcCallUI(); var qq = $('#pcCallQ'); if (qq) qq.value = rc.question; } }
     else if (a === 'studio') pcStudioQueue(pc.cur);
+    else if (a === 'ownGuide') { pc.view = 'own'; renderPodcast(); }
+    else if (a === 'ownCopy') {
+      var ta = $('#pcOwnPrompt'), txt = pcOwnPrompt(), copied = function () { toast('Copied. Paste it into a new Claude Code session at claude.ai/code.', { type: 'success' }); };
+      var fallback = function () { if (ta) { ta.focus(); ta.select(); try { if (document.execCommand('copy')) { copied(); return; } } catch (e) { /* below */ } } toast('Select the message and copy it.'); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(copied, fallback); else fallback();
+    }
+    else if (a === 'ownOff') pcOwnSet(false);
+    else if (a === 'ownOn') pcOwnSet(true);
     else if (a === 'local') { pcRecord(pc.cur, true); pcUI(); }
     else if (a === 'hear') { var w = el.getAttribute('data-who'); if (pc.tts) pc.tts.speak('Hi, I\'m ' + PC_CAST[w].name + ', and this is Ratio FM.', { voice: pc.cv[w] || PC_CAST[w].cv, rate: pc.rate }).then(null, function () {}); }
     else if (a === 'delete') {

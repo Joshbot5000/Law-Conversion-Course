@@ -181,7 +181,8 @@ function splitAt(pcm, lines, cuts) {
   const [inFile, outFile] = process.argv.slice(2);
   const model = arg('--model', 'pro') === 'flash' ? 'flash' : 'pro';
   if (!inFile || !outFile) { console.error('usage: node scripts/studio_podcast.js episode.json out.mp3 [--model pro|flash]'); process.exit(2); }
-  const ep = JSON.parse(fs.readFileSync(inFile, 'utf8'));
+  let ep = JSON.parse(fs.readFileSync(inFile, 'utf8'));
+  if (!ep.segs && ep.data && ep.data.segs) ep = ep.data;   // a database read saved with its envelope
   const t0 = Date.now();
   const segs = ep.segs.map(sg => ({ sg, blocks: blocks(sg) }));
   const all = []; segs.forEach(s => s.blocks.forEach(b => all.push(b)));
