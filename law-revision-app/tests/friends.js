@@ -30,6 +30,9 @@ fs.writeFileSync(page1, '<!doctype html><html><head><meta charset=utf8><meta nam
   });
   let served = 0;
   const ctx = await b.newContext({ viewport: { width: 1360, height: 900 } }); await serve(ctx);
+  // A friend on view access: claude.ai won't let them save into the app's storage (the stand-in offers none), so the library
+  // stays in this browser. (tests/friends_cloud.js covers friends invited as Editor.)
+  await ctx.addInitScript(() => { window.__noDb = true; });
   await ctx.addInitScript({ path: path.join(T, 'mockclaude.js') });   // claude.ai stand-in: db available but must not be used
   const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message)); page.on('dialog', d => { errs.push('dialog ' + d.message()); d.dismiss(); });
   await page.goto('https://app.test/f/index.html');
@@ -85,7 +88,7 @@ fs.writeFileSync(page1, '<!doctype html><html><head><meta charset=utf8><meta nam
   ok(exp.n === entries.length && exp.s === meta.length, 'backup export includes every card and source');
 
   // A different friend (fresh browser) gets their own untouched copy
-  const ctx2 = await b.newContext(); await serve(ctx2); await ctx2.addInitScript({ path: path.join(T, 'mockclaude.js') });
+  const ctx2 = await b.newContext(); await serve(ctx2); await ctx2.addInitScript(() => { window.__noDb = true; }); await ctx2.addInitScript({ path: path.join(T, 'mockclaude.js') });
   const p2 = await ctx2.newPage(); await p2.goto('https://app.test/f/index.html');
   await p2.waitForFunction(n => document.querySelector('#statTotal').textContent === String(n), entries.length);
   await p2.fill('#searchInput', 'Donoghue v Stevenson'); await p2.waitForTimeout(400);

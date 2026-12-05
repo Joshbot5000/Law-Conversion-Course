@@ -203,12 +203,29 @@
         ]
       }).then(function (choice) {
         if (!choice) return;
+        applyBackup(data, choice);
+      });
+    };
+    reader.readAsText(file);
+  }
+  // Bring a backup (or a library being moved, e.g. a friend's browser library into their account) into the app.
+  // opts.quiet: no undo/summary toasts (the caller says what happened). Returns a promise that settles once sources are saved.
+  function applyBackup(data, choice, opts) {
+    opts = opts || {};
+    var rawList = Array.isArray(data) ? data : (data && Array.isArray(data.entries) ? data.entries : []);
+    var clean = rawList.map(sanitizeEntry).filter(Boolean);
+    var prog = {};
+    if (data.progress && typeof data.progress === 'object') Object.keys(data.progress).forEach(function (id) { var p = sanitizeProgress(data.progress[id]); if (p) prog[id] = p; });
+    var importedNotes = Array.isArray(data.notes) ? data.notes : null;
+    var srcs = Array.isArray(data.sources) ? data.sources.filter(function (s) { return s && s.id && typeof s.text === 'string'; }) : [];
+    var toast_ = opts.quiet ? function () {} : toast;
+    (function () {
         importMemory(data, choice);
-        importVideos(data.videos).then(function (k) { if (k) { renderVideoCount(); setTimeout(function () { toast(plural(k, 'explainer video') + ' imported.', { type: 'success' }); }, 1100); } });
-        importChecklists(data.checklists).then(function (k) { if (k) { renderChecklistCount(); setTimeout(function () { toast(plural(k, 'checklist') + ' imported.', { type: 'success' }); }, 1500); } });
-        importPodcasts(data.podcasts).then(function (k) { if (k) { renderPodcastCount(); setTimeout(function () { toast(plural(k, 'podcast episode') + ' imported.', { type: 'success' }); }, 1300); } });
-        importRnDocs(data.rdocs).then(function (k) { if (k) { renderRnCount(); setTimeout(function () { toast(plural(k, 'set') + ' of revision notes imported.', { type: 'success' }); }, 900); } });
-        if (importedNotes) { var nn = importNotes(importedNotes, choice); if (nn) setTimeout(function () { toast(plural(nn, 'lecture note') + ' imported.', { type: 'success' }); }, 600); }
+        importVideos(data.videos).then(function (k) { if (k) { renderVideoCount(); setTimeout(function () { toast_(plural(k, 'explainer video') + ' imported.', { type: 'success' }); }, 1100); } });
+        importChecklists(data.checklists).then(function (k) { if (k) { renderChecklistCount(); setTimeout(function () { toast_(plural(k, 'checklist') + ' imported.', { type: 'success' }); }, 1500); } });
+        importPodcasts(data.podcasts).then(function (k) { if (k) { renderPodcastCount(); setTimeout(function () { toast_(plural(k, 'podcast episode') + ' imported.', { type: 'success' }); }, 1300); } });
+        importRnDocs(data.rdocs).then(function (k) { if (k) { renderRnCount(); setTimeout(function () { toast_(plural(k, 'set') + ' of revision notes imported.', { type: 'success' }); }, 900); } });
+        if (importedNotes) { var nn = importNotes(importedNotes, choice); if (nn) setTimeout(function () { toast_(plural(nn, 'lecture note') + ' imported.', { type: 'success' }); }, 600); }
         var seen = {};
         clean.forEach(function (e) { if (seen[e.id]) e.id = uid(); seen[e.id] = true; });
         if (choice === 'replace') {
@@ -218,9 +235,9 @@
           clean.forEach(function (e) { if (prog[e.id]) state.progress[e.id] = prog[e.id]; });
           state.revealed = {}; state.expanded = {};
           commit();
-          toast('Library replaced with ' + clean.length + ' imported.', {
+          toast_('Library replaced with ' + clean.length + ' imported.', {
             type: 'success', timeout: 9000, actionLabel: 'Undo',
-            onAction: function () { state.entries = before; state.progress = beforeP; commit(); toast('Import undone.'); }
+            onAction: function () { state.entries = before; state.progress = beforeP; commit(); toast_('Import undone.'); }
           });
         } else {
           var index = {};
@@ -239,19 +256,15 @@
             if (Array.isArray(b)) { state.stats.days[k] = [Math.max(a[0], num(b[0], 0)), Math.max(a[1], num(b[1], 0)), Math.max(a[2], num(b[2], 0))]; persistStats(k); }
           });
           commit();
-          toast('Import complete: ' + added + ' added, ' + updated + ' updated, ' + unchanged + ' already up to date.', { type: 'success', timeout: 7000 });
+          toast_('Import complete: ' + added + ' added, ' + updated + ' updated, ' + unchanged + ' already up to date.', { type: 'success', timeout: 7000 });
         }
-        var missing = srcs.filter(function (s) { return !sourceById(s.id); });
-        if (missing.length) {
-          var chain = Promise.resolve(), ok = 0;
-          missing.forEach(function (s) {
-            chain = chain.then(function () { return saveSource(s, s.text).then(function () { ok++; }, function () { /* reported by status */ }); });
-          });
-          chain.then(function () { renderAll(); if (ok) toast(plural(ok, 'source') + ' added from the backup.', { type: 'success' }); });
-        }
-      });
-    };
-    reader.readAsText(file);
+    })();
+    var missing = srcs.filter(function (s) { return !sourceById(s.id); });
+    var chain = Promise.resolve(), ok = 0;
+    missing.forEach(function (s) {
+      chain = chain.then(function () { return saveSource(s, s.text).then(function () { ok++; }, function () { /* reported by status */ }); });
+    });
+    return chain.then(function () { renderAll(); if (ok) toast_(plural(ok, 'source') + ' added from the backup.', { type: 'success' }); return { cards: clean.length, sources: ok }; });
   }
 
   /* ------------------------------------------------------------------

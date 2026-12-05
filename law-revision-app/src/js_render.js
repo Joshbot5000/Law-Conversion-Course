@@ -250,7 +250,7 @@
     if (store.mode === 'cloud') {
       if (store.status === 'error') { line.classList.add('bad'); text.textContent = 'Not saved: ' + store.error; }
       else if (store.status === 'busy') { line.classList.add('busy'); text.textContent = state.loaded ? 'Saving…' : 'Loading your library…'; }
-      else { line.classList.add('ok'); text.textContent = 'Saved to your claude.ai account'; }
+      else { line.classList.add('ok'); text.textContent = EDITION === 'friends' ? 'Saved privately to your claude.ai account' : 'Saved to your claude.ai account'; }
       note.textContent = 'Your cards, progress and sources sync wherever you open this page in claude.ai. Export a backup now and then for safekeeping.';
     } else {
       if (store.status === 'error') { line.classList.add('bad'); text.textContent = 'Not saved: ' + store.error; }

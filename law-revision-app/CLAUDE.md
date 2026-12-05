@@ -20,8 +20,16 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   `EDITION = 'friends'`: each friend's library is saved in their own browser (IndexedDB, `src/js_friends.js`),
   seeded on first open from a STARTER copy of the owner's library, published NEXT TO the page as `starter/part-<hash>-N.txt`
   (≈900 KB text parts of one JSON) and fetched once (`seedFromStarter`). It used to be built into the page, which made the page 6.7 MB
-  and claude.ai's review for people outside the owner's account failed, so friends couldn't open it. Keep the page small. It never declares or uses `db`;
-  it declares only `sample`, `downloads` and `tts`, so Claude features run on each friend's own claude.ai account.
+  and claude.ai's review for people outside the owner's account failed, so friends couldn't open it. Keep the page small.
+  PRIVATE SYNCED STORAGE (owner asked): capabilities sample, tts, downloads, user, db with rules root read/write `owner` (nothing
+  shared) + `data/users/{self}` read/write `interact`. `friendsStorage` probes a write to `data/users/me/app/meta/device` through
+  `friendsDb` (prefixes every collection with `data/users/me/app/`) and, if it succeeds, runs the normal cloud store (`startCloud`)
+  in that private area — synced across the friend's devices, private even from the owner. If the write is refused (outside people at
+  Viewer/Commenter hold `view` and can't write, even their own subtree; they must be invited as EDITOR, and only while the artifact
+  isn't shared by public link) it falls back to the browser (IndexedDB) as before. First cloud load (`maybeMigrate` → `friendsFill`):
+  if the private area is empty, the browser library is moved in via `applyBackup` (everything a backup holds) or, for a new friend,
+  the starter. The browser copy is left as it was. Claude features still run on each friend's own account. Tests: tests/friends.js
+  (view-only friend, browser), tests/friends_cloud.js (Editor friends: move-in, second device, new friend, privacy of paths).
 - Build: `python3 src/build.py --friends /path/outside/repo/starter.json /path/outside/repo/law-revision-friends.html`.
   It writes the parts to `starter/` beside the output; publish them with the page (`files`: {"starter/part-…txt": path}).
   starter.json is `{entries, sources:{meta, text}}` read from the owner's artifact database (lib, src, srctext;

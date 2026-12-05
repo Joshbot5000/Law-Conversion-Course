@@ -81,3 +81,63 @@
         ' sources. It\'s yours to change, and it\'s saved in this browser.', { type: 'success', timeout: 9000 });
     }, 400);
   }
+
+  /* ---- private synced storage for each friend ----
+     data/users/me/... is each signed-in viewer's own area of this artifact's database: private to them (even from the owner),
+     the same on all their devices. Writing there needs the Editor level for people outside the owner's account; a friend who
+     can't write (Viewer/Commenter) keeps the browser library. Paths: data/users/me/app/<collection>/<doc>. */
+  var FRIENDS_PREFIX = 'data/users/me/app/';
+  function friendsDb(db) {
+    return { collection: function (name) { return db.collection(FRIENDS_PREFIX + name); }, _raw: db };
+  }
+  function friendsStorage() {
+    if (!window.claude || typeof window.claude.use !== 'function') { startLocal(''); return; }
+    var done = false, local = function () { if (!done) { done = true; startLocal(''); } };
+    setTimeout(local, 10000);   // no answer: carry on in the browser
+    window.claude.use('db').then(function (db) {
+      if (!db || done) { local(); return; }
+      var pdb = friendsDb(db);
+      // Can this friend save here? (A write the rules refuse rejects at once.)
+      pdb.collection('meta').doc('device').set({ seen: nowISO() }).then(function () {
+        if (done) return; done = true; startCloud(pdb);
+      }, local);
+    }, local);
+  }
+  // First load in the friend's private area: if it's empty, move in what this browser has (everything a backup holds),
+  // or, for a brand-new friend, the starter library. Their browser copy is left as it was.
+  function friendsFill() {
+    if (state.entries.length) return;
+    var lib = null; try { lib = JSON.parse(kvGet(STORAGE_KEY) || 'null'); } catch (e) { lib = null; }
+    var moving = !!(lib && Array.isArray(lib.entries) && lib.entries.length);
+    var get = moving ? Promise.resolve(friendsLocalBackup(lib)) : friendsStarterData();
+    toast(moving ? 'Moving your library into your private claude.ai storage…' : 'Setting up your library…', { timeout: 6000 });
+    get.then(function (data) {
+      if (moving && lib.prefs && typeof lib.prefs === 'object') { state.prefs = sanitizePrefs(lib.prefs); persistPrefs(); }
+      return applyBackup(data, 'merge', { quiet: true }).then(function (r) {
+        try { kvSet('lawRevisionApp.v1.movedToAccount', nowISO()); } catch (e) { /* ignore */ }
+        toast(moving ? 'Your library (' + cardsWord(r.cards) + ') is now saved privately in your claude.ai account, so it follows you to every device.'
+          : 'Welcome! Your library starts with ' + cardsWord(r.cards) + ' and ' + plural(r.sources, 'source') + '. It\'s yours to change, and it\'s saved privately in your claude.ai account.', { type: 'success', timeout: 10000 });
+      });
+    }).then(null, function () { toast('Your library couldn\'t be set up. Check your connection and reopen the app.', { type: 'error', timeout: 12000 }); });
+  }
+  // Everything this browser holds, in the backup format.
+  function friendsLocalBackup(lib) {
+    var src = readLocalSources(), rn = readLocalRn(), mem = null, notes = [];
+    try { mem = JSON.parse(kvGet(MEMORY_KEY) || 'null'); } catch (e) { mem = null; }
+    try { notes = JSON.parse(kvGet(NOTES_KEY) || '[]'); } catch (e) { notes = []; }
+    return {
+      entries: lib.entries, progress: lib.progress || {}, stats: lib.stats || null,
+      sources: src.meta.map(function (m) { return Object.assign({}, m, { text: src.text[m.id] || '' }); }),
+      notes: Array.isArray(notes) ? notes : [], perf: mem && mem.perf, mistakes: mem && mem.mistakes,
+      rdocs: rn.meta.map(function (m) { try { return JSON.parse(rn.body[m.id] || 'null'); } catch (e) { return null; } }).filter(Boolean),
+      videos: readLocalVideos(), podcasts: readLocalPodcasts()
+    };
+  }
+  function friendsStarterData() {
+    var asBackup = function (d) { var src = d.sources || { meta: [], text: {} }; return { entries: d.entries || [], sources: (src.meta || []).map(function (m) { return Object.assign({}, m, { text: (src.text || {})[m.id] || '' }); }) }; };
+    if (!STARTER) return Promise.resolve({ entries: [] });
+    if (!STARTER.parts) return Promise.resolve(asBackup(STARTER));
+    return Promise.all(STARTER.parts.map(function (p) { return fetch(p).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }); }))
+      .then(function (texts) { return asBackup(JSON.parse(texts.join(''))); });
+  }
+

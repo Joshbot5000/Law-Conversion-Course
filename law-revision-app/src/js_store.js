@@ -41,8 +41,9 @@
 
   /* ---------- start-up ---------- */
   function initStorage() {
-    // Friends' edition: always this browser (IndexedDB), never the owner's claude.ai storage.
-    if (EDITION === 'friends') { kvOpen().then(function () { startLocal(''); }); return; }
+    // Friends' edition: each friend's own PRIVATE area of this app's claude.ai storage when they're allowed to save there
+    // (invited as Editor), synced across their devices; otherwise this browser (IndexedDB), as before. Never the owner's data.
+    if (EDITION === 'friends') { kvOpen().then(friendsStorage); return; }
     if (window.claude && typeof window.claude.use === 'function') {
       window.claude.use('db').then(function (db) {
         if (db) startCloud(db); else startLocal('This view can\'t reach your claude.ai storage.');
@@ -316,6 +317,7 @@
   function maybeMigrate() {
     if (store.migrated || !store.firstLib || !store.firstProg) return;
     store.migrated = true;
+    if (EDITION === 'friends') { friendsFill(); return; }
     var flag = null;
     try { flag = window.localStorage.getItem('lawRevisionApp.migrated'); } catch (e) { return; }
     if (flag) return;
