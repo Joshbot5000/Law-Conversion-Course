@@ -27,6 +27,7 @@ Google's dialogue voices, and answer listener calls (the owner, "Josh from Londo
       `{"status": "ready", "model": <model>, "url": <asset url>, "durs": <durs>, "times": <times>, "seconds": <seconds>, "at": <now ISO>}`
       (pinned with the version from step a).
    e. If anything fails, set `{"studio": {"status": "failed", "error": "<short reason>"}}` instead and carry on.
+   f. Log the Google cost (see "Cost log" below) with `who` = `"josh"`, the episode title, and `costUsd` from the .json.
 5. Listener calls: list the `podcall` collection. For each call with `status` `"queued"` (oldest `at` first):
    a. ArtifactData `update` it to `{"status": "recording"}` (pinned).
    b. Read the episode it belongs to (`podcast/<podcastId>`): its title, topic, `cardIds`, and especially segment
@@ -51,5 +52,17 @@ Google's dialogue voices, and answer listener calls (the owner, "Josh from Londo
       and upload `/tmp/<callId>.mp3.mp4` as an asset (as in step 4c).
    e. ArtifactData `update` the call: `{"status": "ready", "url": <asset url>, "dur": <seconds from the .json>,
       "lines": <the lines you wrote>}`. On failure: `{"status": "failed", "error": "<short reason>"}`.
+   f. Log the Google cost (see "Cost log") with `who` = `"josh"` and title `"Call: Josh from London"`.
 6. Finish with one line per episode: title, minutes, done or failed. Never publish the app page itself, never change
    other documents or fields, never commit anything.
+
+## Cost log (the owner's Google free-trial meter)
+After every recording, add its estimated Google cost (`costUsd` in the recorder's `.json`) to the document `gcost/total`
+of the MAIN app (https://claude.ai/artifact/G4fkVJRbQpM1YVNqg5aAs3), whoever the recording was for:
+1. ArtifactData `get` `gcost`/`total`. If it doesn't exist, start from
+   `{"usd": 0, "episodes": 0, "josh": {"n": 0, "usd": 0}, "friends": {"n": 0, "usd": 0}, "log": []}`.
+2. Add `costUsd` to `usd` and to `<who>.usd` (`who` is `josh` or `friends`); add 1 to `episodes` and `<who>.n`; append
+   `{"at": <now ISO>, "who": <who>, "title": <title>, "usd": <costUsd>, "model": <model>}` to `log`, keeping only the last 100.
+   Round money to 4 decimal places.
+3. ArtifactData `set` it (pinned with `if_version` when it existed). If the pin fails, read it again and redo the sums.
+This is the only document of the main app's database a friends' studio run may write.

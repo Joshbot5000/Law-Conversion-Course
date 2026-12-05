@@ -18,6 +18,7 @@ fs.writeFileSync(starterPath, JSON.stringify({ entries, sources: { meta, text } 
 cp.execFileSync('python3', [path.join(T, '..', 'src', 'build.py'), '--friends', starterPath, built]);
 fs.writeFileSync(page1, '<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>body{margin:0;font:14px system-ui}[hidden]{display:none!important}</style></head><body>' + fs.readFileSync(built, 'utf8') + '</body></html>');
 const URL = 'https://app.test/f/index.html';
+let errsD = [];
 (async () => {
   const b = await chromium.launch();
   const open = async (init) => {
@@ -104,7 +105,41 @@ const URL = 'https://app.test/f/index.html';
   await C.page.waitForSelector('#pcStudio >> text=Run now', { timeout: 8000 }).then(() => ok(true, 'it waits for their studio and says how to run it straight away'), () => ok(false, 'waiting text'));
   const q = await C.page.evaluate(() => window.claude.use('db').then(db => db.collection('data/users/me/app/podcast').doc('pod_t1').get()).then(d => d.data().studio));
   ok(q && q.status === 'queued', 'the episode is queued in their own private area for their studio');
-  const errs = [].concat(A.page.errs, B.page.errs, C.page.errs);
+
+  // 5. The owner's studio, shared: a friend without their own studio sends episodes to the owner's queue (10 a week).
+  const D = await open({ fn: () => { window.__uid = 'u_friendD0000000000000000'; } });
+  await D.page.goto(URL);
+  await D.page.waitForFunction(n => document.querySelector('#statTotal').textContent === String(n), entries.length, { timeout: 20000 });
+  const ep = (id, i) => ({ id: id, title: 'Episode ' + i, topic: 'Offer', module: 'contract', length: 'quick', createdAt: new Date().toISOString(), cardIds: [],
+    segs: [{ kind: 'welcome', title: 'Welcome', lines: [{ who: 'jess', text: 'Hello and welcome.' }] }, { kind: 'outro', title: 'Full time', lines: [{ who: 'marcus', text: 'That is full time.' }] }] });
+  await D.page.evaluate((e) => window.claude.use('db').then(db => db.collection('data/users/me/app/podcast').doc(e.id).set(e)), ep('pod_d1', 1));
+  await D.page.click('#pcBtn');
+  await D.page.waitForSelector('.pc-own >> text=Studio voices are on', { timeout: 8000 }).then(() => ok(true, 'a friend without their own studio can use the owner\'s studio'), () => ok(false, 'shared studio line missing'));
+  ok(/0 of 10 studio episodes used this week/.test(await D.page.textContent('.pc-own')), 'and sees how many of their 10 a week they have used');
+  await D.page.click('[data-pc="open"][data-id="pod_d1"]');
+  await D.page.click('#pcStudio [data-pc="studio"]');
+  await D.page.waitForSelector('#pcStudio >> text=every hour from 8am to 10pm', { timeout: 8000 }).then(() => ok(true, 'it says when the studio checks for episodes'), () => ok(false, 'shared waiting text'));
+  await D.page.waitForTimeout(800);
+  const qd = await D.page.evaluate(() => window.claude.use('db').then(db => db.collection('studioq/u_friendD0000000000000000/eps').doc('pod_d1').get()).then(d => d.exists === false ? null : d.data()));
+  ok(qd && qd.status === 'queued' && qd.segs && qd.segs.length === 2 && qd.title === 'Episode 1', 'the episode script goes to the studio queue under that friend\'s own id');
+  // The owner's studio records it and writes the result back to the queue: the friend's own episode picks it up.
+  await D.page.evaluate(() => window.claude.use('db').then(db => db.collection('studioq/u_friendD0000000000000000/eps').doc('pod_d1').set({ podId: 'pod_d1', title: 'Episode 1', model: 'pro', at: new Date().toISOString(), status: 'ready', url: '/_blob/0123456789abcdef0123456789abcdef', durs: [3, 3], times: [[0], [0]], seconds: 6, doneAt: new Date().toISOString() })));
+  await D.page.waitForFunction(() => 1, null).catch(() => {});
+  const got = await D.page.waitForFunction(() => window.claude.use('db').then(db => db.collection('data/users/me/app/podcast').doc('pod_d1').get()).then(d => d.data().studio && d.data().studio.status === 'ready' && d.data().studio.url), null, { timeout: 8000 }).then(() => true, () => false);
+  ok(got, 'when the studio finishes, the recording is linked into the friend\'s own episode');
+  // The weekly cap: with 10 this week, the next one stays on the free voices.
+  await D.page.evaluate(() => window.claude.use('db').then(db => Promise.all([2, 3, 4, 5, 6, 7, 8, 9, 10].map(i => db.collection('studioq/u_friendD0000000000000000/eps').doc('pod_d' + i).set({ podId: 'pod_d' + i, status: 'ready', at: new Date().toISOString() })))));
+  await D.page.evaluate((e) => window.claude.use('db').then(db => db.collection('data/users/me/app/podcast').doc(e.id).set(e)), ep('pod_d11', 11));
+  await D.page.click('#pcFoot [data-pc="list"]');
+  await D.page.waitForSelector('[data-pc="open"][data-id="pod_d11"]');
+  ok(/10 of 10 studio episodes used this week/.test(await D.page.textContent('.pc-own')), 'the count reaches 10 of 10');
+  await D.page.click('[data-pc="open"][data-id="pod_d11"]');
+  await D.page.click('#pcStudio [data-pc="studio"]');
+  await D.page.waitForSelector('.toast >> text=used your 10 studio episodes', { timeout: 8000 }).then(() => ok(true, 'an 11th episode in a week is refused with a clear message'), () => ok(false, 'no cap message'));
+  const q11 = await D.page.evaluate(() => window.claude.use('db').then(db => db.collection('studioq/u_friendD0000000000000000/eps').doc('pod_d11').get()).then(d => d.exists));
+  ok(!q11, 'and nothing is sent to the studio');
+  errsD = D.page.errs;
+  const errs = [].concat(A.page.errs, B.page.errs, C.page.errs, errsD);
   ok(errs.length === 0, 'no page errors ' + errs.join(' | '));
   await b.close();
 })();

@@ -37,7 +37,21 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   queue in their private area and the task records them, uploading to this artifact's assets (Editors can; outside Editors delete only
   their own; the 1 GB is shared by everyone). The page tries to wake their task through `mcp` (`fire_trigger` with their own trigger);
   people outside the owner's organization may get `null` there, so the task also runs on its schedule or with "Run now". No phone-in
-  in the friends' edition (`pcCallsOn`). Capabilities now add assets and mcp (Claude Code Remote: fire_trigger). Tests: tests/friends.js
+  in the friends' edition (`pcCallsOn`). Capabilities now add assets and mcp (Claude Code Remote: fire_trigger).
+  OWNER'S STUDIO, SHARED (owner asked, overriding the above for now): a friend without their own studio uses the OWNER'S Google
+  account. `pcSharedOn` (cloud mode + `pc.uid` from the user capability): a queued episode's script is copied to
+  `studioq/<friend id>/eps/<podcast id>` {podId, title, model, at, status, segs} (+ `studioq/<id>` {at}); rules `studioq` read/write
+  owner + `studioq/{self}` read/write interact, so a friend writes only their own and only the owner reads them all — tell friends their
+  studio scripts are visible to the owner. The task "Ratio FM studio (friends)" (trig_0112xqFhqFkpUkMA5rL7bzNX, model HAIKU at the
+  owner's request, hourly 8am-10pm London, env law-conversion-course, fresh session) follows `scripts/FRIENDS_SHARED_STUDIO.md`: records,
+  uploads to FRIENDS' assets, writes {status ready, url, durs, times, seconds, doneAt} back and deletes `segs`; `pcSharedSync` copies it into
+  the friend's own episode. CAP 10 a week per friend (`PC_WEEK_CAP`, `pcWeek`/`pcCapped` in the app; the real count is the task's owner-only
+  `studiolog/<friend id>` {times}). The page can't wake the owner's task (it's not the friend's), hence the schedule. The owner's OWN studio
+  (trig_01H31…, STUDIO.md) is unchanged and keeps its model.
+  GOOGLE COST METER (main app): the recorder writes `costUsd` (PRICE in studio_podcast.js: Gemini-TTS $ per M tokens, pro 1/20, flash
+  0.5/10, audio 25 tokens/s, retakes counted) to its .json; both tasks add it to the MAIN db `gcost/total` {usd, episodes, josh{n,usd},
+  friends{n,usd}, log (last 100), backfill} ("Cost log" in STUDIO.md). Ratio FM shows it (`pcGcostHTML`: $ of $300, ≈£ at 0.79, link to
+  Google billing). Started at $5.55, an estimate for the 17 earlier recordings. Test: tests/gcost.js. Tests: tests/friends.js
   (view-only friend, browser), tests/friends_cloud.js (Editor friends: move-in, second device, new friend, privacy of paths).
 - Build: `python3 src/build.py --friends /path/outside/repo/starter.json /path/outside/repo/law-revision-friends.html`.
   It writes the parts to `starter/` beside the output; publish them with the page (`files`: {"starter/part-…txt": path}).

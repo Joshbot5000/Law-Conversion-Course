@@ -1,0 +1,38 @@
+# Ratio FM studio for friends (the owner's studio, shared)
+
+You record podcast episodes that the owner's friends have sent to the owner's studio from the Law Revision friends' app,
+with Google's dialogue voices on the owner's Google account. Follow these steps exactly and briefly: no commentary, no
+reading through scripts, no extra checks. Touch nothing else.
+
+- Friends' app: https://claude.ai/artifact/MQEG6zDGu7GzNpf1HoJUCd (call it FRIENDS)
+- Main app: https://claude.ai/artifact/G4fkVJRbQpM1YVNqg5aAs3 (call it MAIN; only for the cost log)
+- Weekly limit: 10 recordings per friend in any 7 days.
+
+## Steps
+1. ArtifactData `list` FRIENDS `studioq` (out_dir `/tmp/q`). Each document id is a friend's id. For each, ArtifactData `list`
+   FRIENDS `studioq/<friend id>/eps` (out_dir `/tmp/q`). Collect the documents whose `status` is `"queued"`, oldest `at`
+   first, at most 3 in total. **If there are none, stop now** and finish with "Nothing waiting."
+2. Get the code:
+   `git clone --depth 1 -b add-law-revision-app https://github.com/Joshbot5000/Law-Conversion-Course.git /home/user/lcc`
+   then `cd /home/user/lcc/law-revision-app` and, if `libs/lamejs-1.2.1/lame.min.js` is missing:
+   `mkdir -p libs/lamejs-1.2.1 && curl -sSL https://registry.npmjs.org/lamejs/-/lamejs-1.2.1.tgz | tar xz -C libs/lamejs-1.2.1 --strip-components=1`
+3. For each queued document (friend id F, document id E):
+   a. **Limit.** ArtifactData `get` FRIENDS `studiolog`/`F` (may not exist: then `times` is empty). Count the `times` in the last
+      7 days. If 10 or more: `update` the queue document to
+      `{"status": "failed", "capped": true, "error": "Weekly limit reached: 10 studio episodes a week. It plays with the free voices."}`
+      (pinned) and go to the next one.
+   b. `update` the queue document `{"status": "recording"}` (pinned with its `version`).
+   c. Run, from `/home/user/lcc/law-revision-app`:
+      `node scripts/studio_podcast.js /tmp/q/studioq/F/eps/E.json /tmp/E.mp3 --model <model of the document, pro or flash>`
+   d. Upload `/tmp/E.mp3.mp4` to FRIENDS' asset store: Artifact `publish` with `url` = FRIENDS, `asset: true`,
+      `file_path: /tmp/E.mp3.mp4`. Note the returned `url` ("/_blob/...").
+   e. Read `/tmp/E.mp3.json` and `update` the queue document (pinned with the version from b) to
+      `{"status": "ready", "url": <asset url>, "durs": <durs>, "times": <times>, "seconds": <seconds>, "model": <model>, "doneAt": <now ISO>, "segs": {"__delete__": true}}`.
+   f. Record it against the limit: `set` FRIENDS `studiolog`/`F` to `{"times": [<the times from a that are within 7 days>, <now ISO>]}`
+      (pinned if it existed).
+   g. Cost log: follow "Cost log" in `scripts/STUDIO.md` with `who` = `"friends"`, the document's `title` and `costUsd` from the .json.
+   h. If c, d or e fails: `update` the queue document `{"status": "failed", "error": "<short reason in plain words>"}` and carry on.
+4. Finish with one line per recording: title, minutes, done / failed / limit.
+
+Never publish an app page, never read or change anything outside `studioq`, `studiolog` (FRIENDS) and `gcost/total` (MAIN),
+never commit anything.

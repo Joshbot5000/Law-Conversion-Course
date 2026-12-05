@@ -272,5 +272,5 @@
     onLine: function (f) { tl.line.push(f); return function () {}; },
     onPosition: function () { return function () {}; }
   };
-  window.claude = { use: function (n) { return Promise.resolve(n === 'db' ? (window.__noDb ? null : db) : n === 'sample' ? sample : n === 'downloads' ? downloads : n === 'assets' ? assets : n === 'tts' ? (window.__noTts ? null : tts) : null); } };
+  window.claude = { use: function (n) { return Promise.resolve(n === 'db' ? (window.__noDb ? null : db) : n === 'sample' ? sample : n === 'downloads' ? downloads : n === 'assets' ? assets : n === 'tts' ? (window.__noTts ? null : tts) : n === 'user' ? (window.__uid ? { id: function () { return Promise.resolve(window.__uid); } } : null) : null); } };
 })();

@@ -70,7 +70,41 @@
   // Only the owner's own app (with its claude.ai database) can send episodes to the studio: it uses the owner's Google account.
   // Friends' edition: a friend who has set up THEIR OWN studio (their own Claude Code scheduled task and Google account,
   // scripts/FRIEND_STUDIO_SETUP.md) has meta/studio {on, trigger} in their private area; their studio records their episodes.
-  function pcStudioOn() { return store.mode === 'cloud' && !!claudeCaps.db && (EDITION !== 'friends' || !!(pc.own && pc.own.on)); }
+  function pcStudioOn() { return store.mode === 'cloud' && !!claudeCaps.db && (EDITION !== 'friends' || !!(pc.own && pc.own.on) || pcSharedOn()); }
+  /* Friends' edition: the OWNER'S studio, shared (owner asked). A friend's episode script is copied to studioq/<their id>/eps/<id>
+     (rules: each friend writes only their own; only the owner reads them all). The owner's "Ratio FM studio (friends)" task
+     (Haiku, hourly 8am-10pm, scripts/FRIENDS_SHARED_STUDIO.md) records it on the owner's Google account and writes the result
+     back there; the app copies it into the friend's own episode. At most PC_WEEK_CAP a week each (the task keeps the real count). */
+  var PC_WEEK_CAP = 10;
+  function pcSharedOn() { return EDITION === 'friends' && store.mode === 'cloud' && !!claudeCaps.db && !!claudeCaps.db._raw && !!pc.uid && !(pc.own && pc.own.on); }
+  function pcWeek() {
+    var since = Date.now() - 7 * 864e5, ts = (pc.sq || []).filter(function (q) { return !q.capped && q.at && new Date(q.at).getTime() > since; }).map(function (q) { return new Date(q.at).getTime(); }).sort();
+    return { used: ts.length, left: Math.max(0, PC_WEEK_CAP - ts.length), next: ts.length ? new Date(ts[0] + 7 * 864e5) : null };
+  }
+  function pcCapped() { return pcSharedOn() && pcWeek().left === 0; }
+  function pcCapToast() {
+    var w = pcWeek();
+    toast('You\'ve used your ' + PC_WEEK_CAP + ' studio episodes for this week, so this one uses the free voices.' + (w.next ? ' Your next studio episode frees up on ' + w.next.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' }) + '.' : ''), { timeout: 9000 });
+  }
+  function pcSqRef() { return claudeCaps.db._raw.collection('studioq/' + pc.uid + '/eps'); }
+  function pcSharedSend(p) {
+    if (!pcSharedOn() || !p.studio) return Promise.resolve();
+    var raw = claudeCaps.db._raw, at = nowISO();
+    return raw.collection('studioq').doc(pc.uid).set({ at: at }).then(function () {
+      return pcSqRef().doc(p.id).set({ podId: p.id, title: p.title, model: p.studio.model, at: at, status: 'queued', segs: p.segs });
+    }).then(null, function () { toast('It couldn\'t be sent to the studio. Try again later.', { type: 'error' }); });
+  }
+  // The studio's answer (recording / ready / failed) → the friend's own copy of the episode.
+  function pcSharedSync() {
+    (pc.sq || []).forEach(function (q) {
+      if (['recording', 'ready', 'failed'].indexOf(q.status) === -1) return;
+      var p = state.podcasts.filter(function (x) { return x.id === q.podId; })[0];
+      if (!p || !p.studio || p.studio.status === 'ready' && q.status !== 'ready') return;
+      var st = pcStudioClean({ status: q.status, model: q.model, url: q.url, durs: q.durs, times: q.times, seconds: q.seconds, at: q.doneAt || q.at, error: q.error });
+      if (!st || JSON.stringify(st) === JSON.stringify(p.studio)) return;
+      savePodcast(sanitizePodcast(Object.assign({}, p, { studio: st }))).then(null, function () {});
+    });
+  }
   // The phone-in answers as "Josh from London": the owner's app only.
   function pcCallsOn() { return EDITION !== 'friends' && pcStudioOn(); }
   function pcOwnClean(x) {
@@ -141,6 +175,21 @@
     pcCallUI();
   }
   function startPodcastCloud(db) {
+    if (EDITION === 'friends' && db._raw && window.claude && typeof window.claude.use === 'function') window.claude.use('user').then(function (u) { return u ? u.id() : null; }).then(function (id) {
+      if (!id || !/^[A-Za-z0-9_\-.~:@+]{1,200}$/.test(id)) return;
+      pc.uid = id;
+      pcSqRef().onSnapshot(function (snap) {
+        pc.sq = snap.docs.map(function (d) { var x = d.data() || {}; return { podId: s_(x.podId, 80), status: s_(x.status, 20), model: x.model, url: x.url, durs: x.durs, times: x.times, seconds: x.seconds, at: s_(x.at, 40), doneAt: s_(x.doneAt, 40), error: s_(x.error, 300), capped: x.capped === true }; });
+        pcSharedSync();
+        if (!$('#pcModal').hidden && pc.view === 'list') renderPodcast();
+      }, function () { /* no shared studio */ });
+      if (!$('#pcModal').hidden && pc.view === 'list') renderPodcast();
+    }, function () { /* no id: no shared studio */ });
+    if (EDITION !== 'friends') db.collection('gcost').onSnapshot(function (snap) {
+      var d = snap.docs.filter(function (x) { return x.id === 'total'; })[0];
+      pc.gcost = d ? d.data() : null;
+      if (!$('#pcModal').hidden && pc.view === 'list') { var el = $('#pcGcost'); if (el) el.outerHTML = pcGcostHTML(); }
+    }, function () { /* no meter */ });
     if (EDITION === 'friends') db.collection('meta').onSnapshot(function (snap) {
       var d = snap.docs.filter(function (x) { return x.id === 'studio'; })[0];
       var was = !!(pc.own && pc.own.on);
@@ -157,6 +206,7 @@
     db.collection('podcast').onSnapshot(function (snap) {
       state.podcasts = snap.docs.map(function (d) { return sanitizePodcast(d.data()); }).filter(Boolean);
       renderPodcastCount();
+      if (pc.sq) pcSharedSync();
       // The studio finished (or changed) the episode that's open: pick it up.
       var now = pc.cur && state.podcasts.filter(function (x) { return x.id === pc.cur.id; })[0];
       if (now && JSON.stringify(now.studio) !== JSON.stringify(pc.cur.studio)) {
@@ -189,6 +239,7 @@
     var bid = p && p.studio && /^\/_blob\/([0-9a-f]{32})/.exec(p.studio.url || '');
     if (bid) { pcIdb('del', 'studio:' + p.studio.url); pcAssets().then(function (a) { if (a) return a.delete(bid[1]); }).then(function () { pcStorage(); }, function () {}); }
     state.podcasts = state.podcasts.filter(function (x) { return x.id !== id; });
+    if (pc.uid && claudeCaps.db && claudeCaps.db._raw && (pc.sq || []).some(function (q) { return q.podId === id; })) pcSqRef().doc(id).delete().then(null, function () {});
     if (store.mode === 'cloud' && claudeCaps.db) return claudeCaps.db.collection('podcast').doc(id).delete().then(null, function () {});
     try { kvSet(PC_KEY, JSON.stringify(readLocalPodcasts().filter(function (x) { return x && x.id !== id; }))); } catch (e) { /* ignore */ }
     return Promise.resolve();
@@ -410,8 +461,9 @@
       var c = pcCoverage(segs, pool, arr(r.offTopic, 60, 120));
       var p = sanitizePodcast({ id: uid('pc'), title: s_(r.title, 120) || label, topic: label, module: t ? t.module : (pool[0] && pool[0].module) || '', length: pc.length, createdAt: nowISO(),
         cardIds: pool.map(function (e) { return e.id; }), coverage: c.cov, skipped: c.skipped, segs: c.segs,
-        studio: pcStudioOn() && pc.studioModel !== 'off' ? { status: 'queued', model: pc.studioModel, at: nowISO() } : null });
-      return savePodcast(p).then(function () { pc.job = null; if (p.studio) pcStudioPoke(); pcOpen(p); renderPodcastCount(); toast('New episode: “' + p.title + '”.', { type: 'success' }); });
+        studio: pcStudioOn() && pc.studioModel !== 'off' && !pcCapped() ? { status: 'queued', model: pc.studioModel, at: nowISO() } : null });
+      var capped = pcStudioOn() && pc.studioModel !== 'off' && !p.studio;
+      return savePodcast(p).then(function () { pc.job = null; if (capped) pcCapToast(); if (p.studio) { pcStudioPoke(); pcSharedSend(p); } pcOpen(p); renderPodcastCount(); toast('New episode: “' + p.title + '”.', { type: 'success' }); });
     }).then(null, function (err) {
       if (err && err.code === 'cancelled') return;
       if (err && (err.code === 'not_granted' || err.code === 'sampling_disabled')) claudeCaps.sample = null;
@@ -753,15 +805,16 @@
   // Send this episode to the studio (again).
   function pcStudioQueue(p) {
     if (!pcStudioOn()) return;
+    if (pcCapped()) { pcCapToast(); return; }
     var next = Object.assign({}, p, { studio: { status: 'queued', model: pc.studioModel === 'flash' ? 'flash' : 'pro', at: nowISO() } });
-    savePodcast(sanitizePodcast(next)).then(function () { pc.cur = sanitizePodcast(next); pcUI(); toast('Sent to the studio. It appears here by itself when it\'s recorded.'); pcStudioPoke(); }, function () { toast('It couldn\'t be sent to the studio.', { type: 'error' }); });
+    savePodcast(sanitizePodcast(next)).then(function () { pc.cur = sanitizePodcast(next); pcUI(); toast('Sent to the studio. It appears here by itself when it\'s recorded.'); pcStudioPoke(); pcSharedSend(sanitizePodcast(next)); }, function () { toast('It couldn\'t be sent to the studio.', { type: 'error' }); });
   }
   function pcStudioHTML() {
     var p = pc.cur; if (!p || !pcStudioOn()) return '';
     var st = p.studio, M = function (m) { return m === 'flash' ? 'Flash' : 'Pro'; };
     var sel = '<label class="vd-sel">Studio voices <select id="pcStudioModel"><option value="pro"' + (pc.studioModel === 'pro' ? ' selected' : '') + '>Google Pro (best)</option><option value="flash"' + (pc.studioModel === 'flash' ? ' selected' : '') + '>Google Flash (cheaper)</option><option value="off"' + (pc.studioModel === 'off' ? ' selected' : '') + '>Off (free voices only)</option></select></label>';
     if (pcStudioReady(p)) return '<div class="pc-studio-st ok">🎙 <b>Studio voices</b> (Google ' + M(st.model) + ')' + (st.at ? ' · ' + esc(new Date(st.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })) : '') + ' <button type="button" class="btn btn-sm btn-ghost" data-pc="studio">Re-record</button>' + sel + '</div>';
-    if (st && (st.status === 'queued' || st.status === 'recording')) return '<div class="pc-studio-st">🎙 ' + (st.status === 'recording' ? '<b>Recording in the studio now…</b>' : '<b>Waiting for the studio</b> (Google ' + M(st.model) + ' voices). It appears here by itself when it\'s ready.' + (EDITION === 'friends' ? ' Your studio records it the next time it runs' + (pc.own && pc.own.schedule ? ' (' + esc(pc.own.schedule) + ')' : '') + ', or straight away if you press <b>Run now</b> on your “Ratio FM studio” task in Claude.' : '')) +
+    if (st && (st.status === 'queued' || st.status === 'recording')) return '<div class="pc-studio-st">🎙 ' + (st.status === 'recording' ? '<b>Recording in the studio now…</b>' : '<b>Waiting for the studio</b> (Google ' + M(st.model) + ' voices). It appears here by itself when it\'s ready.' + (pcSharedOn() ? ' The studio checks for new episodes every hour from 8am to 10pm, so it\'s usually ready within the hour.' : EDITION === 'friends' ? ' Your studio records it the next time it runs' + (pc.own && pc.own.schedule ? ' (' + esc(pc.own.schedule) + ')' : '') + ', or straight away if you press <b>Run now</b> on your “Ratio FM studio” task in Claude.' : '')) +
       (pc.rec ? '' : ' <button type="button" class="btn btn-sm" data-pc="local">Listen now with the free voices</button>') + '</div>';
     return '<div class="pc-studio-st">' + (st && st.status === 'failed' ? '<span class="warn">The studio couldn\'t record it' + (st.error ? ': ' + esc(st.error) : '') + '</span> ' : 'Want human-sounding hosts? ') +
       '<button type="button" class="btn btn-sm btn-primary" data-pc="studio">🎙 Record with studio voices</button>' + sel + '</div>';
@@ -777,8 +830,21 @@
     if (EDITION !== 'friends') return '';
     if (store.mode !== 'cloud') return '<p class="muted pc-own-note">Want Google\'s human-sounding voices? You can set up your own studio once the app\'s owner gives you <b>Editor</b> access.</p>';
     if (pc.own && pc.own.on) return '<div class="pc-studio-st ok pc-own">🎙 <b>Your own studio is on.</b> New episodes are recorded with Google\'s voices on your own Google and Claude accounts' + (pc.own.schedule ? ' (it runs ' + esc(pc.own.schedule) + ')' : '') + '. <button type="button" class="btn btn-sm btn-ghost" data-pc="ownOff">Switch off</button></div>';
+    if (pcSharedOn()) { var w = pcWeek(); return '<div class="pc-studio-st ok pc-own">🎙 <b>Studio voices are on.</b> ' + w.used + ' of ' + PC_WEEK_CAP + ' studio episodes used this week' + (w.left ? '.' : ' — new episodes use the free voices until ' + (w.next ? w.next.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' }) : 'next week') + '.') + '</div>'; }
     if (pc.own && pc.own.trigger) return '<div class="pc-studio-st pc-own">🎙 Your own studio is switched off. <button type="button" class="btn btn-sm" data-pc="ownOn">Switch on</button></div>';
     return '<div class="pc-studio-st pc-own">Want human-sounding hosts? <button type="button" class="btn btn-sm" data-pc="ownGuide">🎙 Set up your own studio</button></div>';
+  }
+  // The owner's Google free trial: what the studio has spent so far (estimated by the recorder from Google's prices; the studio
+  // tasks add every recording to gcost/total). Exact figures: Google Cloud billing.
+  var PC_TRIAL_USD = 300, PC_GBP = 0.79;
+  function pcGcostHTML() {
+    var g = pc.gcost;
+    if (!g || typeof g.usd !== 'number') return '<div id="pcGcost"></div>';
+    var usd = Math.max(0, g.usd), pct = Math.min(100, usd / PC_TRIAL_USD * 100), fr = g.friends && typeof g.friends.n === 'number' ? g.friends : { n: 0, usd: 0 };
+    var money = function (v) { return '$' + v.toFixed(2) + ' (≈£' + (v * PC_GBP).toFixed(2) + ')'; };
+    return '<div id="pcGcost" class="pc-store' + (pct > 80 ? ' full' : '') + '"><div><b>Google free trial</b> about ' + money(usd) + ' of $' + PC_TRIAL_USD + ' used · ' + plural(num(g.episodes, 0), 'recording') +
+      (fr.n ? ' (' + fr.n + ' for friends, ' + money(num(fr.usd, 0)) + ')' : '') + '</div><div class="pc-prog"><i style="width:' + pct.toFixed(1) + '%"></i></div>' +
+      '<small>An estimate from each recording\'s length and Google\'s prices' + (g.backfill ? ', including an estimate for recordings made before tracking started' : '') + '. <a href="https://console.cloud.google.com/billing" target="_blank" rel="noopener">Exact figure in Google Cloud ↗</a></small></div>';
   }
   function pcOwnSet(on) {
     var d = Object.assign({}, pc.own || {}, { on: on, at: nowISO() });
@@ -849,7 +915,7 @@
       return;
     }
     var list = state.podcasts.slice().sort(function (a, b) { return a.createdAt < b.createdAt ? 1 : -1; });
-    body.innerHTML = '<div class="pc-hero">' + '<div><b>Ratio FM</b><span>Extra Time with Jess &amp; Marcus — law explained like match day.</span></div></div>' + (pcStudioOn() ? pcStorageHTML() : '') + pcOwnHTML() + pcDeviceHTML() +
+    body.innerHTML = '<div class="pc-hero">' + '<div><b>Ratio FM</b><span>Extra Time with Jess &amp; Marcus — law explained like match day.</span></div></div>' + (pcStudioOn() ? pcStorageHTML() : '') + (EDITION !== 'friends' && pcStudioOn() ? pcGcostHTML() : '') + pcOwnHTML() + pcDeviceHTML() +
       (list.length ? '<div class="rn-list">' + list.map(function (p) {
         var mins = Math.max(1, Math.round(p.segs.reduce(function (n, s) { return n + pcEstSeg(s); }, 0) / 60));
         return '<div class="rn-item pc-item"><div class="pc-thumb">' + pcCover(p) + '</div><div class="rn-item-text"><b>' + esc(p.title) + '</b><span>' + (p.module ? esc(MODULE_LABEL[p.module]) + ' · ' : '') + (p.length === 'quick' ? 'Quick refresher' : 'Full episode') + ' · about ' + mins + ' min · ' +

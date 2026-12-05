@@ -63,6 +63,10 @@ function curlJSON(url, body) {
 // Words actually spoken (delivery cues in brackets don't count).
 function pcSayWords(t) { return String(t).replace(/\[[a-z ]{2,24}\]/gi, ' ').split(/\s+/).filter(Boolean).length; }
 const ENDCUE = [' [short pause]', ' [medium pause]', ' [long pause]'];
+// What Google charges (Cloud Text-to-Speech, Gemini-TTS, US dollars per million tokens; audio = 25 tokens a second; text ≈ 4
+// characters a token). Every answered request counts, retakes included. Check https://cloud.google.com/text-to-speech/pricing.
+const PRICE = { pro: { in: 1.0, out: 20.0 }, flash: { in: 0.5, out: 10.0 } };
+const BILL = { inChars: 0, audioSecs: 0, requests: 0 };
 async function speak(block, model, tries = 0, again = 0) {
   const sp = [...new Set(block.lines.map(l => l.who))];
   const voiceOf = w => w === 'caller' && block.callerF ? CAST.caller.voiceF : CAST[w].voice;
@@ -83,9 +87,11 @@ async function speak(block, model, tries = 0, again = 0) {
     throw new Error('Google: ' + r.error.code + ' ' + r.error.message);
   }
   const buf = Buffer.from(r.audioContent, 'base64');
+  BILL.requests++; BILL.inChars += JSON.stringify(input).length;
   let at = 12; // skip the WAV header to the "data" chunk
   while (at < buf.length - 8 && buf.toString('ascii', at, at + 4) !== 'data') at += 8 + buf.readUInt32LE(at + 4);
   const pcm = new Int16Array(buf.buffer.slice(buf.byteOffset + at + 8, buf.byteOffset + buf.length - ((buf.length - at - 8) % 2)));
+  BILL.audioSecs += pcm.length / SR;
   if (cutShort(pcm) && again < 2) { block.retakes = (block.retakes || 0) + 1; return speak(block, model, 0, again + 1); }
   block.short = cutShort(pcm);
   return fadeOut(trim(pcm));
@@ -231,6 +237,8 @@ function splitAt(pcm, lines, cuts) {
   fs.writeFileSync(outFile, Buffer.concat(parts));
   await new Promise((res, rej) => execFile('ffmpeg', ['-loglevel', 'error', '-y', '-i', outFile, '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', outFile + '.mp4'], e => e ? rej(new Error('ffmpeg: ' + e.message)) : res()));
   const seconds = durs.reduce((a, v) => a + v, 0);
-  fs.writeFileSync(outFile + '.json', JSON.stringify({ model, durs, times, seconds, chars, bytes: fs.statSync(outFile + '.mp4').size, file: path.basename(outFile) + '.mp4' }));
+  const pr = PRICE[model], costUsd = Math.round(((BILL.inChars / 4) * pr.in + BILL.audioSecs * 25 * pr.out) / 1e6 * 10000) / 10000;
+  console.log('\n  Google cost (estimate): $' + costUsd.toFixed(3) + ' — ' + BILL.requests + ' requests, ' + Math.round(BILL.audioSecs) + ' s of audio');
+  fs.writeFileSync(outFile + '.json', JSON.stringify({ model, durs, times, seconds, chars, costUsd, audioSecs: Math.round(BILL.audioSecs), requests: BILL.requests, bytes: fs.statSync(outFile + '.mp4').size, file: path.basename(outFile) + '.mp4' }));
   console.log('\n  done: ' + outFile + ' — ' + (seconds / 60).toFixed(1) + ' min, ' + (fs.statSync(outFile).size / 1048576).toFixed(1) + ' MB, in ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s');
 })().catch(e => { console.error('\nFAILED: ' + (e && e.message || e)); process.exit(1); });
