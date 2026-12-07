@@ -167,10 +167,11 @@
         var mine = itemsIn(between('POINTS FOR THIS PAGE:', '\n\nSOURCE PAGES:'));
         var style = (/Layout "(\w+)"/.exec(text) || [])[1];
         var keep = window.__psNoOmit ? mine : mine.slice(0, -1);   // leave the last point out, to test the check
-        var pt = function (it) { return it.type === 'case' ? { case: it.name, cite: '', text: it.point, ids: [it.id] } : { lead: it.name, text: it.point, ids: [it.id] }; };
-        var c = { title: (/PAGE \d+ of \d+: (.*)/.exec(text) || [])[1], subtitle: 'Use this page to revise.', hub: null, blocks: [], timeline: [], rows: [], strip: [], traps: ['Do not confuse the stages.'], tips: ['Name the case, then apply it.'], also: [] };
+        if (window.__psLong) keep = keep.concat(keep, keep, keep, keep, keep).map(function (it) { return Object.assign({}, it, { point: it.point + ' ' + Array(4).join('With a longer explanation of why it matters in an exam answer. ') }); });
+        var pt = function (it) { return it.type === 'case' ? { case: it.name, cite: '[1932] AC 562', hook: 'a snail in a bottle of ginger beer', text: it.point, ids: [it.id] } : { lead: it.name, text: it.point, ids: [it.id] }; };
+        var c = { title: (/PAGE \d+ of \d+: (.*)/.exec(text) || [])[1], subtitle: 'Use this page to revise.', recall: 'A claimant must show the defendant\'s breach caused the harm, in fact (but for) and in law (no break in the chain).', plan: ['Duty', 'Breach', 'Factual causation', 'Legal causation', 'Remoteness'], hub: null, blocks: [], timeline: [], rows: [], strip: [], traps: ['Do not confuse the stages.'], tips: ['Name the case, then apply it.'], also: [] };
         if (style === 'cases') {
-          keep.filter(function (it) { return it.type === 'case'; }).forEach(function (it, i) { c.rows.push({ group: 'Causation', name: it.name, cite: '', facts: 'What happened in one line.', held: 'What was held.', use: 'When to use it.', tag: i === 0 ? 'CORE' : '', ids: [it.id] }); c.timeline.push({ year: String(1930 + i * 10), name: it.name.split(' v ')[0], tag: 'a point' }); });
+          keep.filter(function (it) { return it.type === 'case'; }).forEach(function (it, i) { c.rows.push({ group: 'Causation', name: it.name, cite: '', hook: 'the night-watchman and the arsenic', facts: 'What happened in one line.', held: 'What was held.', use: 'When to use it.', tag: i === 0 ? 'CORE' : '', ids: [it.id] }); c.timeline.push({ year: String(1930 + i * 10), name: it.name.split(' v ')[0], tag: 'a point' }); });
           var rest = keep.filter(function (it) { return it.type !== 'case'; });
           if (rest.length) c.blocks.push({ label: 'RULES', kind: 'step', heading: 'Other rules', points: rest.map(pt), ids: [] });
         } else if (style === 'mindmap') {

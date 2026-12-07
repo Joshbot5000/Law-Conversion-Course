@@ -98,15 +98,19 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   distinguish two cases (same topic), fill in the blank (local check with typo tolerance). `fl.limit` caps a run (Today's session uses 5).
 - Weekly summary: `perf.w` / `perf.wPrev` = weekly snapshots of topic scores, rolled on the first visit of a week (`maybeWeeklyRoll`).
 - Revision posters (`src/js_posters.js`, window + storage in `src/js_revnotes.js`): REPLACED the long "Standard" notes at the owner's
-  request (a 62-page set was "worse than the textbook"). Up to 4 landscape A4 infographic pages per set, layouts mixed per page
+  request (a 62-page set was "worse than the textbook"). Up to 6 landscape A4 DESK-REFERENCE sheets per set (owner: printed, on the desk in an open-book exam; must be clear,
+  never cramped, low ink), layouts mixed per page
   (tiles / flow / mindmap / cases), no flashcards. Pipeline: INVENTORY (every point in the sources per ~110k-char chunk, each with
   type + priority must/should/detail + page ref) → PLAN (assign every id to a page; unassigned ids are placed locally) → PAGE
-  (one call per page, ~380-480 words, every id must be cited in `ids`) → CHECK (separate strict pass vs points + source) → FIX →
+  (one call per page, ~300-420 words, every id must be cited in `ids`; also `recall` = in a nutshell, `plan` = answer
+  plan, case `hook` = the memorable fact) → CHECK (separate strict pass vs points + source) → FIX →
   CHECK again → anything still missing is put back word for word in that page's "Also know" strip (`restored`); points still
   "wrong" are flagged → OUTCOMES. Our own check (`psFind`: id present, and for cases/statutes the name too) runs alongside Claude's.
   Every case is checked against the sources (`rnInSources`). The coverage report (in the app and as its own PDF) lists every point,
-  its priority, source page and where it is. PDFs are drawn with pdfmake; each page is shrunk/grown to fit exactly one page
-  (`psFit`, binary search over `PS_SCALES`), and shown in the app via pdf.js. Stored as `rdoc` (`kind: 'poster'`) + `rdocpart`.
+  its priority, source page and where it is. PDFs are drawn with pdfmake in a low-ink design (white,
+  thin coloured rules and headings, no solid fills); `psFit` tries PS_SCALES 1.1→0.95 and NEVER goes below 0.95 (body 9.5pt):
+  a sheet that still doesn't fit continues on another page with a "(continued)" header. Points are unbreakable. Shown in the
+  app via pdf.js. Old posters re-render in the new design (without nutshell/hooks). Stored as `rdoc` (`kind: 'poster'`) + `rdocpart`.
   Older long-form notes (v1, no kind) still list under "Older long-form notes" and open/download with the old code.
 - Explainer videos (`src/js_video.js` player/script/storage, `src/js_vdart.js` drawing): an ELI5 animated "video" on a topic (cards with
   that topic) or a typed concept (best-matching cards, max 40). ONE `sample.json` call (modelTier default) writes the whole script:

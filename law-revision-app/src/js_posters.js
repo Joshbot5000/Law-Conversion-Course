@@ -1,5 +1,5 @@
   /* ------------------------------------------------------------------
-     U11. REVISION POSTERS — up to 4 landscape A4 pages that cover a
+     U11. REVISION POSTERS — up to 6 landscape A4 desk-reference sheets (open-book exam) that cover a
           reading, laid out as infographics (tile grid, flow map, mind map,
           timeline + case table; Claude picks the best mix), with a
           coverage check so nothing important is left out:
@@ -24,11 +24,12 @@
   var psBlobs = {};              // id → PDF blob (made on demand)
 
   var PS_RULES = [
-    'You are making printable revision posters for a law conversion (PGDL) student. At most 4 landscape A4 pages must cover EVERYTHING important in the reading, so the student can trust the posters instead of re-reading the chapter.',
+    'You are making printable revision posters for a law conversion (PGDL) student: reference sheets that sit on their desk in an open-book exam. A glance must jog their memory and find the rule, the test or the case they need. The sheets must cover EVERYTHING important in the reading, so the student can trust them instead of re-reading the chapter.',
     'RULES:',
     '- Use ONLY the source pages given. Never invent a case, citation, year, court or section number. Copy names and citations as the source gives them; leave a citation empty if the source gives none.',
     '- Only if something essential is missing from the source may you add it, if you are certain, with "added": true. If unsure of a detail, set "unverified": true rather than guess.',
-    '- UK spelling. Short, plain, exam-focused phrases, not prose. No markdown, no emojis.'
+    '- UK spelling. Short, plain, exam-focused phrases, not prose: keyword first, no filler ("Duty owed to neighbours: those closely and directly affected", not "It was held that a duty of care is owed..."). No markdown, no emojis.',
+    '- Summarise with judgment: say what each rule MEANS and why it matters in an answer, not just its name. Group related points so the structure of the topic is obvious at a glance.'
   ].join('\n');
 
   function psLine(it) { return it.id + ' [' + it.type + '|' + it.pri + '] ' + it.name + (it.cite ? ' ' + it.cite : '') + ' — ' + it.point + (it.topic ? ' (' + it.topic + ')' : '') + (it.page ? ' {' + it.page + '}' : ''); }
@@ -49,7 +50,7 @@
       'REVISION POSTERS — PLAN',
       PS_RULES, '',
       'Below is the complete list of points from the reading: id [type|priority] label — point (sub-topic) {page}.',
-      'Plan 1 to 4 landscape posters that between them cover every point. Use fewer pages for short readings (roughly one page per 25-35 points; never more than 4). Choose the best layout for each page and mix layouts across the set:',
+      'Plan 1 to 6 landscape sheets that between them cover every point. Roughly one sheet per 15-22 points; never more than 6. A sheet must be easy to read when printed, so never crowd one: use another sheet instead. Choose the best layout for each page and mix layouts across the set:',
       '- "tiles": an overview grid of 2-5 coloured columns, one per element or sub-topic, each with its test, key cases and an exam trap. Best for the first page.',
       '- "flow": boxes and arrows in the order a legal test is applied, with exceptions branching off. Best for step-by-step tests.',
       '- "mindmap": one central idea with 4-8 branches, one per factor or category. Best for factors a court weighs.',
@@ -59,15 +60,15 @@
       '', 'POINTS:', items.map(psLine).join('\n')
     ].join('\n');
   }
-  var PS_PAGE_SHAPE = '{"title": "", "subtitle": "one line on how to use this page",' +
+  var PS_PAGE_SHAPE = '{"title": "", "subtitle": "one line on how to use this page", "recall": "IN A NUTSHELL: the whole page in one or two sentences, the line that jogs the memory", "plan": ["answer plan: 3-6 short steps for applying this page in a problem or essay answer"],' +
     ' "hub": {"heading": "", "text": "", "points": []},' +
     ' "blocks": [{"label": "short tag, e.g. STEP 1, ELEMENT 2, YES, NO, EXCEPTION", "kind": "step|yes|no|branch", "heading": "", "test": "the test in one line (optional)", "points": [POINT], "trap": "optional exam trap", "ids": ["i3"]}],' +
     ' "timeline": [{"year": "", "name": "short case name", "tag": "2-4 word point"}],' +
-    ' "rows": [{"group": "sub-topic", "name": "case name", "cite": "", "facts": "one line", "held": "one line", "use": "use it when ...", "tag": "optional 1-2 word tag, e.g. CORE, NARROW", "ids": ["i7"], "added": false, "unverified": false}],' +
+    ' "rows": [{"group": "sub-topic", "name": "case name", "cite": "", "hook": "the memorable fact in at most 8 words", "facts": "one line", "held": "one line", "use": "use it when ...", "tag": "optional 1-2 word tag, e.g. CORE, NARROW", "ids": ["i7"], "added": false, "unverified": false}],' +
     ' "strip": [{"heading": "e.g. Statutes, Answer structure, Defences", "text": "", "ids": []}],' +
     ' "traps": ["exam trap"], "tips": ["exam tip"],' +
     ' "also": [{"name": "", "point": "one line", "ids": ["i9"]}]}' +
-    '\nPOINT = {"lead": "bold lead-in (optional)", "case": "case name (optional)", "cite": "citation (optional)", "text": "", "ids": ["i2"], "added": false, "unverified": false}';
+    '\nPOINT = {"lead": "bold lead-in (optional)", "case": "case name (optional)", "cite": "citation (optional)", "hook": "for a case: the memorable fact in at most 8 words, e.g. snail in a bottle of ginger beer", "text": "the rule or principle, at most about 25 words", "ids": ["i2"], "added": false, "unverified": false}';
   var PS_STYLE_HELP = {
     tiles: 'Layout "tiles": "blocks" are 2-5 columns side by side (one per element or sub-topic), each with "test", 2-6 points and a "trap" where useful. "strip": up to 3 small boxes along the bottom (e.g. statutes, answer structure, defences). Leave "hub", "timeline" and "rows" empty.',
     flow: 'Layout "flow": "blocks" are boxes joined by arrows in the order the test is applied (kind "step", or "yes" / "no" for outcome boxes), then exceptions or special rules with kind "branch". 4-10 short blocks. Leave "hub", "timeline" and "rows" empty.',
@@ -79,7 +80,8 @@
       'REVISION POSTERS — PAGE ' + n + ' of ' + of + ': ' + pg.title,
       PS_RULES, '',
       'Write this poster page. ' + PS_STYLE_HELP[pg.style],
-      'It must fit on ONE landscape A4 page when printed: about 380-480 words in total. Weigh and prioritise: "must" points get full treatment (rule + authority + why it matters); "should" points get a short line; "detail" points go in "also" as one-liners. Never drop a point to save space: shorten it instead.',
+      'It is printed on landscape A4 at a comfortable reading size, so aim for about 300-420 words in total. Weigh and prioritise: "must" points get full treatment (rule + authority + why it matters); "should" points get a short line; "detail" points go in "also" as one-liners. Never drop a point to save space: shorten it instead (if it still runs over, the sheet continues on a second page rather than being squeezed).',
+      'For every case give a "hook" (the memorable fact, what the student would picture) and, in "text", the principle it stands for. For a statute, put the section in "cite" and what it says in plain words. Fill "recall" (the page in a nutshell) and "plan" (how to use it in an answer).',
       'Every id listed below must appear in the "ids" of at least one block, point, row or "also" entry, and every case must be named. Add 1-2 exam traps and 1-2 exam tips.',
       'Reply with ONLY JSON in this shape (omit nothing, use empty values where a part is not used):', PS_PAGE_SHAPE,
       '', 'POINTS FOR THIS PAGE:', items.map(psLine).join('\n'),
@@ -102,7 +104,7 @@
     return [
       'REVISION POSTERS — FIX',
       PS_RULES, '',
-      'Fix this poster page. Add every missing point and correct every wrong one, keeping the same layout and still fitting on ONE landscape A4 page (shorten lower-priority wording to make room; never drop a point). Put each point\'s id in the "ids" of the part that covers it.',
+      'Fix this poster page. Add every missing point and correct every wrong one, keeping the same layout and a comfortable length (shorten lower-priority wording to make room; never drop a point). Put each point\'s id in the "ids" of the part that covers it.',
       missing.length ? 'MISSING:\n' + missing.map(psLine).join('\n') : '',
       wrong.length ? 'WRONG:\n' + wrong.map(function (w) { return psLine(w.item) + '\n   Problem: ' + w.issue; }).join('\n') : '',
       'Reply with ONLY JSON: the whole page in the same shape as below.',
@@ -125,7 +127,7 @@
   function psPoint(p) {
     if (typeof p === 'string') p = { text: p };
     if (!p || typeof p !== 'object') return null;
-    var o = { lead: s_(p.lead, 120), case: s_(p.case, 200), cite: s_(p.cite, 120), text: s_(p.text, 500), ids: psIds(p.ids), added: p.added === true, unverified: p.unverified === true, notFound: p.notFound === true };
+    var o = { lead: s_(p.lead, 120), case: s_(p.case, 200), cite: s_(p.cite, 120), hook: s_(p.hook, 140), text: s_(p.text, 500), ids: psIds(p.ids), added: p.added === true, unverified: p.unverified === true, notFound: p.notFound === true };
     return o.lead || o.case || o.text ? o : null;
   }
   function psBlock(b) {
@@ -138,11 +140,11 @@
     c = c && typeof c === 'object' ? c : {};
     var hub = c.hub && typeof c.hub === 'object' ? { heading: s_(c.hub.heading, 120), text: s_(c.hub.text, 400), points: (Array.isArray(c.hub.points) ? c.hub.points : []).map(psPoint).filter(Boolean).slice(0, 4), ids: psIds(c.hub.ids) } : null;
     return {
-      title: s_(c.title, 120), subtitle: s_(c.subtitle, 200),
+      title: s_(c.title, 120), subtitle: s_(c.subtitle, 200), recall: s_(c.recall, 400), plan: arr(c.plan, 7, 160),
       hub: style === 'mindmap' && hub && (hub.heading || hub.text) ? hub : null,
       blocks: (Array.isArray(c.blocks) ? c.blocks : []).map(psBlock).filter(Boolean).slice(0, 12),
       timeline: style === 'cases' ? (Array.isArray(c.timeline) ? c.timeline : []).map(function (t) { return t && s_(t.name) ? { year: s_(t.year, 12), name: s_(t.name, 60), tag: s_(t.tag, 50) } : null; }).filter(Boolean).slice(0, 10) : [],
-      rows: (Array.isArray(c.rows) ? c.rows : []).map(function (r) { return r && s_(r.name) ? { group: s_(r.group, 40), name: s_(r.name, 200), cite: s_(r.cite, 120), facts: s_(r.facts, 300), held: s_(r.held, 300), use: s_(r.use, 300), tag: s_(r.tag, 20), ids: psIds(r.ids), added: r.added === true, unverified: r.unverified === true, notFound: r.notFound === true } : null; }).filter(Boolean).slice(0, 24),
+      rows: (Array.isArray(c.rows) ? c.rows : []).map(function (r) { return r && s_(r.name) ? { group: s_(r.group, 40), name: s_(r.name, 200), cite: s_(r.cite, 120), hook: s_(r.hook, 140), facts: s_(r.facts, 300), held: s_(r.held, 300), use: s_(r.use, 300), tag: s_(r.tag, 20), ids: psIds(r.ids), added: r.added === true, unverified: r.unverified === true, notFound: r.notFound === true } : null; }).filter(Boolean).slice(0, 24),
       strip: (Array.isArray(c.strip) ? c.strip : []).map(function (x) { return x && (s_(x.heading) || s_(x.text)) ? { heading: s_(x.heading, 60), text: s_(x.text, 500), ids: psIds(x.ids) } : null; }).filter(Boolean).slice(0, 3),
       traps: arr(c.traps, 3, 300), tips: arr(c.tips, 3, 300),
       also: (Array.isArray(c.also) ? c.also : []).map(function (a) { return a && s_(a.name) ? { name: s_(a.name, 160), point: s_(a.point, 300), ids: psIds(a.ids), restored: a.restored === true } : null; }).filter(Boolean).slice(0, 40)
@@ -157,7 +159,7 @@
     return {
       v: 2, kind: 'poster', id: s_(d.id, 80) || uid('ps'), title: s_(d.title, 200) || 'Revision posters', module: MODULE_LABEL[modId(d.module)] ? modId(d.module) : '', createdAt: d.createdAt || nowISO(),
       sources: Array.isArray(d.sources) ? d.sources.slice(0, 20).map(function (x) { return { id: s_(x && x.id, 120), title: s_(x && x.title, 200) }; }) : [],
-      pages: (Array.isArray(d.pages) ? d.pages : []).slice(0, 4).map(function (p) { var st = PS_STYLES[p && p.style] ? p.style : 'tiles'; return { style: st, title: s_(p && p.title, 120), content: psContent(p && p.content, st) }; }),
+      pages: (Array.isArray(d.pages) ? d.pages : []).slice(0, 6).map(function (p) { var st = PS_STYLES[p && p.style] ? p.style : 'tiles'; return { style: st, title: s_(p && p.title, 120), content: psContent(p && p.content, st) }; }),
       items: items,
       outcomes: (Array.isArray(d.outcomes) ? d.outcomes : []).map(function (o) { return o && s_(o.outcome) ? { outcome: s_(o.outcome, 600), covered: o.covered !== false, where: s_(o.where, 200), note: s_(o.note, 600) } : null; }).filter(Boolean),
       checks: Math.max(0, Math.round(num(d.checks, 0)))
@@ -168,24 +170,24 @@
   // Every place on a page that can carry ids, with a readable location and its text.
   function psParts(c, n) {
     var out = [], pre = 'Page ' + n + ' · ';
-    var ptxt = function (p) { return [p.lead, p.case, p.cite, p.text].filter(Boolean).join(' '); };
+    var ptxt = function (p) { return [p.lead, p.case, p.cite, p.hook, p.text].filter(Boolean).join(' '); };
     if (c.hub) out.push({ ids: c.hub.ids.concat.apply(c.hub.ids, c.hub.points.map(function (p) { return p.ids; })), where: pre + 'centre', full: true, text: [c.hub.heading, c.hub.text].concat(c.hub.points.map(ptxt)).join(' ') });
     c.blocks.forEach(function (b) {
       var name = pre + (b.heading || b.label || 'box');
       out.push({ ids: b.ids, where: name, full: true, text: [b.label, b.heading, b.test, b.text, b.trap].concat(b.points.map(ptxt)).join(' ') });
       b.points.forEach(function (p) { out.push({ ids: p.ids, where: name, full: true, text: ptxt(p) }); });
     });
-    c.rows.forEach(function (r) { out.push({ ids: r.ids, where: pre + 'case table', full: true, text: [r.name, r.cite, r.facts, r.held, r.use].join(' ') }); });
+    c.rows.forEach(function (r) { out.push({ ids: r.ids, where: pre + 'case table', full: true, text: [r.name, r.cite, r.hook, r.facts, r.held, r.use].join(' ') }); });
     c.strip.forEach(function (s) { out.push({ ids: s.ids, where: pre + (s.heading || 'bottom strip'), full: true, text: s.heading + ' ' + s.text }); });
     c.also.forEach(function (a) { out.push({ ids: a.ids, where: pre + 'Also know', full: false, restored: a.restored, text: a.name + ' ' + a.point }); });
     return out;
   }
   function psPageText(c) {
-    var L = [c.title, c.subtitle];
-    var pt = function (p) { return '- ' + [p.lead, p.case, p.cite, p.text].filter(Boolean).join(' ') + (p.ids.length ? ' [' + p.ids.join(',') + ']' : ''); };
+    var L = [c.title, c.subtitle, c.recall ? 'IN A NUTSHELL: ' + c.recall : '', c.plan.length ? 'ANSWER PLAN: ' + c.plan.join(' > ') : ''];
+    var pt = function (p) { return '- ' + [p.lead, p.case, p.cite, p.hook ? '(' + p.hook + ')' : '', p.text].filter(Boolean).join(' ') + (p.ids.length ? ' [' + p.ids.join(',') + ']' : ''); };
     if (c.hub) L.push('CENTRE: ' + c.hub.heading + ' — ' + c.hub.text, c.hub.points.map(pt).join('\n'));
     c.blocks.forEach(function (b) { L.push('BOX ' + [b.label, b.heading].filter(Boolean).join(': ') + (b.ids.length ? ' [' + b.ids.join(',') + ']' : '') + (b.test ? '\n  Test: ' + b.test : '') + (b.text ? '\n  ' + b.text : '') + (b.points.length ? '\n' + b.points.map(pt).join('\n') : '') + (b.trap ? '\n  Trap: ' + b.trap : '')); });
-    if (c.rows.length) L.push('CASE TABLE:\n' + c.rows.map(function (r) { return '- ' + r.name + ' ' + r.cite + ' | ' + r.facts + ' | ' + r.held + ' | ' + r.use + (r.ids.length ? ' [' + r.ids.join(',') + ']' : ''); }).join('\n'));
+    if (c.rows.length) L.push('CASE TABLE:\n' + c.rows.map(function (r) { return '- ' + r.name + ' ' + r.cite + ' | ' + (r.hook ? r.hook + ' | ' : '') + r.facts + ' | ' + r.held + ' | ' + r.use + (r.ids.length ? ' [' + r.ids.join(',') + ']' : ''); }).join('\n'));
     c.strip.forEach(function (s) { L.push(s.heading + ': ' + s.text + (s.ids.length ? ' [' + s.ids.join(',') + ']' : '')); });
     if (c.traps.length) L.push('Traps: ' + c.traps.join(' | '));
     if (c.tips.length) L.push('Tips: ' + c.tips.join(' | '));
@@ -419,157 +421,173 @@
     }).then(null, function () { if ($('#psPreview')) box.innerHTML = '<p class="muted">The preview couldn\'t be drawn here, but the PDF download still works.</p>'; });
   }
 
-  /* ---- the PDF: one landscape A4 page per poster ---- */
-  var PS_W = 841.89 - 52;        // content width (A4 landscape, 26pt margins)
+  /* ---- the PDF: desk-reference sheets (A4 landscape) ----
+     Designed to be printed and read in an exam: white paper, dark text, colour only in thin rules and headings (little
+     ink), a comfortable minimum size (body text never below 9.5pt), and generous spacing. A sheet that doesn't fit at that
+     size carries on onto a second page instead of being squeezed. Every sheet: title, IN A NUTSHELL, the layout, then the
+     answer plan, exam traps and tips, and "Also know" as a tidy list. Cases: name + citation, the memorable fact
+     (the hook) and the principle. */
+  var PS_W = 841.89 - 64;        // content width (A4 landscape, 32pt side margins)
+  var PS_INK = '#1b2130', PS_SOFT = '#f6f7f9';
+  var PS_ACC = ['#1f4e8c', '#6b3a96', '#0b6e66', '#9c4318', '#2a6e3a', '#7d5a00'];
   function psRuns(p, s, acc) {
     var r = [];
-    if (p.lead) r.push({ text: p.lead + (p.case || p.text ? ': ' : ''), bold: true });
-    if (p.case) r.push({ text: p.case, bold: true, italics: true });
-    if (p.cite) r.push({ text: ' ' + p.cite, fontSize: 6.8 * s, color: acc === '#fff' ? '#e6e9f2' : PS_C.muted });
-    if (p.case && p.text) r.push({ text: ': ' });
+    if (p.lead) r.push({ text: p.lead + (p.text ? ': ' : ''), bold: true, color: PS_INK });
     if (p.text) r.push({ text: p.text });
     return r.concat(psFlags(p, s));
   }
   function psFlags(x, s) {
     var out = [];
-    if (x.added) out.push({ text: '  (added, not in your reading)', italics: true, color: PS_C.amber, fontSize: 7 * s });
-    if (x.unverified) out.push({ text: '  (unverified)', italics: true, color: PS_C.amber, fontSize: 7 * s });
-    if (x.notFound) out.push({ text: '  (not in your sources — check)', italics: true, color: PS_C.red, fontSize: 7 * s });
+    if (x.added) out.push({ text: '  (added, not in your reading)', italics: true, color: PS_C.amber, fontSize: 8 * s });
+    if (x.unverified) out.push({ text: '  (unverified)', italics: true, color: PS_C.amber, fontSize: 8 * s });
+    if (x.notFound) out.push({ text: '  (not in your sources — check)', italics: true, color: PS_C.red, fontSize: 8 * s });
     return out;
   }
+  // A box with an optional thin outline or a coloured bar down its left side (no heavy fills).
   function psBox(stack, o) {
-    return { table: { widths: ['*'], body: [[{ stack: stack, fillColor: o.fill || null }]] }, margin: o.margin || [0, 0, 0, 0],
+    return { table: { widths: ['*'], body: [[{ stack: stack, fillColor: o.fill || null }]] }, margin: o.margin || [0, 0, 0, 0], unbreakable: o.keep !== false,
       layout: { hLineWidth: function () { return o.line || 0; }, vLineWidth: function (i) { return o.left ? (i === 0 ? o.left : 0) : (o.line || 0); },
         hLineColor: function () { return o.color || PS_C.line; }, vLineColor: function () { return o.color || PS_C.line; },
-        paddingLeft: function () { return o.pad || 6; }, paddingRight: function () { return o.pad || 6; }, paddingTop: function () { return o.padY || 4; }, paddingBottom: function () { return o.padY || 4; } } };
+        paddingLeft: function () { return o.pad == null ? 8 : o.pad; }, paddingRight: function () { return o.padR == null ? (o.pad == null ? 8 : o.pad) : o.padR; }, paddingTop: function () { return o.padY == null ? 5 : o.padY; }, paddingBottom: function () { return o.padY == null ? 5 : o.padY; } } };
   }
-  function psTag(t, col, s) { return { text: t.toUpperCase(), bold: true, color: col, fontSize: 6.4 * s, characterSpacing: 0.4 }; }
+  function psTag(t, col, s) { return { text: t.toUpperCase(), bold: true, color: col, fontSize: 7.6 * s, characterSpacing: 0.25 }; }
   function psNote(kind, t, s) {
-    var red = kind === 'trap';
-    return psBox([{ text: [{ text: (red ? 'EXAM TRAP  ' : 'EXAM TIP  '), bold: true, color: red ? PS_C.red : PS_C.green, fontSize: 6.6 * s }, { text: t }] }], { fill: red ? PS_C.redBg : PS_C.greenBg, left: 2.5, color: red ? PS_C.red : PS_C.green });
+    var red = kind === 'trap', col = red ? PS_C.red : PS_C.green;
+    return psBox([psTag(red ? 'Exam trap' : 'Exam tip', col, s), { text: t, margin: [0, 1.5, 0, 0] }], { left: 2.5, color: col, pad: 8, padY: 3 });
   }
-  function psPoints(points, s, acc) {
-    return points.map(function (p) { return { text: [{ text: '•  ', color: acc, bold: true }].concat(psRuns(p, s, acc)), margin: [0, 1.2 * s, 0, 1.2 * s] }; });
+  // One point: a case gets its own little entry (name and citation / the memorable fact / the principle); anything else is a bullet.
+  function psPointNode(p, s, acc) {
+    if (p.case) {
+      var st = [{ text: [{ text: p.case, bold: true, color: acc }, p.cite ? { text: '  ' + p.cite, color: PS_C.muted, fontSize: 8 * s } : ''].concat(p.text || p.hook ? [] : psFlags(p, s)) }];
+      if (p.hook) st.push({ text: p.hook, italics: true, color: '#4a5266', margin: [0, 0.5, 0, 0] });
+      if (p.text || p.lead) st.push({ text: psRuns(p, s, acc), margin: [0, 0.8, 0, 0] });
+      return { stack: st, margin: [0, 2.6 * s, 0, 2.6 * s], unbreakable: true };
+    }
+    var head = p.cite ? [{ text: '  ' + p.cite, color: PS_C.muted, fontSize: 8 * s }] : [];
+    return { columns: [{ width: 10, text: '•', color: acc, bold: true }, { width: '*', text: psRuns(p, s, acc).concat(head) }], columnGap: 0, margin: [0, 1.8 * s, 0, 1.8 * s], unbreakable: true };
   }
-  // A box for flow maps and mind maps.
-  function psNode(b, s, acc) {
+  function psPoints(points, s, acc) { return points.map(function (p) { return psPointNode(p, s, acc); }); }
+  function psTest(t, s, acc) { return psBox([psTag('The test', acc, s), { text: t, bold: true, margin: [0, 1.5, 0, 0] }], { left: 2.5, color: acc, fill: PS_SOFT, pad: 8, padY: 4, margin: [0, 2, 0, 4] }); }
+  // A card: label, heading under a thin rule, the test, the points and a trap.
+  function psCard(b, s, acc, o) {
+    o = o || {};
     var col = b.kind === 'yes' ? PS_C.green : b.kind === 'no' ? PS_C.red : b.kind === 'branch' ? PS_C.amber : acc;
-    var fill = b.kind === 'yes' ? '#f1faf4' : b.kind === 'no' ? '#fdf3f2' : b.kind === 'branch' ? '#fff9ec' : null;
     var st = [];
-    if (b.label) st.push(psTag(b.label, col, s));
-    if (b.heading) st.push({ text: b.heading, bold: true, color: col, fontSize: 10 * s, margin: [0, 0.5, 0, 1.5] });
-    if (b.test) st.push({ text: b.test, bold: true, margin: [0, 0, 0, 1.5] });
-    if (b.text) st.push({ text: b.text, margin: [0, 0, 0, 1.5] });
+    if (o.num) st.push({ columns: [{ width: 'auto', text: String(o.num), bold: true, color: col, fontSize: 19 * s, margin: [0, -3, 7, 0] }, { width: '*', stack: [b.label ? psTag((b.kind === 'yes' ? 'If yes  ' : b.kind === 'no' ? 'If no  ' : '') + b.label, col, s) : (b.kind === 'yes' || b.kind === 'no' ? psTag(b.kind === 'yes' ? 'If yes' : 'If no', col, s) : ''), { text: b.heading, bold: true, fontSize: 12 * s, color: PS_INK }] }] });
+    else { if (b.label || b.kind === 'yes' || b.kind === 'no') st.push(psTag(b.label || (b.kind === 'yes' ? 'If yes' : 'If no'), col, s)); if (b.heading) st.push({ text: b.heading, bold: true, fontSize: 12 * s, color: PS_INK, margin: [0, 0.5, 0, 0] }); }
+    st.push({ canvas: [{ type: 'line', x1: 0, y1: 0, x2: o.w || 150, y2: 0, lineWidth: 1.3, lineColor: col }], margin: [0, 3, 0, 3] });
+    if (b.test) st.push(psTest(b.test, s, col));
+    if (b.text) st.push({ text: b.text, margin: [0, 1, 0, 2] });
     st = st.concat(psPoints(b.points, s, col));
-    if (b.trap) st.push({ text: [{ text: 'TRAP  ', bold: true, color: PS_C.red, fontSize: 6.4 * s }, b.trap], margin: [0, 2, 0, 0] });
-    return psBox(st, { fill: fill, line: 1, color: col, pad: 6, padY: 5 });
+    if (b.trap) st.push({ text: [{ text: 'TRAP  ', bold: true, color: PS_C.red, fontSize: 7.6 * s, characterSpacing: 0.25 }, b.trap], margin: [0, 3, 0, 0] });
+    return { stack: st, margin: [0, 0, 0, o.gap == null ? 10 : o.gap] };
   }
-  function psArrow(s, acc) { return { width: 12, margin: [0, 22 * s, 0, 0], canvas: [{ type: 'polyline', closePath: true, color: acc, points: [{ x: 2, y: 0 }, { x: 10, y: 5 }, { x: 2, y: 10 }] }] }; }
+  // Lay cards out in rows of up to n columns.
+  function psGrid(cards, n, s, acc, o) {
+    o = o || {}; var out = [], gap = 18, w = (PS_W - gap * (n - 1)) / n;
+    for (var i = 0; i < cards.length; i += n) {
+      var row = cards.slice(i, i + n), cols = row.map(function (b, k) { return { width: w, stack: [psCard(b, s, o.pal ? PS_ACC[(i + k) % PS_ACC.length] : acc, { w: w, num: o.num ? i + k + 1 : 0 })] }; });
+      while (cols.length < n) cols.push({ width: w, text: '' });
+      out.push({ columns: cols, columnGap: gap });
+    }
+    return out;
+  }
+  function psCols(n) { return n <= 1 ? 1 : n === 2 ? 2 : n === 4 ? 2 : n <= 6 ? 3 : 4; }
   function psMain(p, s, acc) {
     var c = p.content, out = [];
     if (p.style === 'tiles') {
       var tiles = c.blocks.filter(function (b) { return b.kind !== 'branch'; }), extra = c.blocks.filter(function (b) { return b.kind === 'branch'; });
-      var rowsOf = tiles.length > 5 ? [tiles.slice(0, Math.ceil(tiles.length / 2)), tiles.slice(Math.ceil(tiles.length / 2))] : [tiles];
-      rowsOf.forEach(function (row, ri) {
-        out.push({ columnGap: 7, margin: [0, ri ? 6 : 0, 0, 0], columns: row.map(function (b, i) {
-          var col = PS_PAL[(i + ri * 3) % PS_PAL.length], st = [];
-          if (b.test) st.push(psBox([psTag('The test', col, s), { text: b.test, bold: true }], { fill: '#f4f5fa', pad: 5, padY: 3, margin: [0, 0, 0, 3] }));
-          if (b.text) st.push({ text: b.text, margin: [0, 0, 0, 2] });
-          st = st.concat(psPoints(b.points, s, col));
-          if (b.trap) st.push(psNote('trap', b.trap, s));
-          return { width: '*', table: { widths: ['*'], body: [[{ stack: [psTag(b.label || ('Part ' + (i + 1)), '#ffffff', s), { text: b.heading, bold: true, color: '#ffffff', fontSize: 12 * s }], fillColor: col }], [{ stack: st }]] },
-            layout: { hLineWidth: function (k, node) { return k === 0 || k === node.table.body.length ? 0.8 : 0; }, vLineWidth: function () { return 0.8; }, hLineColor: function () { return col; }, vLineColor: function () { return col; },
-              paddingLeft: function () { return 6; }, paddingRight: function () { return 6; }, paddingTop: function () { return 4; }, paddingBottom: function () { return 5; } } };
-        }) });
-      });
-      if (extra.length) out.push({ columnGap: 7, margin: [0, 6, 0, 0], columns: extra.map(function (b) { return Object.assign({ width: '*' }, psNode(b, s, acc)); }) });
+      out = out.concat(psGrid(tiles, tiles.length <= 4 ? Math.max(1, tiles.length) : 3, s, acc, { pal: true }));
+      if (extra.length) out.push(psTag('Special rules & exceptions', PS_C.amber, s), { text: '', margin: [0, 3] }); 
+      if (extra.length) out = out.concat(psGrid(extra, psCols(extra.length), s, acc));
     } else if (p.style === 'flow') {
+      // The test in order: numbered steps in reading order (down, then across), outcomes marked IF YES / IF NO.
       var steps = c.blocks.filter(function (b) { return b.kind !== 'branch'; }), branches = c.blocks.filter(function (b) { return b.kind === 'branch'; });
-      var per = Math.max(1, Math.ceil(steps.length / Math.ceil(steps.length / 4)));   // balanced rows of up to 4
-      for (var i = 0; i < steps.length; i += per) {
-        var cols = [];
-        steps.slice(i, i + per).forEach(function (b, k) { if (k) cols.push(psArrow(s, acc)); cols.push(Object.assign({ width: '*' }, psNode(b, s, acc))); });
-        if (i) out.push({ text: '»  continued', color: acc, bold: true, fontSize: 7 * s, margin: [0, 3, 0, 2] });
-        out.push({ columns: cols, columnGap: 3, margin: [0, i ? 0 : 0, 0, 3] });
-      }
-      if (branches.length) {
-        out.push({ text: 'SPECIAL RULES & EXCEPTIONS', bold: true, color: PS_C.amber, fontSize: 7 * s, characterSpacing: 0.4, margin: [0, 5, 0, 2] });
-        var bper = branches.length > 4 ? Math.ceil(branches.length / 2) : branches.length;
-        for (var j = 0; j < branches.length; j += bper) out.push({ columnGap: 7, margin: [0, 0, 0, 4], columns: branches.slice(j, j + bper).map(function (b) { return Object.assign({ width: '*' }, psNode(b, s, acc)); }) });
-      }
+      out.push(psTag('Apply in this order', acc, s), { text: '', margin: [0, 2] });
+      out = out.concat(psGrid(steps, steps.length <= 3 ? Math.max(1, steps.length) : steps.length === 4 ? 4 : 3, s, acc, { num: true }));
+      if (branches.length) { out.push({ canvas: [{ type: 'line', x1: 0, y1: 0, x2: PS_W, y2: 0, lineWidth: 0.6, lineColor: PS_C.line }], margin: [0, 0, 0, 6] }, psTag('Special rules & exceptions', PS_C.amber, s), { text: '', margin: [0, 2] }); out = out.concat(psGrid(branches, psCols(branches.length), s, acc)); }
     } else if (p.style === 'mindmap') {
-      var br = c.blocks.slice(0, 8), rest = c.blocks.slice(8), half = Math.ceil(br.length / 2);
-      var side = function (list) { return list.map(function (b, i) { return Object.assign(psNode(b, s, PS_PAL[(i * 2 + (list === br ? 0 : 1)) % PS_PAL.length]), { margin: [0, 0, 0, 6] }); }); };
-      var left = br.slice(0, half), right = br.slice(half);
+      // The central idea across the top, the factors around it below.
       var hub = c.hub || { heading: p.title, text: '', points: [] };
-      var spoke = function (n, flip) { // short connector lines, one per branch, drawn beside the hub
-        var lines = []; for (var k = 0; k < n; k++) { var y = 10 + k * (90 / Math.max(1, n - 1 || 1)); lines.push({ type: 'line', x1: flip ? 0 : 22, y1: 50, x2: flip ? 22 : 0, y2: y, lineWidth: 1, lineColor: '#b9a3d6' }); }
-        return { width: 22, canvas: lines, margin: [0, 18 * s, 0, 0] };
-      };
-      out.push({ columnGap: 2, columns: [
-        { width: '*', stack: side(left) }, spoke(left.length, false),
-        { width: 175 * Math.min(1, s + 0.1), margin: [0, 26 * s, 0, 0], table: { widths: ['*'], body: [[{ fillColor: acc, alignment: 'center', stack: [{ text: hub.heading, bold: true, color: '#fff', fontSize: 15 * s, margin: [0, 6, 0, 3] }, { text: hub.text, color: '#fff' }].concat(hub.points.map(function (pt) { return { text: psRuns(pt, s, '#fff'), color: '#fff', margin: [0, 2, 0, 0] }; })).concat([{ text: ' ', fontSize: 4 }]) }]] },
-          layout: { hLineWidth: function () { return 0; }, vLineWidth: function () { return 0; }, paddingLeft: function () { return 9; }, paddingRight: function () { return 9; }, paddingTop: function () { return 6; }, paddingBottom: function () { return 6; } } },
-        spoke(right.length, true), { width: '*', stack: side(right) }] });
-      if (rest.length) out.push({ columnGap: 7, margin: [0, 2, 0, 0], columns: rest.map(function (b) { return Object.assign({ width: '*' }, psNode(b, s, acc)); }) });
+      out.push(psBox([psTag('The central idea', acc, s), { text: hub.heading, bold: true, fontSize: 14 * s, color: PS_INK, margin: [0, 1, 0, 1] }, hub.text ? { text: hub.text, fontSize: 10.5 * s } : ''].concat(psPoints(hub.points, s, acc)), { line: 1.2, color: acc, pad: 10, padY: 7, margin: [0, 0, 0, 10] }));
+      out.push(psTag('The factors', acc, s), { text: '', margin: [0, 2] });
+      out = out.concat(psGrid(c.blocks, psCols(c.blocks.length), s, acc, { pal: true }));
     } else if (p.style === 'cases') {
       var tl = c.timeline, n = tl.length;
       if (n) {
-        var dots = [{ type: 'line', x1: 0, y1: 5, x2: PS_W, y2: 5, lineWidth: 1.4, lineColor: acc }];
-        tl.forEach(function (t, k) { dots.push({ type: 'ellipse', x: (k + 0.5) * PS_W / n, y: 5, r1: 3.5, r2: 3.5, color: '#ffffff', lineColor: acc, lineWidth: 1.4 }); });
-        out.push({ columns: tl.map(function (t) { return { width: '*', text: t.year, alignment: 'center', bold: true, color: acc, fontSize: 8.5 * s }; }) });
-        out.push({ canvas: dots, margin: [0, 1, 0, 1] });
-        out.push({ columns: tl.map(function (t) { return { width: '*', alignment: 'center', fontSize: 7.2 * s, text: [{ text: t.name, bold: true, italics: true }, t.tag ? '\n' + t.tag : ''] }; }), margin: [0, 0, 0, 6] });
+        var dots = [{ type: 'line', x1: 0, y1: 5, x2: PS_W, y2: 5, lineWidth: 1, lineColor: acc }];
+        tl.forEach(function (t, k) { dots.push({ type: 'ellipse', x: (k + 0.5) * PS_W / n, y: 5, r1: 3.5, r2: 3.5, color: '#ffffff', lineColor: acc, lineWidth: 1.3 }); });
+        out.push({ columns: tl.map(function (t) { return { width: '*', text: t.year, alignment: 'center', bold: true, color: acc, fontSize: 9.5 * s }; }) });
+        out.push({ canvas: dots, margin: [0, 1, 0, 2] });
+        out.push({ columns: tl.map(function (t) { return { width: '*', alignment: 'center', fontSize: 8.4 * s, text: [{ text: t.name, bold: true }, t.tag ? { text: '\n' + t.tag, color: PS_C.muted } : ''] }; }), margin: [0, 0, 0, 10] });
       }
       if (c.rows.length) {
-        var th = function (t) { return { text: t.toUpperCase(), bold: true, color: '#fff', fontSize: 6.8 * s, fillColor: acc }; };
-        out.push({ table: { headerRows: 1, widths: ['10%', '20%', '26%', '21%', '23%'], body: [[th('Topic'), th('Case'), th('Facts in one line'), th('Held'), th('Use it when...')]].concat(c.rows.map(function (r) {
-          return [{ text: r.group.toUpperCase(), bold: true, color: acc, fontSize: 6.8 * s }, { text: [{ text: r.name, bold: true, italics: true }, r.cite ? { text: ' ' + r.cite, fontSize: 6.6 * s, color: PS_C.muted } : ''].concat(psFlags(r, s)) },
-            r.facts, r.held, { text: [r.use, r.tag ? { text: '  ' + r.tag.toUpperCase(), bold: true, color: /narrow|limit|overrul/i.test(r.tag) ? PS_C.red : acc, fontSize: 6.4 * s } : ''] }];
-        })) }, layout: { hLineWidth: function (k) { return k === 1 ? 0 : 0.4; }, vLineWidth: function () { return 0; }, hLineColor: function () { return PS_C.line; }, fillColor: function (k) { return k > 0 && k % 2 === 0 ? '#f4f8f8' : null; },
-          paddingTop: function () { return 2.6 * s; }, paddingBottom: function () { return 2.6 * s; }, paddingLeft: function () { return 4; }, paddingRight: function () { return 4; } } });
+        var th = function (t) { return { text: t.toUpperCase(), bold: true, color: acc, fontSize: 7.6 * s, characterSpacing: 0.25 }; };
+        var body = [[th('Case'), th('Remember it by'), th('Held / principle'), th('Use it when')]], grp = null;
+        c.rows.forEach(function (r) {
+          if (r.group && r.group !== grp) { grp = r.group; body.push([{ text: r.group.toUpperCase(), colSpan: 4, bold: true, color: acc, fontSize: 8.2 * s, characterSpacing: 0.25, margin: [0, 4, 0, 0] }, '', '', '']); }
+          body.push([{ text: [{ text: r.name, bold: true, color: PS_INK }, r.cite ? { text: '\n' + r.cite, fontSize: 8 * s, color: PS_C.muted } : ''].concat(psFlags(r, s)) },
+            { text: [r.hook ? { text: r.hook, italics: true } : '', r.hook && r.facts ? '\n' : '', r.facts ? { text: r.facts, color: '#4a5266' } : ''] },
+            { text: r.held }, { text: [r.use, r.tag ? { text: '  ' + r.tag.toUpperCase(), bold: true, color: /narrow|limit|overrul/i.test(r.tag) ? PS_C.red : acc, fontSize: 7.6 * s } : ''] }]);
+        });
+        out.push({ table: { headerRows: 1, dontBreakRows: true, widths: ['22%', '22%', '31%', '25%'], body: body },
+          layout: { hLineWidth: function (k) { return k === 1 ? 1.2 : 0.5; }, vLineWidth: function () { return 0; }, hLineColor: function (k) { return k === 1 ? acc : '#dfe2e8'; },
+            paddingTop: function () { return 4 * s; }, paddingBottom: function () { return 4 * s; }, paddingLeft: function (k) { return k ? 7 : 0; }, paddingRight: function () { return 7; } } });
       }
-      if (c.blocks.length) out.push({ columnGap: 7, margin: [0, 6, 0, 0], columns: c.blocks.slice(0, 4).map(function (b, i) { return Object.assign({ width: '*' }, psNode(b, s, PS_PAL[(i + 2) % PS_PAL.length])); }) });
+      if (c.blocks.length) { out.push({ text: '', margin: [0, 6] }); out = out.concat(psGrid(c.blocks, psCols(c.blocks.length), s, acc, { pal: true })); }
     }
     return out;
   }
   function psPageContent(d, p, n, of, s) {
-    var c = p.content, acc = p.style === 'tiles' ? PS_C.ink : PS_PAL[(n - 1) % PS_PAL.length], out = [];
-    out.push({ columns: [{ width: 'auto', text: c.title || p.title, bold: true, color: acc, fontSize: 19 * s }, { width: '*', text: c.subtitle, color: PS_C.muted, fontSize: 8.6 * s, margin: [10, 8 * s, 0, 0] },
-      { width: 'auto', text: (n + ' / ' + of), color: PS_C.muted, fontSize: 8 * s, margin: [0, 8 * s, 0, 0] }] });
-    out.push({ canvas: [{ type: 'line', x1: 0, y1: 2, x2: PS_W, y2: 2, lineWidth: 2.2, lineColor: acc }], margin: [0, 2, 0, 6 * s] });
+    var c = p.content, acc = PS_ACC[(n - 1) % PS_ACC.length], out = [];
+    out.push({ columns: [{ width: '*', stack: [psTag('Sheet ' + n + ' of ' + of + (d.module ? '  ·  ' + MODULE_LABEL[d.module] : ''), acc, s), { text: c.title || p.title, bold: true, color: PS_INK, fontSize: 21 * s, margin: [0, 1, 0, 0] }] },
+      { width: 'auto', text: c.subtitle, color: PS_C.muted, fontSize: 9 * s, alignment: 'right', margin: [10, 14 * s, 0, 0] }] });
+    out.push({ canvas: [{ type: 'line', x1: 0, y1: 2, x2: PS_W, y2: 2, lineWidth: 1, lineColor: acc }], margin: [0, 3, 0, 8] });
+    if (c.recall) out.push(psBox([psTag('In a nutshell', acc, s), { text: c.recall, fontSize: 11.5 * s, color: PS_INK, margin: [0, 1.5, 0, 0] }], { left: 3, color: acc, fill: PS_SOFT, pad: 10, padY: 6, margin: [0, 0, 0, 10] }));
     out = out.concat(psMain(p, s, acc));
-    if (c.strip.length) out.push({ columnGap: 7, margin: [0, 6 * s, 0, 0], columns: c.strip.map(function (x) { return Object.assign({ width: '*' }, psBox([psTag(x.heading || 'Also', '#4a536a', s), { text: x.text }], { fill: PS_C.soft, pad: 6 })); }) });
-    var notes = c.traps.map(function (t) { return psNote('trap', t, s); }).concat(c.tips.map(function (t) { return psNote('tip', t, s); }));
-    if (notes.length) out.push({ columnGap: 7, margin: [0, 6 * s, 0, 0], columns: notes.slice(0, 4).map(function (x) { return Object.assign({ width: '*' }, x); }) });
-    if (c.also.length) {
-      var runs = [psTag('Also know  ', acc, s)];
-      c.also.forEach(function (a, i) { if (i) runs.push({ text: '   ·   ', color: PS_C.muted }); runs.push({ text: a.name, bold: true }); if (a.point) runs.push({ text: ': ' + a.point }); });
-      out.push(psBox([{ text: runs, fontSize: 8 * s }], { fill: PS_C.soft, left: 2.5, color: acc, margin: [0, 6 * s, 0, 0] }));
+    // The bottom of the sheet: answer plan, statutes and other boxes, traps and tips, also know.
+    var foot = [];
+    if (c.plan.length) {
+      var runs = []; c.plan.forEach(function (x, i) { if (i) runs.push({ text: '   ›   ', color: acc, bold: true }); runs.push({ text: (i + 1) + '  ', bold: true, color: acc }, { text: x }); });
+      foot.push(psBox([psTag('Answer plan', acc, s), { text: runs, margin: [0, 2, 0, 0] }], { line: 0.8, color: acc, pad: 9, padY: 5, margin: [0, 0, 0, 8] }));
     }
-    return out;
+    if (c.strip.length) foot.push({ columnGap: 18, margin: [0, 0, 0, 8], columns: c.strip.map(function (x) { return { width: '*', stack: [psTag(x.heading || 'Also', acc, s), { canvas: [{ type: 'line', x1: 0, y1: 0, x2: 60, y2: 0, lineWidth: 1, lineColor: acc }], margin: [0, 2, 0, 3] }, { text: x.text }] }; }) });
+    var notes = c.traps.map(function (t) { return psNote('trap', t, s); }).concat(c.tips.map(function (t) { return psNote('tip', t, s); }));
+    if (notes.length) foot.push({ columnGap: 14, margin: [0, 0, 0, 8], columns: notes.slice(0, 4).map(function (x) { return Object.assign({ width: '*' }, x); }) });
+    if (c.also.length) {
+      var k = c.also.length > 8 ? 3 : 2, per = Math.ceil(c.also.length / k), cols = [];
+      for (var i = 0; i < k; i++) cols.push({ width: '*', stack: c.also.slice(i * per, (i + 1) * per).map(function (a) { return { text: [{ text: a.name, bold: true, color: PS_INK }, a.point ? { text: '  ' + a.point } : ''], margin: [0, 1.5, 0, 1.5] }; }) });
+      foot.push({ stack: [psTag('Also know', acc, s), { canvas: [{ type: 'line', x1: 0, y1: 0, x2: PS_W, y2: 0, lineWidth: 0.6, lineColor: PS_C.line }], margin: [0, 2, 0, 3] }, { columns: cols, columnGap: 18 }], margin: [0, 0, 0, 4] });
+    }
+    if (foot.length) out.push({ text: '', margin: [0, 2] });
+    return out.concat(foot);
   }
-  function psDef(d, pages, scales) {
-    var content = [];
+  function psDef(d, pages, scales, counts) {
+    var content = [], starts = [], at = 1;
     pages.forEach(function (p, i) {
+      starts.push(at); at += (counts && counts[i]) || 1;
       var nodes = psPageContent(d, p, i + 1, d.pages.length, scales[i]);
-      content.push({ stack: nodes, fontSize: 8.9 * scales[i], pageBreak: i ? 'before' : undefined });
+      content.push({ stack: nodes, fontSize: 10 * scales[i], pageBreak: i ? 'before' : undefined });
     });
+    var sheetOf = function (pg) { var k = 0; for (var i = 0; i < starts.length; i++) if (pg >= starts[i]) k = i; return k; };
     return {
-      pageSize: 'A4', pageOrientation: 'landscape', pageMargins: [26, 22, 26, 26], info: { title: d.title, subject: 'Revision posters', creator: 'Law Revision Repository' },
-      footer: function (cur, total) { psDef.count = total; return { columns: [{ text: d.title + '  ·  From: ' + d.sources.map(function (x) { return x.title; }).join('; '), color: PS_C.muted, fontSize: 6.5 }, { text: 'Revision posters  ·  ' + d.items.filter(function (it) { return it.type !== 'outcome'; }).length + ' points checked against your sources', alignment: 'right', color: PS_C.muted, fontSize: 6.5 }], margin: [26, 9, 26, 0] }; },
-      content: content, defaultStyle: { font: 'Roboto', fontSize: 8.9, lineHeight: 1.18, color: PS_C.ink }
+      pageSize: 'A4', pageOrientation: 'landscape', pageMargins: [32, 30, 32, 30], info: { title: d.title, subject: 'Revision posters', creator: 'Law Revision Repository' },
+      header: function (cur) { var k = sheetOf(cur); if (!counts || cur === starts[k]) return null; return { text: [(pages[k].content.title || pages[k].title) + '  ', { text: '(continued)', italics: true }], color: PS_C.muted, fontSize: 8, margin: [32, 14, 32, 0] }; },
+      footer: function (cur, total) { psDef.count = total; return { columns: [{ text: d.title + '  ·  From: ' + d.sources.map(function (x) { return x.title; }).join('; '), color: PS_C.muted, fontSize: 7 }, { text: 'Page ' + cur + ' of ' + total, alignment: 'right', color: PS_C.muted, fontSize: 7, width: 'auto' }], margin: [32, 8, 32, 0] }; },
+      content: content, defaultStyle: { font: 'Roboto', fontSize: 10, lineHeight: 1.22, color: '#2a3142' }
     };
   }
   function psPages(def) { return new Promise(function (res, rej) { psDef.count = 0; try { window.pdfMake.createPdf(def).getBuffer(function () { res(psDef.count); }); } catch (e) { rej(e); } }); }
-  // The biggest text size at which each poster still fits on one page.
-  var PS_SCALES = [1.4, 1.3, 1.2, 1.12, 1.05, 1, 0.94, 0.88, 0.83, 0.78, 0.73, 0.69, 0.65, 0.61];
+  // The largest comfortable size at which a sheet fits one page; never below 0.95 (body 9.5pt). If it still doesn't fit,
+  // it continues onto another page rather than shrinking.
+  var PS_SCALES = [1.1, 1.05, 1, 0.95];
   function psFit(d, p) {
-    var lo = 0, hi = PS_SCALES.length - 1, best = hi;
+    var i = 0;
     var tryAt = function () {
-      if (lo > hi) return Promise.resolve(PS_SCALES[best]);
-      var mid = (lo + hi) >> 1;
-      return psPages(psDef(d, [p], [PS_SCALES[mid]])).then(function (n) { if (n <= 1) { best = mid; hi = mid - 1; } else lo = mid + 1; return tryAt(); });
+      return psPages(psDef(d, [p], [PS_SCALES[i]])).then(function (n) {
+        if (n <= 1 || i === PS_SCALES.length - 1) return { s: PS_SCALES[i], n: Math.max(1, n) };
+        i++; return tryAt();
+      });
     };
     return tryAt();
   }
@@ -578,8 +596,8 @@
     return loadScript(LIBS.pdfmake).then(function () { return loadScript(LIBS.pdfmakeFonts); }).then(function () {
       if (!window.pdfMake) throw new Error('The PDF maker couldn\'t load. Check your internet connection.');
       var safe = pdfSafe(d);
-      return safe.pages.reduce(function (pr, p) { return pr.then(function (sc) { return psFit(safe, p).then(function (x) { return sc.concat([x]); }); }); }, Promise.resolve([])).then(function (scales) {
-        return new Promise(function (res, rej) { try { window.pdfMake.createPdf(psDef(safe, safe.pages, scales)).getBlob(function (b) { psBlobs[d.id] = b; res(b); }); } catch (e) { rej(e); } });
+      return safe.pages.reduce(function (pr, p) { return pr.then(function (fs) { return psFit(safe, p).then(function (x) { return fs.concat([x]); }); }); }, Promise.resolve([])).then(function (fits) {
+        return new Promise(function (res, rej) { try { window.pdfMake.createPdf(psDef(safe, safe.pages, fits.map(function (f) { return f.s; }), fits.map(function (f) { return f.n; }))).getBlob(function (b) { psBlobs[d.id] = b; res(b); }); } catch (e) { rej(e); } });
       });
     });
   }

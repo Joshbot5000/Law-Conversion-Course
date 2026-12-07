@@ -218,7 +218,7 @@
       var groups = {};
       state.sources.forEach(function (s) { (groups[s.module || ''] = groups[s.module || ''] || []).push(s); });
       var order = MODULES.map(function (m) { return m.id; }).concat(['']);
-      body.innerHTML = '<p class="muted" style="margin-top:0">Tick the sources to turn into <b>revision posters</b>: up to 4 landscape A4 pages you can print, laid out as infographics (a tile-grid overview, flow maps for step-by-step tests, mind maps for factors, and a timeline with a case table). Claude picks the best layout for each page.</p>' +
+      body.innerHTML = '<p class="muted" style="margin-top:0">Tick the sources to turn into <b>revision posters</b>: printable reference sheets for your desk in an exam (landscape A4, up to 6). Each one starts with the topic in a nutshell, then lays it out the clearest way (columns for the elements, a numbered flow for step-by-step tests, a central idea with its factors, or a timeline with a case table), with a memory hook for every case, an answer plan, exam traps and tips. Clear print sizes, and light on ink.</p>' +
         '<div class="form-field"><label class="lbl" for="rnTitle">Title <span class="hint">(optional — Claude suggests one)</span></label><input class="input" id="rnTitle" maxlength="200" value="' + esc(rn.title) + '" placeholder="e.g. Tort Ch 7 – Occupiers\' Liability"></div>' +
         '<div class="qz-topics rn-srcs">' + order.filter(function (m) { return groups[m]; }).map(function (m) {
           return '<div class="qz-mod">' + esc(MODULE_LABEL[m] || 'Other') + '</div>' + groups[m].map(function (s) {
@@ -245,7 +245,7 @@
     };
     var posters = all.filter(function (m) { return m.kind === 'poster'; }), old = all.filter(function (m) { return m.kind !== 'poster'; });
     body.innerHTML = (posters.length ? '<div class="rn-list">' + posters.map(item).join('') + '</div>'
-      : '<div class="empty" style="padding:30px 16px"><h3>No revision posters yet</h3><p>Choose one or more sources and Claude turns them into up to 4 printable landscape posters, checked against your sources so nothing important is missed.</p></div>') +
+      : '<div class="empty" style="padding:30px 16px"><h3>No revision posters yet</h3><p>Choose one or more sources and Claude turns them into printable reference sheets for your exam desk, checked against your sources so nothing important is missed.</p></div>') +
       (old.length ? '<details class="rn-old"><summary>Older long-form notes (' + old.length + ')</summary><div class="rn-list">' + old.map(item).join('') + '</div></details>' : '');
     foot.innerHTML = '<span class="spacer"></span><button type="button" class="btn" data-close>Close</button><button type="button" class="btn btn-primary" data-rn="new">＋ New posters</button>';
   }

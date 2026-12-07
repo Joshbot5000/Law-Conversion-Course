@@ -55,9 +55,9 @@ const pdfOf = async (page, name) => {
   ok(/=== \[S1:1\] ===/.test(inv) && /=== \[S2:1\] ===/.test(inv) && inv.includes('Bonnington') && inv.includes('Combe v Combe'), 'the inventory sees every page of both sources');
   ok(inv.includes('Miss nothing') && inv.includes('"must"') && inv.includes('"detail"') && inv.includes('Never invent a case'), 'inventory asks for every point with a priority, from the sources only');
   const plan = ps.find(p => p.includes('— PLAN'));
-  ok(/"tiles"/.test(plan) && /"flow"/.test(plan) && /"mindmap"/.test(plan) && /"cases"/.test(plan) && /never more than 4/.test(plan), 'plan chooses a mix of the four layouts, max 4 pages');
+  ok(/"tiles"/.test(plan) && /"flow"/.test(plan) && /"mindmap"/.test(plan) && /"cases"/.test(plan) && /never more than 6/.test(plan) && /never crowd/.test(plan), 'plan chooses a mix of the four layouts, up to 6 sheets, never crowded');
   const pg = ps.find(p => p.includes('— PAGE 1'));
-  ok(/380-480 words/.test(pg) && /Never drop a point/.test(pg) && /must appear in the "ids"/.test(pg), 'each page has a word budget, and must cover every point it was given');
+  ok(/300-420 words/.test(pg) && /"hook"/.test(pg) && /"recall"/.test(pg) && /open-book exam/.test(pg) && /Never drop a point/.test(pg) && /must appear in the "ids"/.test(pg), 'each page has a comfortable word budget, memory hooks, a nutshell and an answer plan, and must cover every point it was given');
   ok(!ps.some(p => /flashcard/i.test(p)), 'no flashcards asked for');
   const chk = ps.find(p => p.includes('— CHECK'));
   ok(/Be strict/.test(chk) && /SOURCE PAGES:/.test(chk) && /"missing"/.test(chk) && /"wrong"/.test(chk), 'the check compares each page with its points and the source');
@@ -87,6 +87,10 @@ const pdfOf = async (page, name) => {
   ok(/Pages:\s+2\b/.test(P.info) && /841\.89 x 595\.28/.test(P.info), 'exactly one landscape A4 page per poster (' + (/Pages:\s+(\d+)/.exec(P.info) || [])[1] + ' pages)');
   ok(/The overview/.test(P.text) && /The cases/.test(P.text) && /Bonnington/.test(P.text) && /EXAM TRAP/.test(P.text) && /THE TEST/.test(P.text) && /Use it when/i.test(P.text), 'searchable text: titles, cases, tests, traps, case table');
   ok(/\(not in/.test(P.text) && /sources — check\)/.test(P.text), 'flag for the invented case is on the poster');
+  ok(/IN A NUTSHELL/.test(P.text) && /ANSWER PLAN/.test(P.text) && /snail in a bottle of ginger beer/.test(P.text) && /REMEMBER IT BY/.test(P.text) && /night-watchman/.test(P.text) && /ALSO KNOW|SHEET 1 OF 2/.test(P.text), 'desk-reference layout: nutshell, answer plan, memory hooks for cases');
+  const sizes = cp.execFileSync('pdftotext', ['-bbox', P.file, '-']).toString().match(/yMin="[\d.]+" xMax="[\d.]+" yMax="[\d.]+"/g).map(m => { const v = m.match(/[\d.]+/g).map(Number); return v[2] - v[0]; });
+  const small = sizes.filter(h => h < 7.4).length;
+  ok(small / sizes.length < 0.03, 'no small print: ' + small + ' of ' + sizes.length + ' words under 7.4pt tall (footer only)');
   cp.execFileSync('pdftoppm', ['-png', '-r', '70', P.file, path.join(T, 'ps_pdf')]);
   fs.copyFileSync(P.file, path.join(T, 'ps_sample.pdf'));
   await page.click('[data-rn="cov"]');
@@ -110,6 +114,7 @@ const pdfOf = async (page, name) => {
   await page.click('[data-rn="pdf"]');
   await page.waitForFunction(() => window.__mock.saved && /mens rea – posters\.pdf$/.test(window.__mock.saved.filename), null, { timeout: 30000 });
   const P2 = await pdfOf(page, 'p2.pdf');
+  if (process.env.PS_KEEP) fs.copyFileSync(P2.file, process.env.PS_KEEP);
   ok(/Pages:\s+2\b/.test(P2.info) && /ALSO KNOW/i.test(P2.text) && /SPECIAL RULES/.test(P2.text), 'flow-map PDF with an Also know strip (' + (/Pages:\s+(\d+)/.exec(P2.info) || [])[1] + ' pages)');
   cp.execFileSync('pdftoppm', ['-png', '-r', '70', P2.file, path.join(T, 'ps_pdf2')]);
 
