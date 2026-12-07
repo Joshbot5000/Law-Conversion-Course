@@ -207,21 +207,26 @@ function splitAt(pcm, lines, cuts) {
   const all = []; segs.forEach(s => s.blocks.forEach(b => all.push(b)));
   const chars = all.reduce((n, b) => n + b.lines.reduce((m, l) => m + l.text.length, 0), 0);
   console.log('episode: ' + ep.title + ' | ' + ep.segs.length + ' segments, ' + all.length + ' voice requests, ' + chars + ' characters, model ' + MODELS[model]);
-  // Ask Google for several blocks at once.
-  let next = 0, done = 0;
-  const worker = async () => { while (next < all.length) { const b = all[next++]; const raw = await speak(b, model); const words = b.lines.reduce((n, l) => n + pcSayWords(l.text), 0); const pz = await pace(raw, words); b.pcm = pz.pcm; b.wpm = Math.round(pz.now); b.sped = pz.factor; done++; process.stdout.write('\r  voices ' + done + '/' + all.length); } };
-  await Promise.all([0, 1, 2, 3].map(worker));
-  const retakes = all.reduce((n, b) => n + (b.retakes || 0), 0), stillShort = all.filter(b => b.short).length;
-  const sped = all.filter(b => b.sped !== 1);
-  console.log('\n  pace (words a minute): ' + all.map(b => b.wpm + (b.sped !== 1 ? '→' + Math.round(b.wpm * b.sped) : '')).join(', ') + (sped.length ? ' (' + sped.length + ' evened out)' : ''));
-  console.log('  voices made in ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s' + (retakes ? ' (' + retakes + ' retaken because they stopped mid-word)' : '') + (stillShort ? '; ' + stillShort + ' still end abruptly' : ''));
-  // Mix with the app's sound desk in a headless browser.
+  // SPEED (owner: 15-20 min was too long): Google is asked for STUDIO_WORKERS blocks at once (default 8; 429s back off and retry),
+  // in running order, and each segment is mixed as soon as its own voices are in, on one of two headless pages, while Google is
+  // still making the later ones. Nothing about the sound changes: the same requests, retakes, pace and mix as before.
   const desk = fs.readFileSync(path.join(ROOT, 'src', 'js_pcaudio.js'), 'utf8'), lame = fs.readFileSync(path.join(ROOT, 'libs', 'lamejs-1.2.1', 'lame.min.js'), 'utf8');
-  const b = await chromium.launch(); const page = await b.newPage();
-  await page.setContent('<html><body><script>' + lame + '</script><script>(function(){"use strict";\n' + desk + '\nwindow.__desk = { pcMixSegment: pcMixSegment, pcEncode: pcEncode };})();</script></body></html>');
-  const parts = [], durs = [], times = [];
-  for (let i = 0; i < segs.length; i++) {
+  const browserP = chromium.launch();
+  all.forEach(bk => { bk.ready = new Promise(res => { bk.resolve = res; }); });
+  let next = 0, done = 0, tVoices = 0, failed = null;
+  // Longest requests first: they decide when the last voice arrives (mixing still goes in running order).
+  const order = all.slice().sort((x, y) => y.lines.reduce((n, l) => n + l.text.length, 0) - x.lines.reduce((n, l) => n + l.text.length, 0));
+  const worker = async () => { while (next < order.length && !failed) { const bk = order[next++]; try { const raw = await speak(bk, model); const words = bk.lines.reduce((n, l) => n + pcSayWords(l.text), 0); const pz = await pace(raw, words); bk.pcm = pz.pcm; bk.wpm = Math.round(pz.now); bk.sped = pz.factor; } catch (e) { failed = failed || e; } done++; bk.resolve(); process.stdout.write('\r  voices ' + done + '/' + all.length); } };
+  const nW = Math.max(1, Math.min(12, +process.env.STUDIO_WORKERS || 8));
+  const voicesP = Promise.all(Array.from({ length: nW }, worker)).then(() => { tVoices = Date.now() - t0; all.forEach(bk => bk.resolve()); });
+  const b = await browserP;
+  const pages = await Promise.all([0, 1].map(async () => { const pg = await b.newPage(); await pg.setContent('<html><body><script>' + lame + '</script><script>(function(){"use strict";\n' + desk + '\nwindow.__desk = { pcMixSegment: pcMixSegment, pcEncode: pcEncode };})();</script></body></html>'); return pg; }));
+  const parts = new Array(segs.length), durs = new Array(segs.length), times = new Array(segs.length);
+  let nextSeg = 0, mixed = 0;
+  const mixOne = async (page, i) => {
     const { sg, blocks: bl } = segs[i];
+    await Promise.all(bl.map(x => x.ready));
+    if (failed) throw failed;
     const clips = [];
     bl.forEach(x => {
       const cuts = []; x.lines.forEach((l, k) => { if (k < x.lines.length - 1 && (l.pause || l.roar || CAST[l.who].kind !== CAST[x.lines[k + 1].who].kind)) cuts.push(k); });
@@ -239,14 +244,20 @@ function splitAt(pcm, lines, cuts) {
       const buf = new Uint8Array(await enc.blob.arrayBuffer()); let s = ''; for (let k = 0; k < buf.length; k += 8192) s += String.fromCharCode.apply(null, buf.subarray(k, k + 8192));
       return { b64: btoa(s), dur: mix.dur, starts: mix.times, lens: cs.map(c => c.audio.length / 24000) };
     }, { sg: { kind: sg.kind, lines: sg.lines, amb }, clips });
-    parts.push(Buffer.from(r.b64, 'base64')); durs.push(r.dur);
+    parts[i] = Buffer.from(r.b64, 'base64'); durs[i] = r.dur;
     // Each line's start: spread through its block by length.
     const lt = new Array(sg.lines.length).fill(0);
     clips.forEach((c, k) => { const tot = c.lens.reduce((a, v) => a + v, 0) || 1; let acc = 0; c.li.forEach((li, j) => { lt[li] = Math.round((r.starts[k] + r.lens[k] * acc / tot) * 100) / 100; acc += c.lens[j]; }); });
-    times.push(lt);
-    process.stdout.write('\r  mixed ' + (i + 1) + '/' + segs.length);
-  }
-  await b.close();
+    times[i] = lt;
+    mixed++;
+  };
+  const mixer = async page => { while (nextSeg < segs.length) { const i = nextSeg++; await mixOne(page, i); } };
+  try { await Promise.all([voicesP, ...pages.map(mixer)]); } finally { await b.close(); }
+  if (failed) throw failed;
+  const retakes = all.reduce((n, bk) => n + (bk.retakes || 0), 0), stillShort = all.filter(bk => bk.short).length;
+  const sped = all.filter(bk => bk.sped !== 1);
+  console.log('\n  pace (words a minute): ' + all.map(bk => bk.wpm + (bk.sped !== 1 ? '→' + Math.round(bk.wpm * bk.sped) : '')).join(', ') + (sped.length ? ' (' + sped.length + ' evened out)' : ''));
+  console.log('  voices made in ' + (tVoices / 1000).toFixed(0) + ' s with ' + nW + ' at once' + (retakes ? ' (' + retakes + ' retaken because they stopped mid-word)' : '') + (stillShort ? '; ' + stillShort + ' still end abruptly' : '') + '; all ' + mixed + ' segments mixed by ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s');
   fs.writeFileSync(outFile, Buffer.concat(parts));
   await new Promise((res, rej) => execFile('ffmpeg', ['-loglevel', 'error', '-y', '-i', outFile, '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', outFile + '.mp4'], e => e ? rej(new Error('ffmpeg: ' + e.message)) : res()));
   const seconds = durs.reduce((a, v) => a + v, 0);

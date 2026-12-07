@@ -126,12 +126,26 @@ let studioMp3 = null;   // served as the "studio" recording later in the test   
   await page.click('[data-pc="callPlay"]');
   await page.waitForFunction(() => window.__pc.callAudio && window.__pc.callAudio.currentTime > 0.3, null, { timeout: 10000 }).then(() => ok(true, 'the answered call plays on air'), () => ok(false, 'the answered call plays on air'));
   ok(/ON AIR/.test(await page.textContent('#pcCall')), 'shows the call ON AIR');
-  await page.evaluate(() => window.__pc.callAudio.pause());
+  // Owner asked: a call can be paused like the show itself (its own button, the main play/pause button, or the space bar).
+  await page.click('[data-pc="callToggle"]');
+  await page.waitForFunction(() => window.__pc.callAudio.paused && /PAUSED/.test(document.querySelector('#pcCall').textContent), null, { timeout: 5000 }).catch(() => {});
+  console.log('   call paused:', await page.evaluate(() => [window.__pc.callAudio.paused, window.__pc.audio.paused, document.querySelector('#pcCall').textContent.slice(0, 120)].join(' | ')));
+  ok(await page.evaluate(() => window.__pc.callAudio.paused && window.__pc.audio.paused) && /PAUSED/.test(await page.textContent('#pcCall')) && /Resume call/.test(await page.textContent('#pcCall')), 'Pause call pauses the call (and the show stays paused)');
+  await page.click('[data-pc="callToggle"]');
+  await page.waitForFunction(() => !window.__pc.callAudio.paused, null, { timeout: 5000 });
+  await page.click('[data-pc="toggle"]');
+  ok(await page.evaluate(() => window.__pc.callAudio.paused && window.__pc.audio.paused && window.__pc.callPlaying), 'the main play/pause button pauses the call while it is on air');
+  await page.click('[data-pc="toggle"]');
+  await page.waitForFunction(() => !window.__pc.callAudio.paused && window.__pc.audio.paused, null, { timeout: 5000 }).then(() => ok(true, 'and resumes the call, not the show'), () => ok(false, 'and resumes the call, not the show'));
+  await page.click('[data-pc="callEnd"]');
+  ok(await page.evaluate(() => !window.__pc.callPlaying && window.__pc.callAudio.paused) && /Play my call/.test(await page.textContent('#pcCall')), 'End call stops it (it can be played again)');
+  await page.evaluate(() => { if (!window.__pc.audio.paused) window.__pc.audio.pause(); });
   // Delivery cues are performed by the studio voices but never read out or shown elsewhere.
   ok(await page.evaluate(() => !/\[laughing\]/.test(document.querySelector('#pcList') ? document.querySelector('#pcList').textContent : '')), 'cues like [laughing] are not shown in the transcript');
   // Storage meter, and deleting an episode frees its recording's space.
   await page.click('[data-pc="list"]');
   await page.waitForSelector('#pcStore.pc-store', { timeout: 5000 }).catch(() => {});
+  ok(await page.evaluate(() => { const b = document.querySelector('#pcBody .pc-newtop [data-pc="new"]'); return !!b && b === document.querySelector('#pcBody [data-pc="new"]'); }), 'the New episode button is at the top of the episode list');
   ok(/33 MB of 1.00 GB used/.test(await page.textContent('#pcBody')) && /room for about \d+ more 20-minute episodes/.test(await page.textContent('#pcBody')), 'the episode list shows studio storage used and room left');
   page.once('dialog', d => d.accept());
   await page.click('[data-pc="delete"]');

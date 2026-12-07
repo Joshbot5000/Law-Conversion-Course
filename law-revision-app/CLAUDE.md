@@ -112,6 +112,16 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   a sheet that still doesn't fit continues on another page with a "(continued)" header. Points are unbreakable. Shown in the
   app via pdf.js. Old posters re-render in the new design (without nutshell/hooks). Stored as `rdoc` (`kind: 'poster'`) + `rdocpart`.
   Older long-form notes (v1, no kind) still list under "Older long-form notes" and open/download with the old code.
+  THREE WAYS IN (owner: "realistically I will only want specific concepts and topics rather than an entire chapter"): `rn.mode`
+  'sources' (as above) / 'topic' (a card topic, `vdTopics`) / 'concept' (anything typed; "POSTER CARD PICK", quick tier, picks cards
+  from `pcExamIndex(budget, text)`; changing the words clears the pick; "Make posters" picks first if needed). Card modes turn each card
+  into a page `[C1]…` (`rnCardMaterial`) plus, if "Also use the pages of my sources" (`rn.useSrc`), the source pages in the cards'
+  modules that mention it most (≤40k chars); every prompt gets a FOCUS line (`psFocus`); stored with `focus`, source "Your cards: …".
+  MEMORY WORDS (owner: acronyms must be REAL words, like FLED, so they're easy to use in an exam): pages may carry `memory`
+  [{kind acronym|phrase, word, for, letters[{l, stands}], text}] (≤3). `psMem` drops any whose letters don't spell the word or whose
+  items don't start with their letter; the CHECK pass must confirm each (real dictionary word; every letter an item the sources state,
+  nothing invented or bent to fit) — unconfirmed ones go to FIX and, if still not confirmed, are removed. Drawn under IN A NUTSHELL
+  (`psMemRow`). The plan allows 6 sheets (it used to cut at 4).
 - Explainer videos (`src/js_video.js` player/script/storage, `src/js_vdart.js` drawing): an ELI5 animated "video" on a topic (cards with
   that topic) or a typed concept (best-matching cards, max 40). ONE `sample.json` call (modelTier default) writes the whole script:
   scenes of kind title / hypo / principle / steps / case / roundup / compare / quiz / apply / recap, each with spoken `narration`, a short
@@ -199,6 +209,10 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   quite often: every request ends on a pause cue ([short pause] → [medium] → [long] on retakes) and `cutShort` (last 60 ms within 26 dB
   of the speech peak) asks again, up to twice (~6 of 14 blocks get retaken, +30-40% Google cost); then a 25 ms fade. 'over' lines no
   longer overlap the previous line's last word. STUDIO_DEBUG=1 prints what each trim removed.
+  SPEED (owner: 15-20 min was too long, but not at the cost of quality): the recorder asks Google for 8 blocks at once
+  (`STUDIO_WORKERS`, longest first; 429s back off) and mixes each segment on one of two headless pages as soon as its own voices are in,
+  while the rest are still being made. Same requests, retakes, pace and mix. A 19-min episode: 387 s → 297 s (was 4 at once, mix after).
+  The rest of the wait is Claude writing the script in the app (plus research and the fact-check for exam questions).
   VOICES (owner): every request carries who each speaker is (`WHO`: Marcus is ALWAYS a British London accent, never American; Jess
   London; Dave northern; Stuart Midlands; Priya London) and the pace (`PACE`: natural, steady radio pace, ~165 wpm, neither rushed nor
   slow; no "unhurried"). `wpm` measures each recording's speaking rate (see PACE below).
@@ -221,7 +235,9 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   legislation.gov.uk, BAILII, Find Case Law, judiciary/UKSC, reputable law schools) without mentioning it on air — the owner's explicit
   exception to the cards-only rule, for calls only — records it as one kind 'call' segment (phone ring sting) and sets
   {status: 'ready', url, dur, lines}. The app (`podcall` onSnapshot) plays it at the next segment break (`pc.callNext` in pcTick):
-  pauses the show, plays the call in its own <audio>, resumes. Calls are listed under the episode with "Play my call".
+  pauses the show, plays the call in its own <audio>, resumes. The call can be PAUSED like the show (owner asked):
+  "Pause call"/"End call" in the call row, and the main play/pause button, space bar, mini player and lock screen act on the call
+  while it's on air (`pcCallToggle`, `pcCallEnd`). "＋ New episode" sits at the top of the episode list (`.pc-newtop`, sticky). Calls are listed under the episode with "Play my call".
 - Revision checklists (`src/js_checklist.js`, MAIN edition only — owner asked, not in the friends' version): the owner's own checklists
   (e.g. "Criminal Law Oral Assessment: Revision Checklist", copied from their Claude Docs doc) stored privately as `checklist/<id>`
   {title, source, module, blocks: h / p / q (question line) / c (tick item {id, x, sub}) / tbl (rows {id, a, b}), ticks: {id: bool}}.

@@ -96,6 +96,12 @@
       if (window.__vdLong) sc.forEach(function (s) { if (s.kind !== 'quiz') s.narration += ' ' + Array(70).join('This is extra detail that runs on. '); });
       return JSON.stringify({ title: 'Mock explainer', scenes: sc });
     }
+    if (text.indexOf('POSTER CARD PICK') !== -1) {
+      window.__mock.pspick = text;
+      var plib = [], pre = /^\[([^\]]+)\] [^|]*\| ([^|]+) \| (\w+) \| (.+)$/gm, px;
+      while ((px = pre.exec(text))) plib.push({ id: px[1], topic: px[2].trim() });
+      return JSON.stringify({ ids: plib.filter(function (c) { return /Nuisance/i.test(c.topic); }).map(function (c) { return c.id; }).concat(['not-a-card']) });
+    }
     if (text.indexOf('PODCAST CARD PICK') !== -1) {
       window.__mock.pick = text;
       var lib = [], lre = /^\[([^\]]+)\] [^|]*\| ([^|]+) \| (\w+) \| (.+)$/gm, lx;
@@ -143,7 +149,7 @@
       var itemsIn = function (t) { var out = [], re = /^(i\d+) \[(\w+)\|(\w+)\] (.+?) — (.*)$/gm, x; while ((x = re.exec(t))) out.push({ id: x[1], type: x[2], pri: x[3], name: x[4], point: x[5].replace(/ \(.*$/, '').replace(/ \{.*$/, '') }); return out; };
       var between = function (a, b) { var i = text.indexOf(a); if (i === -1) return ''; var j = b ? text.indexOf(b, i + a.length) : -1; return text.slice(i + a.length, j === -1 ? undefined : j); };
       if (text.indexOf('REVISION POSTERS — INVENTORY') !== -1) {
-        var refs = []; var rr = /=== \[(S\d+:\d+)\] ===/g, mm; while ((mm = rr.exec(text))) refs.push(mm[1]);
+        var refs = []; var rr = /=== \[(S\d+:\d+|C\d+)\] ===/g, mm; while ((mm = rr.exec(text))) refs.push(mm[1]);
         var found = {}; var cr = /([A-Z][A-Za-z&'.]+(?: [A-Z][A-Za-z&'.]+)*) v ([A-Z][A-Za-z&'.]+(?: [A-Z][A-Za-z&'.]+)*)/g, cm;
         while ((cm = cr.exec(text))) found[cm[0]] = true;
         var items = [
@@ -183,6 +189,10 @@
           for (var k = 0; k < keep.length; k += 2) c.blocks.push({ label: 'Element ' + (k / 2 + 1), kind: 'step', heading: 'Part ' + (k / 2 + 1), test: 'The test for this part.', points: keep.slice(k, k + 2).map(pt), trap: 'A trap.', ids: [] });
           c.strip.push({ heading: 'Answer structure', text: 'Duty, breach, causation, remoteness.', ids: [] });
         }
+        if (window.__psMem) c.memory = [
+          { kind: 'acronym', word: 'FLED', for: 'what makes an interference unreasonable', letters: [{ l: 'F', stands: 'Frequency' }, { l: 'L', stands: 'Locality' }, { l: 'E', stands: 'Excess' }, { l: 'D', stands: 'Duration' }], ids: [] },
+          { kind: 'acronym', word: 'XQZ', for: 'letters that do not spell it', letters: [{ l: 'X', stands: 'Malice' }, { l: 'Q', stands: 'Sensitivity' }, { l: 'Z', stands: 'Utility' }], ids: [] },
+          { kind: 'acronym', word: 'BRAD', for: 'a name, not a word', letters: [{ l: 'B', stands: 'Breach' }, { l: 'R', stands: 'Risk' }, { l: 'A', stands: 'Act' }, { l: 'D', stands: 'Damage' }], ids: [] }];
         return JSON.stringify(c);
       }
       if (text.indexOf('REVISION POSTERS — CHECK') !== -1) {
@@ -190,7 +200,9 @@
         var miss = pts.filter(function (it) { return !new RegExp('[\\[,]' + it.id + '[\\],]').test(poster); }).map(function (it) { return it.id; });
         var wrong = [];
         if (window.__psWrong && pts.length && !/Problem:/.test(text)) { M.wrongId = M.wrongId || pts[0].id; if (pts.some(function (p) { return p.id === M.wrongId; })) wrong.push({ id: M.wrongId, issue: 'The poster gives the wrong outcome; the source says the claim failed.' }); }
-        return JSON.stringify({ missing: miss, wrong: wrong });
+        var mem = []; var mre = /^- ([A-Z]+) = /gm, mx; while ((mx = mre.exec(between('MEMORY:\n', '\n\nSOURCE PAGES:')))) mem.push({ word: mx[1], ok: mx[1] !== 'BRAD', issue: mx[1] === 'BRAD' ? 'BRAD is a name, not a dictionary word.' : '' });
+        M.memChecked = (M.memChecked || []).concat(mem);
+        return JSON.stringify({ missing: miss, wrong: wrong, memory: mem });
       }
       if (text.indexOf('REVISION POSTERS — FIX') !== -1) {
         M.fixes = (M.fixes || 0) + 1;

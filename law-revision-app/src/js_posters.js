@@ -32,12 +32,23 @@
     '- Summarise with judgment: say what each rule MEANS and why it matters in an answer, not just its name. Group related points so the structure of the topic is obvious at a glance.'
   ].join('\n');
 
+  // MEMORY AIDS (owner asked): acronyms that are REAL words (e.g. FLED), checked locally (the letters spell the word) and by the
+  // separate CHECK pass (a real dictionary word; every letter stands for an item the sources actually state). A failed one is dropped.
+  var PS_MEMORY = [
+    'MEMORY AIDS ("memory"): for each list the student must recall in an exam with 3 or more items (the elements of a test, the factors a court weighs, the requirements of a defence, the steps of an answer), give one memory aid; at most 3 a page, only for the lists that matter most.',
+    '- kind "acronym": "word" MUST be a real, everyday English word found in any standard dictionary (like FLED, CRASH, PACT, SLAPS) so it is easy to remember and write down in an exam. Never a made-up letter string, an abbreviation or a name. Its letters, in order, are the first letters of the items; "letters" maps each letter to its item, in the source\'s own words, and the first word of "stands" must start with that letter.',
+    '- Never invent, rename, merge, split, stretch or leave out an item to make a word work, and never use an item the points or sources do not state. If the items have a legal order (the steps of a test), keep it; if not, you may reorder them to make a word.',
+    '- If no real word fits honestly, use kind "phrase" instead: a short, vivid sentence whose words start with the items\' first letters (or a picture that links them), in "text", still with "letters".',
+    '- If the student\'s own cards already give an acronym or mnemonic, use theirs exactly as written.'
+  ].join('\n');
+  function psFocus(f) { return f ? 'FOCUS: these posters are ONLY about: "' + f + '". Leave out anything in the material below that is not about it.' : ''; }
   function psLine(it) { return it.id + ' [' + it.type + '|' + it.pri + '] ' + it.name + (it.cite ? ' ' + it.cite : '') + ' — ' + it.point + (it.topic ? ' (' + it.topic + ')' : '') + (it.page ? ' {' + it.page + '}' : ''); }
 
-  function inventoryPrompt(chunk, srcTitles, part, of) {
+  function inventoryPrompt(chunk, srcTitles, part, of, focus) {
     return [
       'REVISION POSTERS — INVENTORY' + (of > 1 ? ' (part ' + part + ' of ' + of + ' of the reading)' : ''),
-      PS_RULES, '',
+      PS_RULES, psFocus(focus), '',
+      focus ? 'Pages marked [C1], [C2]… are the student\'s own revision cards (one card each); pages marked [S1:4] are pages of their reading that mention the topic. List every point about the focus from both; ignore everything else on those pages.' : '',
       'List EVERY point a student must know from these pages: every principle or rule, every legal test (one item per test, naming its elements), every case named anywhere (even in passing or in footnotes), every statute section, every exception or qualification, every key definition, and every learning outcome (only if the pages list learning outcomes; copy them word for word). Miss nothing: this list is used afterwards to prove the posters are complete.',
       'Priority: "must" = core rules, tests and leading cases that almost any exam answer on this topic needs; "should" = important supporting cases, exceptions and qualifications; "detail" = passing mentions, illustrations and minor points.',
       'Reply with ONLY JSON: {"title": "short title for the posters", "items": [{"type": "principle|test|case|statute|exception|definition|outcome", "name": "short label (a case name exactly as the source gives it)", "cite": "citation if the source gives one", "point": "the point in one short sentence (for a case: what it decided and why it matters)", "topic": "sub-topic", "page": "page ref like S1:4", "pri": "must|should|detail"}]}',
@@ -45,10 +56,10 @@
       '', 'SOURCES: ' + srcTitles, '', pagesText(chunk)
     ].join('\n');
   }
-  function posterPlanPrompt(items, title) {
+  function posterPlanPrompt(items, title, focus) {
     return [
       'REVISION POSTERS — PLAN',
-      PS_RULES, '',
+      PS_RULES, psFocus(focus), '',
       'Below is the complete list of points from the reading: id [type|priority] label — point (sub-topic) {page}.',
       'Plan 1 to 6 landscape sheets that between them cover every point. Roughly one sheet per 15-22 points; never more than 6. A sheet must be easy to read when printed, so never crowd one: use another sheet instead. Choose the best layout for each page and mix layouts across the set:',
       '- "tiles": an overview grid of 2-5 coloured columns, one per element or sub-topic, each with its test, key cases and an exam trap. Best for the first page.',
@@ -67,7 +78,8 @@
     ' "rows": [{"group": "sub-topic", "name": "case name", "cite": "", "hook": "the memorable fact in at most 8 words", "facts": "one line", "held": "one line", "use": "use it when ...", "tag": "optional 1-2 word tag, e.g. CORE, NARROW", "ids": ["i7"], "added": false, "unverified": false}],' +
     ' "strip": [{"heading": "e.g. Statutes, Answer structure, Defences", "text": "", "ids": []}],' +
     ' "traps": ["exam trap"], "tips": ["exam tip"],' +
-    ' "also": [{"name": "", "point": "one line", "ids": ["i9"]}]}' +
+    ' "also": [{"name": "", "point": "one line", "ids": ["i9"]}],' +
+    ' "memory": [{"kind": "acronym|phrase", "word": "FLED (acronym only: a real word)", "for": "what it helps you remember, e.g. factors for an unreasonable interference", "letters": [{"l": "F", "stands": "Frequency"}], "text": "the sentence or picture (phrase only)", "ids": ["i4"]}]}' +
     '\nPOINT = {"lead": "bold lead-in (optional)", "case": "case name (optional)", "cite": "citation (optional)", "hook": "for a case: the memorable fact in at most 8 words, e.g. snail in a bottle of ginger beer", "text": "the rule or principle, at most about 25 words", "ids": ["i2"], "added": false, "unverified": false}';
   var PS_STYLE_HELP = {
     tiles: 'Layout "tiles": "blocks" are 2-5 columns side by side (one per element or sub-topic), each with "test", 2-6 points and a "trap" where useful. "strip": up to 3 small boxes along the bottom (e.g. statutes, answer structure, defences). Leave "hub", "timeline" and "rows" empty.',
@@ -75,14 +87,15 @@
     mindmap: 'Layout "mindmap": "hub" is the central idea (its test and leading authority); "blocks" are 4-8 branches around it, one per factor or category. Leave "timeline" and "rows" empty.',
     cases: 'Layout "cases": "timeline" has up to 10 key cases in date order (only years the source gives); "rows" has one row per case, grouped by sub-topic ("group"). "blocks" may hold 0-3 short boxes for rules that are not cases. Leave "hub" empty.'
   };
-  function posterPagePrompt(pg, n, of, items, others, pages) {
+  function posterPagePrompt(pg, n, of, items, others, pages, focus) {
     return [
       'REVISION POSTERS — PAGE ' + n + ' of ' + of + ': ' + pg.title,
-      PS_RULES, '',
+      PS_RULES, psFocus(focus), '',
       'Write this poster page. ' + PS_STYLE_HELP[pg.style],
       'It is printed on landscape A4 at a comfortable reading size, so aim for about 300-420 words in total. Weigh and prioritise: "must" points get full treatment (rule + authority + why it matters); "should" points get a short line; "detail" points go in "also" as one-liners. Never drop a point to save space: shorten it instead (if it still runs over, the sheet continues on a second page rather than being squeezed).',
       'For every case give a "hook" (the memorable fact, what the student would picture) and, in "text", the principle it stands for. For a statute, put the section in "cite" and what it says in plain words. Fill "recall" (the page in a nutshell) and "plan" (how to use it in an answer).',
       'Every id listed below must appear in the "ids" of at least one block, point, row or "also" entry, and every case must be named. Add 1-2 exam traps and 1-2 exam tips.',
+      PS_MEMORY,
       'Reply with ONLY JSON in this shape (omit nothing, use empty values where a part is not used):', PS_PAGE_SHAPE,
       '', 'POINTS FOR THIS PAGE:', items.map(psLine).join('\n'),
       others.length ? '\nOTHER PAGES COVER (do not repeat them): ' + others.join('; ') : '',
@@ -94,19 +107,21 @@
       'REVISION POSTERS — CHECK',
       'You are checking one revision poster page against the list of points it must cover and against the source pages. Be strict: the student will rely on this poster instead of the reading.',
       'For each point: report it as "missing" if the poster does not state it, or compresses it so much that the rule or the case\'s significance is lost. Report it as "wrong" if the poster misstates the law compared with the source (wrong case for a rule, wrong outcome, wrong section, wrong element of a test).',
-      'Reply with ONLY JSON: {"missing": ["i4"], "wrong": [{"id": "i6", "issue": "what is wrong and what the source says"}]}',
+      'Also check every MEMORY aid on the poster, strictly: for an acronym, is the word a real everyday English word you would find in a standard dictionary (not a made-up string, abbreviation or name)? For any aid, does each letter stand for an item the points or source actually state, without inventing, renaming or distorting one to fit, and is no item of that list missing? Report each as ok true or false.',
+      'Reply with ONLY JSON: {"missing": ["i4"], "wrong": [{"id": "i6", "issue": "what is wrong and what the source says"}], "memory": [{"word": "FLED", "ok": true, "issue": ""}]}',
       '', 'POINTS:', items.map(psLine).join('\n'),
       '', 'POSTER (ids in square brackets show which point each part covers):', pageText,
       '', 'SOURCE PAGES:', pagesText(pages)
     ].join('\n');
   }
-  function posterFixPrompt(pg, missing, wrong, pages) {
+  function posterFixPrompt(pg, missing, wrong, pages, badMem) {
     return [
       'REVISION POSTERS — FIX',
       PS_RULES, '',
       'Fix this poster page. Add every missing point and correct every wrong one, keeping the same layout and a comfortable length (shorten lower-priority wording to make room; never drop a point). Put each point\'s id in the "ids" of the part that covers it.',
       missing.length ? 'MISSING:\n' + missing.map(psLine).join('\n') : '',
       wrong.length ? 'WRONG:\n' + wrong.map(function (w) { return psLine(w.item) + '\n   Problem: ' + w.issue; }).join('\n') : '',
+      badMem && badMem.length ? 'MEMORY AIDS THAT FAILED THE CHECK (replace each with an honest one, or remove it):\n' + badMem.map(function (m) { return m.word + ': ' + m.issue; }).join('\n') + '\n' + PS_MEMORY : '',
       'Reply with ONLY JSON: the whole page in the same shape as below.',
       '', 'PAGE:', JSON.stringify(pg.content),
       '', 'SOURCE PAGES:', pagesText(pages)
@@ -136,6 +151,23 @@
       points: (Array.isArray(b.points) ? b.points : []).map(psPoint).filter(Boolean).slice(0, 12), trap: s_(b.trap, 300), ids: psIds(b.ids) };
     return o.heading || o.points.length || o.test || o.text ? o : null;
   }
+  // A memory aid survives only if its letters really spell it: an acronym's word is one word of 3-12 letters, one entry per
+  // letter in order, and each item ("stands", ignoring a leading the/a/an) starts with its letter. A phrase needs its text.
+  function psFirst(t) { var w = String(t || '').trim().replace(/^(the|a|an)\s+/i, '').match(/[A-Za-z]/); return w ? w[0].toUpperCase() : ''; }
+  function psMem(m) {
+    if (!m || typeof m !== 'object') return null;
+    var letters = (Array.isArray(m.letters) ? m.letters : []).map(function (x) { return x && s_(x.stands) ? { l: s_(x.l, 2).toUpperCase(), stands: s_(x.stands, 120) } : null; }).filter(Boolean).slice(0, 12);
+    var o = { kind: m.kind === 'phrase' ? 'phrase' : 'acronym', word: s_(m.word, 20).replace(/[^A-Za-z]/g, '').toUpperCase(), for: s_(m['for'], 160), letters: letters, text: s_(m.text, 300), ids: psIds(m.ids) };
+    var fits = letters.length >= 3 && letters.every(function (x) { return x.l.length === 1 && psFirst(x.stands) === x.l; });
+    if (o.kind === 'acronym') {
+      if (!/^[A-Z]{3,12}$/.test(o.word) || letters.length !== o.word.length || !fits || letters.map(function (x) { return x.l; }).join('') !== o.word) return null;
+      o.text = '';
+    } else {
+      if (!o.text || (letters.length && !fits)) return null;
+      o.word = '';
+    }
+    return o;
+  }
   function psContent(c, style) {
     c = c && typeof c === 'object' ? c : {};
     var hub = c.hub && typeof c.hub === 'object' ? { heading: s_(c.hub.heading, 120), text: s_(c.hub.text, 400), points: (Array.isArray(c.hub.points) ? c.hub.points : []).map(psPoint).filter(Boolean).slice(0, 4), ids: psIds(c.hub.ids) } : null;
@@ -147,7 +179,8 @@
       rows: (Array.isArray(c.rows) ? c.rows : []).map(function (r) { return r && s_(r.name) ? { group: s_(r.group, 40), name: s_(r.name, 200), cite: s_(r.cite, 120), hook: s_(r.hook, 140), facts: s_(r.facts, 300), held: s_(r.held, 300), use: s_(r.use, 300), tag: s_(r.tag, 20), ids: psIds(r.ids), added: r.added === true, unverified: r.unverified === true, notFound: r.notFound === true } : null; }).filter(Boolean).slice(0, 24),
       strip: (Array.isArray(c.strip) ? c.strip : []).map(function (x) { return x && (s_(x.heading) || s_(x.text)) ? { heading: s_(x.heading, 60), text: s_(x.text, 500), ids: psIds(x.ids) } : null; }).filter(Boolean).slice(0, 3),
       traps: arr(c.traps, 3, 300), tips: arr(c.tips, 3, 300),
-      also: (Array.isArray(c.also) ? c.also : []).map(function (a) { return a && s_(a.name) ? { name: s_(a.name, 160), point: s_(a.point, 300), ids: psIds(a.ids), restored: a.restored === true } : null; }).filter(Boolean).slice(0, 40)
+      also: (Array.isArray(c.also) ? c.also : []).map(function (a) { return a && s_(a.name) ? { name: s_(a.name, 160), point: s_(a.point, 300), ids: psIds(a.ids), restored: a.restored === true } : null; }).filter(Boolean).slice(0, 40),
+      memory: (Array.isArray(c.memory) ? c.memory : []).map(psMem).filter(Boolean).slice(0, 3)
     };
   }
   function cleanPoster(d) {
@@ -162,7 +195,7 @@
       pages: (Array.isArray(d.pages) ? d.pages : []).slice(0, 6).map(function (p) { var st = PS_STYLES[p && p.style] ? p.style : 'tiles'; return { style: st, title: s_(p && p.title, 120), content: psContent(p && p.content, st) }; }),
       items: items,
       outcomes: (Array.isArray(d.outcomes) ? d.outcomes : []).map(function (o) { return o && s_(o.outcome) ? { outcome: s_(o.outcome, 600), covered: o.covered !== false, where: s_(o.where, 200), note: s_(o.note, 600) } : null; }).filter(Boolean),
-      checks: Math.max(0, Math.round(num(d.checks, 0)))
+      checks: Math.max(0, Math.round(num(d.checks, 0))), focus: s_(d.focus, 300)
     };
   }
 
@@ -182,6 +215,7 @@
     c.also.forEach(function (a) { out.push({ ids: a.ids, where: pre + 'Also know', full: false, restored: a.restored, text: a.name + ' ' + a.point }); });
     return out;
   }
+  function psMemLine(m) { return '- ' + (m.kind === 'acronym' ? m.word + ' = ' : '"' + m.text + '"' + (m.letters.length ? ' = ' : '')) + m.letters.map(function (x) { return x.l + ': ' + x.stands; }).join(', ') + (m.for ? ' (for: ' + m.for + ')' : ''); }
   function psPageText(c) {
     var L = [c.title, c.subtitle, c.recall ? 'IN A NUTSHELL: ' + c.recall : '', c.plan.length ? 'ANSWER PLAN: ' + c.plan.join(' > ') : ''];
     var pt = function (p) { return '- ' + [p.lead, p.case, p.cite, p.hook ? '(' + p.hook + ')' : '', p.text].filter(Boolean).join(' ') + (p.ids.length ? ' [' + p.ids.join(',') + ']' : ''); };
@@ -191,6 +225,7 @@
     c.strip.forEach(function (s) { L.push(s.heading + ': ' + s.text + (s.ids.length ? ' [' + s.ids.join(',') + ']' : '')); });
     if (c.traps.length) L.push('Traps: ' + c.traps.join(' | '));
     if (c.tips.length) L.push('Tips: ' + c.tips.join(' | '));
+    if (c.memory.length) L.push('MEMORY:\n' + c.memory.map(psMemLine).join('\n'));
     if (c.also.length) L.push('ALSO KNOW:\n' + c.also.map(function (a) { return '- ' + a.name + ': ' + a.point + (a.ids.length ? ' [' + a.ids.join(',') + ']' : ''); }).join('\n'));
     return L.filter(Boolean).join('\n');
   }
@@ -204,11 +239,80 @@
     return full ? { where: full.where, status: 'full' } : { where: hits[0].where, status: hits[0].restored ? 'restored' : 'short' };
   }
 
+  /* ---- posters on a topic or on anything typed in (owner asked: "realistically I will only want specific concepts and
+         topics rather than an entire chapter"). The material is the owner's own cards (each one a page [C1], [C2]…) plus,
+         if ticked, the pages of their sources in the same modules that mention it most ([S1:4]…). Everything else (the
+         inventory, plan, pages, checks and coverage report) works exactly as for a chapter, with a FOCUS line in every
+         prompt so nothing off-topic creeps in. A typed request has its cards chosen by Claude (quick tier) from a ranked
+         index of the library, like an exam-question podcast; the list is shown with tick boxes before anything is made. ---- */
+  var RN_MAX_CARDS = 60, RN_TOPIC_SRC_MAX = 40000;
+  function rnLabel() {
+    if (rn.mode === 'topic') { var t = vdTopics().filter(function (x) { return x.key === rn.topic; })[0]; return t ? t.topic + ' (' + MODULE_LABEL[t.module] + ')' : ''; }
+    return rn.concept.trim();
+  }
+  function rnPicked() { return !!(rn.pick && rn.pick.q === rn.concept.trim()); }
+  function rnPool(all) {
+    var cards = [];
+    if (rn.mode === 'topic') cards = state.entries.filter(function (e) { return topicKey(e) === rn.topic && (e.ratio || e.facts); });
+    else if (rn.mode === 'concept' && rnPicked()) { var by = {}; state.entries.forEach(function (e) { by[e.id] = e; }); cards = rn.pick.ids.map(function (id) { return by[id]; }).filter(Boolean); }
+    var seen = {};
+    cards = cards.filter(function (e) { var k = normText(e.name); if (seen[k]) return false; seen[k] = true; return true; });
+    return cards.filter(function (e) { return all || !rn.excluded[e.id]; }).slice(0, RN_MAX_CARDS);
+  }
+  function rnPickPrompt(budget) {
+    return ['POSTER CARD PICK',
+      'A law student wants printable revision posters (desk reference sheets for an exam) on exactly this:', '"' + rn.concept.trim() + '"',
+      'From their library below, choose every card the posters need to cover that properly (at most ' + RN_MAX_CARDS + ', most important first): the rules, tests, leading cases and statutes on it, and the exceptions. Leave out cards that are only loosely related.',
+      'Reply with ONLY JSON: {"ids": ["card ids"]}',
+      '', 'LIBRARY (id | module | topic | type | name; the cards most likely to be relevant):', pcExamIndex(budget, rn.concept)].join('\n');
+  }
+  function rnPickCards() {
+    var asked = rn.concept.trim();
+    if (!asked || rn.pbusy) return Promise.resolve();
+    rn.pbusy = true; rn.excluded = {}; if (rn.view === 'new') renderRn();
+    var tryAt = function (budget) { return claudeCaps.sample.json(rnPickPrompt(budget), { cache: false, modelTier: 'quick' }).then(null, function (err) { if (err && err.code === 'prompt_too_large' && budget > 3000) return tryAt(Math.floor(budget / 3)); throw err; }); };
+    return tryAt(45000).then(function (r) {
+      var have = {}; state.entries.forEach(function (e) { have[e.id] = true; });
+      rn.pick = { q: asked, ids: arr(r && r.ids, RN_MAX_CARDS, 120).filter(function (id) { return have[id]; }) };
+      if (!rn.pick.ids.length) toast('None of your cards seem to cover that — try other words.', { timeout: 7000 });
+    }, function (err) { toast(sampleErrorText(err), { type: 'error' }); }).then(function () { rn.pbusy = false; if (rn.view === 'new') renderRn(); });
+  }
+  function rnCardText(e) {
+    return [e.name + (e.citation ? ' ' + e.citation : '') + ' (' + e.type + (e.key ? ', key' : '') + ')', 'Topic: ' + e.topic + ' · ' + (MODULE_LABEL[e.module] || ''),
+      e.ratio ? 'Rule / principle: ' + e.ratio : '', e.facts ? 'Facts: ' + e.facts : '', e.strategy ? 'Exam use: ' + e.strategy : ''].filter(Boolean).join('\n');
+  }
+  // The cards as pages, then (optionally) the source pages in those modules that mention the topic most.
+  function rnCardMaterial(cards, focus, useSrc) {
+    var cardSrc = { id: 'cards', title: 'Your cards: ' + focus, module: cards[0] ? cards[0].module : '' };
+    var cardPages = cards.map(function (e, i) { return { ref: 'C' + (i + 1), src: -1, text: rnCardText(e) }; });
+    var mods = {}; cards.forEach(function (e) { mods[e.module] = true; });
+    var list = useSrc ? state.sources.filter(function (x) { return mods[modId(x.module)]; }).slice(0, 12) : [];
+    return Promise.all(list.map(function (m) { return loadSourceText(m.id).then(function (t) { return { id: m.id, title: m.title, module: m.module, text: t || '' }; }, function () { return null; }); })).then(function (got) {
+      var srcs = got.filter(function (x) { return x && x.text.trim(); }), all = rnPages(srcs);
+      var keys = {}; pcExamWords(focus + ' ' + cards.map(function (e) { return e.topic; }).join(' ')).forEach(function (w) { keys[w] = 1; });
+      var kl = Object.keys(keys), need = kl.length >= 3 ? 2 : 1;
+      var scored = all.map(function (p, i) { var t = {}; pcExamWords(p.text).forEach(function (w) { t[w] = 1; }); return { i: i, n: kl.filter(function (k) { return t[k]; }).length }; })
+        .filter(function (x) { return x.n >= need; }).sort(function (a, b) { return b.n - a.n; });
+      var keep = [], size = 0;
+      scored.forEach(function (x) { if (size + all[x.i].text.length <= RN_TOPIC_SRC_MAX) { keep.push(x.i); size += all[x.i].text.length; } });
+      keep.sort(function (a, b) { return a - b; });
+      var used = {}, pages = keep.map(function (i) { used[all[i].src] = true; return all[i]; });
+      var shown = srcs.filter(function (x, i) { return used[i]; });
+      return { srcs: [cardSrc].concat(shown), pages: cardPages.concat(pages),
+        titles: 'C1-C' + cards.length + ' = the student\'s own revision cards on ' + focus + (srcs.length ? '; ' + srcs.map(function (x, i) { return 'S' + (i + 1) + ' = ' + x.title; }).join('; ') : '') };
+    });
+  }
+
   /* ---- writing a set ---- */
   function startPoster() {
-    var ids = rn.sel.slice();
-    if (!ids.length) { toast('Tick at least one source.'); return; }
+    var ids = rn.sel.slice(), byCards = rn.mode !== 'sources';
     if (!claudeCaps.sample) { toast('Posters are written by Claude, which works when the app is opened in claude.ai.', { type: 'error' }); return; }
+    if (!byCards && !ids.length) { toast('Tick at least one source.'); return; }
+    if (rn.mode === 'topic' && !rn.topic) { toast('Choose a topic first.'); return; }
+    if (rn.mode === 'concept' && !rn.concept.trim()) { toast('Type what you want the posters to be about.'); return; }
+    // A typed request whose cards haven't been found yet: find them first, then carry on.
+    if (rn.mode === 'concept' && !rnPicked()) { rnPickCards().then(function () { if (rnPicked() && rnPool().length) startPoster(); }); return; }
+    if (byCards && !rnPool().length) { toast('No cards to work from — tick at least one.'); return; }
     var job = rn.job = { ctl: new AbortController(), steps: [], error: '', done: false };
     rn.view = 'gen'; renderRn();
     var step = function (label) { var s = { label: label, state: 'run' }; job.steps.push(s); renderRnProgress(); return s; };
@@ -227,16 +331,18 @@
       var worker = function () { if (job.ctl.signal.aborted || i >= tasks.length) return Promise.resolve(); var k = i++; return tasks[k]().then(function (r) { results[k] = r; }, function (e) { if (e && e.code === 'cancelled') throw e; results[k] = { error: e }; }).then(worker); };
       return Promise.all([worker(), worker()]).then(function () { return results; });
     };
-    var srcs, pages, norm, items = [], byId = {}, outcomes = [], doc, title = '';
-    var s0 = step('Reading your sources');
-    Promise.all(ids.map(function (id) { return loadSourceText(id).then(function (t) { var m = sourceById(id); return { id: id, title: m ? m.title : id, module: m ? m.module : '', text: t || '' }; }); })).then(function (list) {
-      srcs = list.filter(function (s) { return s.text.trim(); });
-      if (!srcs.length) throw { code: 'empty', message: 'Those sources have no text to work from.' };
-      pages = rnPages(srcs);
-      norm = ' ' + normText(srcs.map(function (s) { return s.text; }).join(' ')) + ' ';
+    var srcs, pages, norm, items = [], byId = {}, outcomes = [], doc, title = '', focus = byCards ? rnLabel() : '', cards = byCards ? rnPool() : [];
+    var s0 = step(byCards ? 'Gathering your ' + plural(cards.length, 'card') + (rn.useSrc ? ' and the matching pages of your sources' : '') : 'Reading your sources');
+    (byCards ? rnCardMaterial(cards, focus, rn.useSrc) : Promise.all(ids.map(function (id) { return loadSourceText(id).then(function (t) { var m = sourceById(id); return { id: id, title: m ? m.title : id, module: m ? m.module : '', text: t || '' }; }); })).then(function (list) {
+      var ok = list.filter(function (s) { return s.text.trim(); });
+      if (!ok.length) throw { code: 'empty', message: 'Those sources have no text to work from.' };
+      return { srcs: ok, pages: rnPages(ok), titles: ok.map(function (s, i) { return 'S' + (i + 1) + ' = ' + s.title; }).join('; ') };
+    })).then(function (got) {
+      srcs = got.srcs; pages = got.pages;
+      norm = ' ' + normText(pages.map(function (p) { return p.text; }).join(' ')) + ' ';
       s0.state = 'ok';
-      var chunks = rnChunks(pages), titles = srcs.map(function (s, i) { return 'S' + (i + 1) + ' = ' + s.title; }).join('; ');
-      return pool(chunks.map(function (c, i) { var s = step('Listing every point in your sources' + (chunks.length > 1 ? ' (part ' + (i + 1) + ' of ' + chunks.length + ')' : '')); return function () { return ask(inventoryPrompt(c, titles, i + 1, chunks.length), s); }; }));
+      var chunks = rnChunks(pages), titles = got.titles;
+      return pool(chunks.map(function (c, i) { var s = step('Listing every point' + (byCards ? ' on ' + focus : ' in your sources') + (chunks.length > 1 ? ' (part ' + (i + 1) + ' of ' + chunks.length + ')' : '')); return function () { return ask(inventoryPrompt(c, titles, i + 1, chunks.length, focus), s); }; }));
     }).then(function (res) {
       var good = res.filter(function (r) { return r && !r.error && Array.isArray(r.items); });
       if (good.length < res.length) throw (res.filter(function (r) { return r && r.error; })[0] || {}).error || { code: 'invalid_json' };
@@ -257,9 +363,9 @@
       });
       if (!items.length) throw { code: 'empty', message: 'Claude couldn\'t find any points in those sources.' };
       var sp = step('Planning the posters (' + plural(items.length, 'point') + ' to cover)');
-      return ask(posterPlanPrompt(items, rn.title), sp);
+      return ask(posterPlanPrompt(items, rn.title || (byCards ? focus : ''), focus), sp);
     }).then(function (plan) {
-      var pl = (Array.isArray(plan && plan.pages) ? plan.pages : []).slice(0, 4).map(function (p) { return { style: PS_STYLES[p && p.style] ? p.style : 'tiles', title: s_(p && p.title, 120) || 'Page', ids: psIds(p && p.ids).filter(function (id) { return byId[id] && byId[id].type !== 'outcome'; }) }; });
+      var pl = (Array.isArray(plan && plan.pages) ? plan.pages : []).slice(0, 6).map(function (p) { return { style: PS_STYLES[p && p.style] ? p.style : 'tiles', title: s_(p && p.title, 120) || 'Page', ids: psIds(p && p.ids).filter(function (id) { return byId[id] && byId[id].type !== 'outcome'; }) }; });
       if (!pl.length) pl = [{ style: 'tiles', title: title || 'Overview', ids: [] }];
       // Any point the plan forgot goes on the page that already holds most of its sub-topic.
       var placed = {}; pl.forEach(function (p) { p.ids = p.ids.filter(function (id) { if (placed[id]) return false; placed[id] = true; return true; }); });
@@ -271,7 +377,7 @@
       });
       pl = pl.filter(function (p) { return p.ids.length; });
       if (!rn.title) title = s_(plan && plan.title, 200) || title;
-      doc = { id: uid('ps'), title: rn.title || title, module: srcs.map(function (s) { return s.module; }).filter(Boolean)[0] || '', createdAt: nowISO(),
+      doc = { id: uid('ps'), title: rn.title || title, module: srcs.map(function (s) { return s.module; }).filter(Boolean)[0] || '', createdAt: nowISO(), focus: focus,
         sources: srcs.map(function (s) { return { id: s.id, title: s.title }; }), pages: [], items: items.concat(outcomes), outcomes: [], checks: 0 };
       // Write, check and (if needed) fix each page, two at a time.
       return pool(pl.map(function (p, i) {
@@ -291,21 +397,27 @@
               // Also count anything our own check can't find on the page, whatever Claude said.
               mine.forEach(function (it) { if (!psFind(it, parts) && miss.indexOf(it.id) === -1) miss.push(it.id); });
               var wrong = (Array.isArray(r && r.wrong) ? r.wrong : []).map(function (w) { var id = s_(w && w.id, 20); return byId[id] && p.ids.indexOf(id) !== -1 ? { item: byId[id], issue: s_(w.issue, 400) } : null; }).filter(Boolean);
-              return { missing: miss.map(function (id) { return byId[id]; }), wrong: wrong };
+              // Memory aids: any the checker didn't pass (or didn't mention) count as failed. If Claude's check itself failed, none can stay.
+              var verdict = {}; (Array.isArray(r && r.memory) ? r.memory : []).forEach(function (m) { var w = s_(m && (m.word || m.text), 300).replace(/[^A-Za-z]/g, '').toUpperCase(); if (w) verdict[w] = m.ok === true ? true : s_(m.issue, 300) || 'not confirmed'; });
+              var badMem = pg.content.memory.map(function (m) { var k = (m.word || m.text).replace(/[^A-Za-z]/g, '').toUpperCase(), v = verdict[k]; return v === true ? null : { word: m.word || m.text, issue: typeof v === 'string' ? v : 'not confirmed by the check', m: m }; }).filter(Boolean);
+              return { missing: miss.map(function (id) { return byId[id]; }), wrong: wrong, badMem: badMem };
             });
           };
-          return ask(posterPagePrompt(p, i + 1, pl.length, mine, others, src), sw).then(function (r) {
+          return ask(posterPagePrompt(p, i + 1, pl.length, mine, others, src, focus), sw).then(function (r) {
             pg.content = psContent(r, p.style);
             return check('Checking page ' + (i + 1) + ' against your sources');
           }).then(function (res) {
-            if (!res.missing.length && !res.wrong.length) return res;
-            var sf = step('Fixing page ' + (i + 1) + ' (' + [res.missing.length ? plural(res.missing.length, 'missing point') : '', res.wrong.length ? plural(res.wrong.length, 'correction') : ''].filter(Boolean).join(', ') + ')');
-            return ask(posterFixPrompt(pg, res.missing, res.wrong, src), sf).then(function (fixed) {
+            if (!res.missing.length && !res.wrong.length && !res.badMem.length) return res;
+            var sf = step('Fixing page ' + (i + 1) + ' (' + [res.missing.length ? plural(res.missing.length, 'missing point') : '', res.wrong.length ? plural(res.wrong.length, 'correction') : '', res.badMem.length ? plural(res.badMem.length, 'memory aid') : ''].filter(Boolean).join(', ') + ')');
+            return ask(posterFixPrompt(pg, res.missing, res.wrong, src, res.badMem), sf).then(function (fixed) {
               var c = psContent(fixed, p.style);
               if (c.blocks.length || c.rows.length || c.hub) pg.content = c;
               return check('Checking page ' + (i + 1) + ' again');
             }, function (err) { if (err && err.code === 'cancelled') throw err; return res; });
           }).then(function (res) {
+            // A memory aid that still hasn't passed the check is taken off: a wrong one is worse than none.
+            var bad = res.badMem.map(function (b) { return b.m; });
+            pg.content.memory = pg.content.memory.filter(function (m) { return bad.indexOf(m) === -1; });
             // Last resort: whatever is still missing goes into "Also know", word for word from the list of points.
             res.missing.forEach(function (it) { pg.content.also.push({ name: it.name + (it.cite ? ' ' + it.cite : ''), point: it.point, ids: [it.id], restored: true }); });
             res.wrong.forEach(function (w) {
@@ -538,12 +650,24 @@
     }
     return out;
   }
+  // Memory words: the word large and spaced, then each letter (bold, in colour) with what it stands for. Thin outline, no fill.
+  function psMemRow(mem, s, acc) {
+    return { columnGap: 12, margin: [0, 0, 0, 10], columns: mem.map(function (m) {
+      var st = [psTag(m.kind === 'acronym' ? 'Memory word' : 'Memory trick', acc, s)];
+      if (m.kind === 'acronym') st.push({ text: m.word, bold: true, color: acc, fontSize: 20 * s, characterSpacing: 3, margin: [0, 1, 0, 1] });
+      else st.push({ text: '“' + m.text + '”', italics: true, color: PS_INK, fontSize: 11 * s, margin: [0, 2, 0, 3] });
+      if (m.for) st.push({ text: m.for, color: PS_C.muted, fontSize: 8.6 * s, margin: [0, 0, 0, 3] });
+      m.letters.forEach(function (x) { st.push({ text: [{ text: x.l + '  ', bold: true, color: acc, fontSize: 11 * s }, { text: x.stands, color: PS_INK }], margin: [0, 0.6, 0, 0.6] }); });
+      return { width: '*', stack: [psBox(st, { line: 0.8, color: acc, pad: 9, padY: 6, margin: [0, 0, 0, 0] })], unbreakable: true };
+    }).concat(mem.length === 1 ? [{ width: '*', text: '' }] : []) };
+  }
   function psPageContent(d, p, n, of, s) {
     var c = p.content, acc = PS_ACC[(n - 1) % PS_ACC.length], out = [];
     out.push({ columns: [{ width: '*', stack: [psTag('Sheet ' + n + ' of ' + of + (d.module ? '  ·  ' + MODULE_LABEL[d.module] : ''), acc, s), { text: c.title || p.title, bold: true, color: PS_INK, fontSize: 21 * s, margin: [0, 1, 0, 0] }] },
       { width: 'auto', text: c.subtitle, color: PS_C.muted, fontSize: 9 * s, alignment: 'right', margin: [10, 14 * s, 0, 0] }] });
     out.push({ canvas: [{ type: 'line', x1: 0, y1: 2, x2: PS_W, y2: 2, lineWidth: 1, lineColor: acc }], margin: [0, 3, 0, 8] });
     if (c.recall) out.push(psBox([psTag('In a nutshell', acc, s), { text: c.recall, fontSize: 11.5 * s, color: PS_INK, margin: [0, 1.5, 0, 0] }], { left: 3, color: acc, fill: PS_SOFT, pad: 10, padY: 6, margin: [0, 0, 0, 10] }));
+    if (c.memory.length) out.push(psMemRow(c.memory, s, acc));
     out = out.concat(psMain(p, s, acc));
     // The bottom of the sheet: answer plan, statutes and other boxes, traps and tips, also know.
     var foot = [];

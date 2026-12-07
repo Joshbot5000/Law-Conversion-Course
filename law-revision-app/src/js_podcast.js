@@ -155,7 +155,8 @@
       '<div class="pc-call-btns"><button type="button" class="btn btn-sm" data-pc="callCancel">Cancel</button><button type="button" class="btn btn-sm btn-primary" data-pc="callSend">Put me through</button></div></div>';
     else h += '<button type="button" class="btn btn-sm" data-pc="call">📞 Call the show</button>';
     calls.forEach(function (c) {
-      var st = c.status === 'ready' ? (pc.callPlaying === c.id ? '<b class="pc-live">● ON AIR</b>' : '<button type="button" class="btn btn-sm btn-ghost" data-pc="callPlay" data-id="' + esc(c.id) + '">▶ Play my call</button>')
+      var paused = pc.callPlaying === c.id && pc.callAudio && pc.callAudio.paused;
+      var st = c.status === 'ready' ? (pc.callPlaying === c.id ? '<b class="pc-live">' + (paused ? '❚❚ PAUSED' : '● ON AIR') + '</b> <button type="button" class="btn btn-sm" data-pc="callToggle">' + (paused ? '▶ Resume call' : '❚❚ Pause call') + '</button><button type="button" class="btn btn-sm btn-ghost" data-pc="callEnd">End call</button>' : '<button type="button" class="btn btn-sm btn-ghost" data-pc="callPlay" data-id="' + esc(c.id) + '">▶ Play my call</button>')
         : c.status === 'failed' ? '<span class="warn">The call dropped' + (c.error ? ': ' + esc(c.error) : '') + '</span> <button type="button" class="btn btn-sm btn-ghost" data-pc="callRetry" data-id="' + esc(c.id) + '">Call again</button>'
         : '<span class="muted"><span class="spinner"></span> ' + (c.status === 'recording' ? 'The hosts are answering your call…' : 'On hold for the studio…') + '</span>';
       h += '<div class="pc-callrow"><span>📞 <b>' + PC_CALLER.name + ' from ' + PC_CALLER.from + ':</b> “' + esc(c.question) + '”</span> ' + st + '</div>';
@@ -168,7 +169,9 @@
     var c = pc.calls.filter(function (x) { return x.id === id; })[0]; if (!c || !c.url) return;
     if (!pc.callAudio) {
       pc.callAudio = new Audio();
-      pc.callAudio.addEventListener('ended', function () { var was = pc.callResume; pc.callPlaying = null; pcCallUI(); if (was) pcPlayAt(pcNow()); });
+      pc.callAudio.addEventListener('ended', function () { var was = pc.callResume; pc.callPlaying = null; pcCallUI(); pcUI(); if (was) pcPlayAt(pcNow()); });
+      pc.callAudio.addEventListener('play', function () { pcCallUI(); pcUI(); });
+      pc.callAudio.addEventListener('pause', function () { pcCallUI(); pcUI(); });
     }
     pc.callResume = !!(pc.playing && pc.audio && !pc.audio.paused);
     if (pc.audio) pc.audio.pause();
@@ -690,8 +693,12 @@
     pcAudioPlay();
   }
   function pcPause() { pc.wait = null; if (pc.live) { pcLivePause(); return; } if (pc.audio) pc.audio.pause(); pc.playing = false; pcUI(); }
+  // A call on air pauses and resumes like the show itself (play button, space bar, lock screen).
+  function pcCallToggle() { var a = pc.callAudio; if (!a || !pc.callPlaying) return false; if (a.paused) { var pr = a.play(); if (pr && pr.then) pr.then(null, function () {}); } else a.pause(); return true; }
+  function pcCallEnd() { if (!pc.callPlaying) return; var was = pc.callResume; pc.callAudio.pause(); pc.callPlaying = null; pcCallUI(); pcUI(); if (was) pcPlayAt(pcNow()); }
   function pcToggle() {
     if (!pc.cur) return;
+    if (pcCallToggle()) return;
     if (pc.engine === 'claude' && pc.tts) { if (pc.live) pcLivePause(); else pcLivePlay(pc.seg || 0); return; }
     if (pc.playing) pcPause(); else pcPlayAt(pc.ended ? 0 : pcNow());
   }
@@ -720,7 +727,7 @@
     if (!('mediaSession' in navigator) || !pc.cur) return;
     try {
       navigator.mediaSession.metadata = new MediaMetadata({ title: pc.cur.title, artist: pcT(pc.cur).show + ' · Ratio FM', album: pc.cur.topic, artwork: pc.art ? [{ src: pc.art, sizes: '512x512', type: 'image/png' }] : [] });
-      var h = { play: function () { pcToggle(); }, pause: function () { pcPause(); }, seekbackward: function () { pcSkip(-15); }, seekforward: function () { pcSkip(30); }, previoustrack: function () { pcGoSeg(pc.seg - 1); }, nexttrack: function () { pcGoSeg(pc.seg + 1); } };
+      var h = { play: function () { if (pc.callPlaying) { if (pc.callAudio.paused) pcCallToggle(); return; } pcToggle(); }, pause: function () { if (pc.callPlaying) { if (!pc.callAudio.paused) pcCallToggle(); return; } pcPause(); }, seekbackward: function () { pcSkip(-15); }, seekforward: function () { pcSkip(30); }, previoustrack: function () { pcGoSeg(pc.seg - 1); }, nexttrack: function () { pcGoSeg(pc.seg + 1); } };
       Object.keys(h).forEach(function (k) { try { navigator.mediaSession.setActionHandler(k, h[k]); } catch (e) { /* not supported */ } });
     } catch (e) { /* ignore */ }
   }
@@ -749,11 +756,11 @@
   // A small bar to control the show while the window is closed.
   function pcMini() {
     var bar = $('#pcMini');
-    var show = pc.cur && (pc.playing || pc.live) && $('#pcModal').hidden;
+    var onCall = !!(pc.callPlaying && pc.callAudio), show = pc.cur && (pc.playing || pc.live || onCall) && $('#pcModal').hidden;
     if (!show) { if (bar) bar.hidden = true; return; }
     if (!bar) { bar = document.createElement('div'); bar.id = 'pcMini'; bar.className = 'pc-mini'; document.body.appendChild(bar); bar.addEventListener('click', function (ev) { var b = ev.target.closest('[data-pcm]'); var a = b && b.getAttribute('data-pcm'); if (a === 'toggle') pcToggle(); else if (a === 'stop') pcStop(); else openPodcast(); }); }
     bar.hidden = false;
-    bar.innerHTML = '<span class="pc-mini-dot"></span><span class="pc-mini-t"><b>Ratio FM</b> ' + esc(pc.cur.title) + '</span><button type="button" class="btn btn-sm" data-pcm="toggle">' + (pc.playing && !pc.lpaused ? '❚❚' : '▶') + '</button><button type="button" class="btn btn-sm btn-ghost" data-pcm="stop" aria-label="Stop">✕</button>';
+    bar.innerHTML = '<span class="pc-mini-dot"></span><span class="pc-mini-t"><b>Ratio FM</b> ' + esc(pc.cur.title) + '</span><button type="button" class="btn btn-sm" data-pcm="toggle">' + ((onCall ? !pc.callAudio.paused : pc.playing && !pc.lpaused) ? '❚❚' : '▶') + '</button><button type="button" class="btn btn-sm btn-ghost" data-pcm="stop" aria-label="Stop">✕</button>';
   }
 
   /* ---- live studio voices (Claude's tts, on a computer) ---- */
@@ -988,7 +995,7 @@
       return;
     }
     var list = state.podcasts.slice().sort(function (a, b) { return a.createdAt < b.createdAt ? 1 : -1; });
-    body.innerHTML = '<div class="pc-hero">' + '<div><b>Ratio FM</b><span>Jess &amp; Marcus explain the law, in the show of your choice: match day, the pit wall, the kitchen and more.</span></div></div>' + pcResListHTML() + (pcStudioOn() ? pcStorageHTML() : '') + (EDITION !== 'friends' && pcStudioOn() ? pcGcostHTML() : '') + pcOwnHTML() + pcDeviceHTML() +
+    body.innerHTML = '<div class="pc-newtop"><button type="button" class="btn btn-primary" data-pc="new">＋ New episode</button></div>' + '<div class="pc-hero">' + '<div><b>Ratio FM</b><span>Jess &amp; Marcus explain the law, in the show of your choice: match day, the pit wall, the kitchen and more.</span></div></div>' + pcResListHTML() + (pcStudioOn() ? pcStorageHTML() : '') + (EDITION !== 'friends' && pcStudioOn() ? pcGcostHTML() : '') + pcOwnHTML() + pcDeviceHTML() +
       (list.length ? '<div class="rn-list">' + list.map(function (p) {
         var mins = Math.max(1, Math.round(p.segs.reduce(function (n, s) { return n + pcEstSeg(s); }, 0) / 60));
         return '<div class="rn-item pc-item"><div class="pc-thumb">' + pcCover(p) + '</div><div class="rn-item-text"><b>' + esc(p.title) + '</b><span>' + PC_THEMES[pcThemeOf(p)].icon + ' ' + esc(pcT(p).show) + ' · ' + (p.module ? esc(MODULE_LABEL[p.module]) + ' · ' : '') + (p.length === 'quick' ? 'Quick refresher' : 'Full episode') + ' · about ' + mins + ' min · ' +
@@ -1000,7 +1007,7 @@
   function pcUI() {
     pcMini();
     var ctl = $('#pcCtl'); if (!ctl || !pc.cur) return;
-    var rec = pc.rec, live = pc.engine === 'claude' && pc.tts, playing = live ? pc.live && !pc.lpaused : pc.playing;
+    var rec = pc.rec, live = pc.engine === 'claude' && pc.tts, playing = pc.callPlaying && pc.callAudio ? !pc.callAudio.paused : live ? pc.live && !pc.lpaused : pc.playing;
     var canRec = live || (rec && (rec.full || rec.parts[0]));
     ctl.innerHTML = '<button type="button" class="pc-b" data-pc="prev" title="Previous segment">⏮</button>' + (live ? '' : '<button type="button" class="pc-b" data-pc="back" title="Back 15 seconds">↺15</button>') +
       '<button type="button" class="pc-b pc-play" data-pc="toggle"' + (canRec || pc.wait != null ? '' : ' disabled') + ' title="Play or pause (space)">' + (pc.wait != null ? '<span class="spinner"></span>' : playing ? '❚❚' : '▶') + '</button>' +
@@ -1102,6 +1109,8 @@
     else if (a === 'callCancel') { pc.callOpen = false; pcCallUI(); }
     else if (a === 'callSend') pcCallSend();
     else if (a === 'callPlay') pcCallPlay(el.getAttribute('data-id'));
+    else if (a === 'callToggle') pcCallToggle();
+    else if (a === 'callEnd') pcCallEnd();
     else if (a === 'callRetry') { var rc = pc.calls.filter(function (x) { return x.id === el.getAttribute('data-id'); })[0]; if (rc) { pc.callOpen = true; pcCallUI(); var qq = $('#pcCallQ'); if (qq) qq.value = rc.question; } }
     else if (a === 'studio') pcStudioQueue(pc.cur);
     else if (a === 'ownGuide') { pc.view = 'own'; renderPodcast(); }

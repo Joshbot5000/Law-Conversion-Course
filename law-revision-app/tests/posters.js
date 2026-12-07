@@ -141,6 +141,52 @@ const pdfOf = async (page, name) => {
   await page.click('#exportBtn'); await page.waitForFunction(() => window.__mock.saved && /backup/.test(window.__mock.saved.filename), null, { timeout: 10000 });
   ok(await page.evaluate(() => { const r = JSON.parse(window.__mock.saved.data).rdocs || []; return r.length === 2 && r.some(x => x.kind === 'poster'); }), 'backup includes posters');
 
+  // 9. Posters on one topic, and on anything typed in (cards found by Claude), with memory words that are checked
+  await page.keyboard.press('Escape').catch(() => {});
+  await page.evaluate(() => { window.__psBadFix = false; window.__psWrong = false; window.__psStyle2 = 'cases'; window.__psMem = true; window.__mock.calls = []; window.__mock.memChecked = []; window.__mock.saved = null; });
+  await page.click('#rnBtn'); await page.waitForSelector('#rnModal:not([hidden])'); await page.click('[data-rn="new"]');
+  ok(await page.isVisible('[data-rn="mode"][data-m="topic"]') && await page.isVisible('[data-rn="mode"][data-m="concept"]'), 'three ways to make posters: sources, a topic, or type it in');
+  await page.click('[data-rn="mode"][data-m="topic"]');
+  const nuis = await page.evaluate(() => [...document.querySelectorAll('#rnTopic option')].find(o => /Nuisance/.test(o.textContent)).value);
+  await page.selectOption('#rnTopic', nuis); await page.waitForSelector('[data-rncard]');
+  ok((await page.$$('[data-rncard]')).length === 6 && await page.isChecked('#rnUseSrc'), 'a topic lists its 6 cards with tick boxes, plus the option to use matching source pages');
+  await page.locator('[data-rncard]').last().uncheck();
+  ok(/5 cards/.test(await page.textContent('#rnPool')), 'unticking a card leaves it out');
+  await page.click('[data-rn="go"]'); await page.waitForSelector('.ps-view', { timeout: 40000 });
+  const tp = await prompts();
+  const tinv = tp.find(p => p.includes('— INVENTORY'));
+  ok(/FOCUS: these posters are ONLY about: "Sample Topic – Nuisance/.test(tinv) && (tinv.match(/=== \[C\d+\] ===/g) || []).length === 5 && /own revision cards/.test(tinv), 'the inventory works from the 5 cards ([C1]…), with a focus line');
+  ok(tp.filter(p => /— (PLAN|PAGE)/.test(p)).every(p => /FOCUS: these posters are ONLY about/.test(p)), 'every plan and page prompt keeps to the focus');
+  const tpg = tp.find(p => p.includes('— PAGE 1'));
+  ok(/real, everyday English word/.test(tpg) && /Never invent, rename, merge, split, stretch or leave out an item/.test(tpg) && /kind "phrase"/.test(tpg), 'pages ask for memory words that are real words, never bending the law to fit (else a phrase)');
+  ok(tp.some(p => /— CHECK/.test(p) && /MEMORY:\n- FLED = F: Frequency/.test(p) && /standard dictionary/.test(p)), 'the check is asked whether each memory word is a real word and every letter is in the sources');
+  ok(tp.some(p => /— CHECK/.test(p) && /- BRAD = /.test(p)) && !tp.some(p => /— CHECK/.test(p) && /XQZ/.test(p)), 'a memory word whose letters don\'t spell it is dropped before the check');
+  ok(tp.some(p => /— FIX/.test(p) && /MEMORY AIDS THAT FAILED THE CHECK/.test(p) && /BRAD: BRAD is a name/.test(p)), 'a memory word the check rejects goes to the fix');
+  const td = await docOf();
+  const mems = td.pages.map(pg => pg.content.memory.map(m => m.word).join(','));
+  ok(td.focus.includes('Nuisance') && /^Your cards: /.test(td.sources[0].title), 'saved with its focus and "Your cards" as the source');
+  ok(td.pages.every(pg => pg.content.memory.length === 1 && pg.content.memory[0].word === 'FLED'), 'only the honest memory word survives on every sheet: ' + mems.join(' | '));
+  await page.click('[data-rn="pdf"]');
+  await page.waitForFunction(() => window.__mock.saved && /posters\.pdf$/.test(window.__mock.saved.filename), null, { timeout: 30000 });
+  const TP = await pdfOf(page, 'topic.pdf');
+  ok(/MEMORY WORD/.test(TP.text) && /F\s?L\s?E\s?D/.test(TP.text) && /Frequency/.test(TP.text) && /Duration/.test(TP.text) && !/BRAD|XQZ/.test(TP.text), 'the PDF shows the memory word with what each letter stands for (and not the rejected ones)');
+  if (process.env.PS_KEEP3) fs.copyFileSync(TP.file, process.env.PS_KEEP3);
+  // Typed in
+  await page.evaluate(() => { window.__mock.calls = []; window.__mock.saved = null; window.__mock.pspick = ''; });
+  await page.click('[data-rn="list"]'); await page.click('[data-rn="new"]'); await page.click('[data-rn="mode"][data-m="concept"]');
+  ok(await page.isDisabled('[data-rn="find"]'), '"Find my cards" waits for you to type something');
+  await page.fill('#rnConcept', 'the factors that make an interference unreasonable in nuisance');
+  await page.click('[data-rn="find"]'); await page.waitForSelector('[data-rncard]', { timeout: 10000 });
+  const pick = await page.evaluate(() => window.__mock.pspick);
+  ok(/POSTER CARD PICK/.test(pick) && /factors that make an interference unreasonable/.test(pick) && /Nuisance/.test(pick), 'Claude picks the cards for what you typed, from a ranked index of your library');
+  ok((await page.$$('[data-rncard]')).length === 6, 'the picked cards are listed with tick boxes (made-up ids ignored)');
+  await page.fill('#rnConcept', 'the factors that make an interference unreasonable in private nuisance');
+  ok(await page.$$eval('[data-rncard]', l => l.length) === 0 && !(await page.isDisabled('[data-rn="go"]')), 'changing the words clears the list (it is found again when you make the posters)');
+  await page.click('[data-rn="go"]'); await page.waitForSelector('.ps-view', { timeout: 40000 });
+  const cp2 = await prompts(), cd = await docOf();
+  ok(cd.focus === 'the factors that make an interference unreasonable in private nuisance' && cp2.some(p => /— INVENTORY/.test(p) && /ONLY about: "the factors that make an interference unreasonable in private nuisance"/.test(p)), 'making the posters straight away finds the cards first, then keeps to what you typed');
+  await page.keyboard.press('Escape');
+
   // 8. Browser-only mode (friends' edition): kept in the browser
   const ctx2 = await b.newContext(); await route(ctx2);
   await ctx2.addInitScript({ path: path.join(T, 'sample_seed.js') }); await ctx2.addInitScript(() => { window.__noDb = true; }); await ctx2.addInitScript({ path: path.join(T, 'mockclaude.js') });

@@ -20,9 +20,9 @@
   // many of the question's words they share (name, topic, module, rule), and the best go up to a size budget.
   var PC_STOP = 'about above after again against also although among and answer answering approach area areas argue arguments around assess based been before being between both case cases change consider considering could critically current currently debate defined describe discuss does each either especially essay evaluate examine expected explain extent fully given have having into issue issues just law laws legal more most much must need only other particular present presenting question reference refer relation relevant should some such than that their them then there these they this those through under upon using what when where whether which while will with within would your'.split(' ');
   function pcExamWords(t) { var stop = {}; PC_STOP.forEach(function (w) { stop[w] = 1; }); return (String(t).toLowerCase().match(/[a-z]{4,}/g) || []).filter(function (w) { return !stop[w]; }).map(function (w) { return w.slice(0, 6); }); }
-  function pcExamIndex(budget) {
+  function pcExamIndex(budget, text) {
     budget = budget || 45000;
-    var qw = {}; pcExamWords(pc.question + ' ' + pc.leads).forEach(function (w) { qw[w] = (qw[w] || 0) + 1; });
+    var qw = {}; pcExamWords(text != null ? text : pc.question + ' ' + pc.leads).forEach(function (w) { qw[w] = (qw[w] || 0) + 1; });
     var rows = state.entries.filter(function (e) { return e.ratio || e.facts; }).map(function (e) {
       var head = pcExamWords(e.name + ' ' + e.topic + ' ' + (MODULE_LABEL[e.module] || '')), body = pcExamWords(vdClip(e.ratio || e.facts, 400)), sc = 0, seen = {};
       head.forEach(function (w) { if (qw[w] && !seen[w]) { sc += 3; seen[w] = 1; } });

@@ -14,7 +14,8 @@
   var RN_PAGES_MAX = 45000;      // source characters sent with each section call
   LIBS.pdfmake = ['https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/pdfmake.min.js', 'https://cdn.jsdelivr.net/npm/pdfmake@0.2.10/build/pdfmake.min.js'];
   LIBS.pdfmakeFonts = ['https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/vfs_fonts.js', 'https://cdn.jsdelivr.net/npm/pdfmake@0.2.10/build/vfs_fonts.js'];
-  var rn = { view: 'list', sel: [], title: '', job: null, doc: null };
+  // mode: 'sources' (whole readings), 'topic' (one of the card topics) or 'concept' (anything typed in; cards found by Claude).
+  var rn = { view: 'list', sel: [], title: '', job: null, doc: null, mode: 'sources', topic: '', concept: '', excluded: {}, useSrc: true, pick: null, pbusy: false };
   var rnBodies = {};             // id → full document (loaded on demand)
 
   /* ---- storage ---- */
@@ -195,10 +196,16 @@
 
   /* ---- the window ---- */
   function openRn(preselect) {
-    if (preselect) { rn.sel = [preselect]; rn.title = ''; rn.view = 'new'; }
+    if (preselect) { rn.sel = [preselect]; rn.title = ''; rn.view = 'new'; rn.mode = 'sources'; }
     else if (rn.view !== 'gen' || !rn.job || rn.job.done || rn.job.error) rn.view = 'list';
     renderRn();
     openModal($('#rnModal'));
+  }
+  function rnPoolHTML() {
+    var all = rnPool(true), used = all.filter(function (e) { return !rn.excluded[e.id]; }).length;
+    if (!all.length) return rn.mode === 'topic' ? 'Choose a topic to see which cards the posters will use.' : rn.pbusy ? '<span class="spinner"></span>Finding your cards…' : rnPicked() ? 'None of your cards seem to cover that — try other words.' : 'Type what you want, then “Find my cards” (or just make the posters and the cards are found first).';
+    return '<div class="vd-pool-head">The posters will cover <b>' + plural(used, 'card') + '</b>. Untick any you don\'t want:</div><div class="vd-pool-list">' +
+      all.map(function (e) { return '<label class="vd-pool-card"><input type="checkbox" data-rncard="' + esc(e.id) + '"' + (rn.excluded[e.id] ? '' : ' checked') + '><span><b>' + esc(e.name) + '</b><small>' + esc(MODULE_LABEL[e.module] + ' · ' + e.topic) + '</small></span></label>'; }).join('') + '</div>';
   }
   function rnFull(d) { return d && d.kind === 'poster' ? cleanPoster(d) : cleanRnDoc(d); }
   function renderRn() {
@@ -215,20 +222,36 @@
       return;
     }
     if (rn.view === 'new') {
-      var groups = {};
-      state.sources.forEach(function (s) { (groups[s.module || ''] = groups[s.module || ''] || []).push(s); });
-      var order = MODULES.map(function (m) { return m.id; }).concat(['']);
-      body.innerHTML = '<p class="muted" style="margin-top:0">Tick the sources to turn into <b>revision posters</b>: printable reference sheets for your desk in an exam (landscape A4, up to 6). Each one starts with the topic in a nutshell, then lays it out the clearest way (columns for the elements, a numbered flow for step-by-step tests, a central idea with its factors, or a timeline with a case table), with a memory hook for every case, an answer plan, exam traps and tips. Clear print sizes, and light on ink.</p>' +
-        '<div class="form-field"><label class="lbl" for="rnTitle">Title <span class="hint">(optional — Claude suggests one)</span></label><input class="input" id="rnTitle" maxlength="200" value="' + esc(rn.title) + '" placeholder="e.g. Tort Ch 7 – Occupiers\' Liability"></div>' +
-        '<div class="qz-topics rn-srcs">' + order.filter(function (m) { return groups[m]; }).map(function (m) {
+      var M = rn.mode, byCards = M !== 'sources';
+      var seg = '<div class="seg" role="tablist">' + [['sources', 'From my sources'], ['topic', 'A topic'], ['concept', 'Type it in']].map(function (x) { return '<button type="button" class="seg-btn' + (M === x[0] ? ' on' : '') + '" data-rn="mode" data-m="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
+      var intro = '<p class="muted" style="margin-top:0">Make <b>revision posters</b>: printable reference sheets for your desk in an exam (landscape A4, up to 6), from whole readings, one topic, or exactly what you type in. Each one starts with the topic in a nutshell, then lays it out the clearest way, with a memory hook for every case, <b>memory words</b> for the lists you have to recall (acronyms that are real words, like FLED, and only when every letter stands for something in your notes), an answer plan, exam traps and tips. Clear print sizes, and light on ink.</p>';
+      var titleField = '<div class="form-field"><label class="lbl" for="rnTitle">Title <span class="hint">(optional — Claude suggests one)</span></label><input class="input" id="rnTitle" maxlength="200" value="' + esc(rn.title) + '" placeholder="' + (byCards ? 'e.g. Nuisance – unreasonable interference' : 'e.g. Tort Ch 7 – Occupiers\' Liability') + '"></div>';
+      var what;
+      if (M === 'sources') {
+        var groups = {};
+        state.sources.forEach(function (s) { (groups[s.module || ''] = groups[s.module || ''] || []).push(s); });
+        var order = MODULES.map(function (m) { return m.id; }).concat(['']);
+        what = '<div class="qz-topics rn-srcs">' + order.filter(function (m) { return groups[m]; }).map(function (m) {
           return '<div class="qz-mod">' + esc(MODULE_LABEL[m] || 'Other') + '</div>' + groups[m].map(function (s) {
             return '<label class="qz-topic"><input type="checkbox" data-rnsrc="' + esc(s.id) + '"' + (rn.sel.indexOf(s.id) !== -1 ? ' checked' : '') + '><span>' + esc(s.title) + '</span><small>' + (s.pages ? plural(s.pages, 'page') : Math.max(1, Math.round(s.chars / 6000)) + 'k words') + '</small></label>';
           }).join('');
-        }).join('') + '</div>' +
-        '<div class="rn-note-box"><b>The coverage check.</b> Before anything is drawn, Claude lists every principle, test, case, statute, exception and learning outcome in your sources, page by page. Each page is then checked against that list (and the source) by a separate pass; anything missing or wrong is fixed, and anything still missing is put back word for word. You see the full list, and where each point is, before you print.</div>' +
-        '<p class="muted rn-note">Uses your Claude allowance: about 8–16 requests for a chapter (more for several chapters). Only your chosen sources are used, and every case is checked against them.</p>' +
+        }).join('') + '</div>';
+      } else if (M === 'topic') {
+        var byMod = {}; vdTopics().forEach(function (t) { (byMod[t.module] = byMod[t.module] || []).push(t); });
+        what = '<div class="form-field"><label class="lbl" for="rnTopic">Topic</label><select class="input" id="rnTopic"><option value="">Choose a topic…</option>' +
+          Object.keys(byMod).map(function (m) { return '<optgroup label="' + esc(MODULE_LABEL[m]) + '">' + byMod[m].map(function (t) { return '<option value="' + esc(t.key) + '"' + (t.key === rn.topic ? ' selected' : '') + '>' + esc(t.topic) + ' (' + t.n + ')</option>'; }).join('') + '</optgroup>'; }).join('') + '</select></div>';
+      } else {
+        what = '<div class="form-field"><label class="lbl" for="rnConcept">What should the posters cover?</label><textarea class="input" id="rnConcept" rows="3" maxlength="600" placeholder="e.g. the factors that make an interference unreasonable in private nuisance">' + esc(rn.concept) + '</textarea>' +
+          '<div class="rn-find"><button type="button" class="btn btn-sm" data-rn="find"' + (rn.concept.trim() && !rn.pbusy && claudeCaps.sample ? '' : ' disabled') + '>' + (rn.pbusy ? '<span class="spinner"></span>Finding your cards…' : '🔎 Find my cards') + '</button><small class="muted">Claude picks the cards from your library that cover it; you can untick any before making the posters.</small></div></div>';
+      }
+      if (byCards) what += '<div class="vd-pool" id="rnPool">' + rnPoolHTML() + '</div>' +
+        '<label class="rn-usesrc"><input type="checkbox" id="rnUseSrc"' + (rn.useSrc ? ' checked' : '') + '> Also use the pages of my sources that cover it <small class="muted">(more detail; only pages that mention it)</small></label>';
+      body.innerHTML = intro + seg + titleField + what +
+        '<div class="rn-note-box"><b>The coverage check.</b> Before anything is drawn, Claude lists every principle, test, case, statute, exception and learning outcome in ' + (byCards ? 'your cards (and those source pages)' : 'your sources, page by page') + '. Each page is then checked against that list (and the source) by a separate pass; anything missing or wrong is fixed, and anything still missing is put back word for word. Every memory word is checked too: it must be a real word, and every letter must stand for something your notes actually say, or it is taken off. You see the full list, and where each point is, before you print.</div>' +
+        '<p class="muted rn-note">Uses your Claude allowance: about ' + (byCards ? '5–10 requests for a topic' : '8–16 requests for a chapter (more for several chapters)') + '. Only your own ' + (byCards ? 'cards and sources' : 'chosen sources') + ' are used, and every case is checked against them.</p>' +
         (claudeCaps.sample ? '' : '<p class="step-note warn">Posters are written by Claude, which works when the app is opened in claude.ai.</p>');
-      foot.innerHTML = '<button type="button" class="btn" data-rn="list">Back</button><span class="spacer"></span><button type="button" class="btn btn-primary" data-rn="go"' + (claudeCaps.sample ? '' : ' disabled') + '>✦ Make posters</button>';
+      var ready = M === 'sources' ? true : M === 'topic' ? !!rn.topic && rnPool().length > 0 : !!rn.concept.trim() && !rn.pbusy && (!rnPicked() || rnPool().length > 0);
+      foot.innerHTML = '<button type="button" class="btn" data-rn="list">Back</button><span class="spacer"></span><button type="button" class="btn btn-primary" data-rn="go"' + (claudeCaps.sample && ready ? '' : ' disabled') + '>✦ Make posters</button>';
       return;
     }
     var all = state.rdocs.slice().sort(function (a, b) { return a.createdAt < b.createdAt ? 1 : -1; });
@@ -253,6 +276,8 @@
     var id = el && el.getAttribute('data-id');
     var busy = function (p) { el.disabled = true; return p.then(function () { el.disabled = false; }, function (err) { el.disabled = false; toast((err && err.message) || 'The PDF couldn\'t be made.', { type: 'error', timeout: 7000 }); }); };
     if (a === 'new') { rn.sel = rn.view === 'new' ? rn.sel : []; rn.title = ''; rn.view = 'new'; renderRn(); }
+    else if (a === 'mode') { rn.mode = el.getAttribute('data-m'); rn.excluded = {}; renderRn(); }
+    else if (a === 'find') rnPickCards();
     else if (a === 'list') { rn.view = 'list'; renderRn(); }
     else if (a === 'go') { var t = $('#rnTitle'); if (t) rn.title = t.value.trim(); startPoster(); }
     else if (a === 'cancel') { if (rn.job) rn.job.ctl.abort(); rn.job = null; rn.view = 'new'; renderRn(); }
@@ -274,8 +299,18 @@
     $('#rnModal').addEventListener('change', function (ev) {
       var t = ev.target;
       if (t.matches('[data-rnsrc]')) { var id = t.getAttribute('data-rnsrc'); rn.sel = rn.sel.filter(function (x) { return x !== id; }); if (t.checked) rn.sel.push(id); }
+      else if (t.matches('[data-rncard]')) { var cid = t.getAttribute('data-rncard'); if (t.checked) delete rn.excluded[cid]; else rn.excluded[cid] = true; var pb = $('#rnPool'); if (pb) pb.innerHTML = rnPoolHTML(); }
+      else if (t.id === 'rnTopic') { rn.topic = t.value; rn.excluded = {}; renderRn(); }
+      else if (t.id === 'rnUseSrc') rn.useSrc = t.checked;
     });
-    $('#rnModal').addEventListener('input', function (ev) { if (ev.target.id === 'rnTitle') rn.title = ev.target.value; });
+    $('#rnModal').addEventListener('input', function (ev) {
+      if (ev.target.id === 'rnTitle') rn.title = ev.target.value;
+      if (ev.target.id === 'rnConcept') {
+        var was = rnPicked(); rn.concept = ev.target.value;
+        // Changing the words means the cards need finding again: refresh the list and the buttons without losing the cursor.
+        if (was !== rnPicked() || !rnPicked()) { var pb = $('#rnPool'); if (pb) pb.innerHTML = rnPoolHTML(); var fb = $('[data-rn="find"]'); if (fb) fb.disabled = !rn.concept.trim() || rn.pbusy || !claudeCaps.sample; var go = $('[data-rn="go"]'); if (go) go.disabled = !claudeCaps.sample || !rn.concept.trim() || rn.pbusy; }
+      }
+    });
   }
 
   /* ---- showing a document in the app ---- */
