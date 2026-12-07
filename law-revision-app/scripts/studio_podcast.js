@@ -24,7 +24,7 @@ const CAST = {
   priya: { name: 'Priya', voice: 'Erinome', kind: 'ground' },
   caller: { name: 'Caller', voice: 'Achird', voiceF: 'Callirrhoe', kind: 'phone' }
 };
-const BASE = 'A British sports-radio talk show called Extra Time on Ratio FM. Everyone speaks with natural British accents. ' +
+let BASE = 'A British sports-radio talk show called Extra Time on Ratio FM. Everyone speaks with natural British accents. ' +
   'It must sound completely real and unscripted: relaxed, warm, quick back-and-forth, genuine reactions and laughter, natural breaths and pace. ';
 const STYLE = {
   studio: 'Jess and Marcus are old friends and co-hosts having a great time in the studio: playful banter, real laughs, and clear, confident explanations.',
@@ -42,7 +42,19 @@ const WHO = {
 };
 const PACE = 'Everyone speaks at a natural, steady radio pace, like real presenters on BBC Radio 5 Live or talkSPORT: about 165 words a minute, the same pace all the way through, neither rushed nor slow. ';
 const KIND_MOOD = { cold: 'Dramatic and intriguing, drawing the listener in. ', explain: 'Clear and confident when explaining, still lively and at normal radio pace. ', case: 'Telling a story vividly, like recounting a famous match. ',
-call: 'Taking a listener\'s call live: warm and attentive, then explaining clearly at normal radio pace. ',   quickfire: 'Upbeat game-show energy. ', fulltime: 'Warm and upbeat, wrapping up. ', outro: 'Warm, cheerful sign-off. ', tactics: 'Animated, like pundits breaking down a goal on the tactics board. ' };
+call: 'Taking a listener\'s call live: warm and attentive, then explaining clearly at normal radio pace. ',   quickfire: 'Upbeat game-show energy. ', fulltime: 'Warm and upbeat, wrapping up. ', outro: 'Warm, cheerful sign-off. ', tactics: 'Animated, like pundits breaking down a goal on the tactics board. ',
+  debate: 'A lively, good-natured debate: each host argues their side with conviction, then they weigh it up fairly. ', exam: 'Focused and encouraging, like a great tutor walking through how to answer, at normal radio pace. ' };
+// The show's theme (the app's js_pcthemes.js): football keeps the original words; other themes change the show's name and the reporters' setting.
+function applyTheme(key) {
+  let T = null;
+  try { T = new Function(fs.readFileSync(path.join(ROOT, 'src', 'js_pcthemes.js'), 'utf8') + '\nreturn PC_THEMES;')()[key]; } catch (e) { T = null; }
+  if (!T || key === 'football') return 'football';
+  BASE = BASE.replace('A British sports-radio talk show called Extra Time on Ratio FM.', 'A British radio talk show called ' + T.show + ' on Ratio FM, which explains law through the world of ' + T.name.toLowerCase() + '.');
+  STYLE.ground = T.amb === 'quiet' ? 'A reporter on a live line from ' + T.place + ', hushed but thrilled, like a wildlife documentary presenter, voice rising at the big moments.'
+    : 'A reporter on a live line from ' + T.place + ', with ' + T.crowd + ' in the background, delivering lively, excited live commentary into a microphone, voice rising at the big moments.';
+  ['dave', 'stuart', 'priya'].forEach(w => { WHO[w] = WHO[w].replace(' football reporter', ' reporter'); });
+  return key;
+}
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > -1 ? process.argv[i + 1] : d; };
 
@@ -190,6 +202,7 @@ function splitAt(pcm, lines, cuts) {
   let ep = JSON.parse(fs.readFileSync(inFile, 'utf8'));
   if (!ep.segs && ep.data && ep.data.segs) ep = ep.data;   // a database read saved with its envelope
   const t0 = Date.now();
+  const theme = applyTheme(ep.theme || 'football'), amb = theme === 'football' ? 'crowd' : (new Function(fs.readFileSync(path.join(ROOT, 'src', 'js_pcthemes.js'), 'utf8') + '\nreturn PC_THEMES;')()[theme].amb);
   const segs = ep.segs.map(sg => ({ sg, blocks: blocks(sg) }));
   const all = []; segs.forEach(s => s.blocks.forEach(b => all.push(b)));
   const chars = all.reduce((n, b) => n + b.lines.reduce((m, l) => m + l.text.length, 0), 0);
@@ -225,7 +238,7 @@ function splitAt(pcm, lines, cuts) {
       const enc = await window.__desk.pcEncode(mix.audio, 96);
       const buf = new Uint8Array(await enc.blob.arrayBuffer()); let s = ''; for (let k = 0; k < buf.length; k += 8192) s += String.fromCharCode.apply(null, buf.subarray(k, k + 8192));
       return { b64: btoa(s), dur: mix.dur, starts: mix.times, lens: cs.map(c => c.audio.length / 24000) };
-    }, { sg: { kind: sg.kind, lines: sg.lines }, clips });
+    }, { sg: { kind: sg.kind, lines: sg.lines, amb }, clips });
     parts.push(Buffer.from(r.b64, 'base64')); durs.push(r.dur);
     // Each line's start: spread through its block by length.
     const lt = new Array(sg.lines.length).fill(0);

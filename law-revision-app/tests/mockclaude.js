@@ -96,8 +96,25 @@
       if (window.__vdLong) sc.forEach(function (s) { if (s.kind !== 'quiz') s.narration += ' ' + Array(70).join('This is extra detail that runs on. '); });
       return JSON.stringify({ title: 'Mock explainer', scenes: sc });
     }
+    if (text.indexOf('PODCAST CARD PICK') !== -1) {
+      window.__mock.pick = text;
+      var lib = [], lre = /^\[([^\]]+)\] [^|]*\| ([^|]+) \| (\w+) \| (.+)$/gm, lx;
+      while ((lx = lre.exec(text))) lib.push({ id: lx[1], topic: lx[2].trim() });
+      var picked = lib.filter(function (c) { return /Estoppel/i.test(c.topic); }); if (!picked.length) picked = lib;
+      return JSON.stringify({ ids: picked.slice(0, 4).map(function (c) { return c.id; }).concat(['not-a-card']), cover: 'partial', needs: ['academic criticism', 'how it applies to landlords'] });
+    }
+    if (text.indexOf('PODCAST FACT CHECK') !== -1) {
+      window.__mock.check = text;
+      var fx = [], fre = /^s(\d+)\.l(\d+) \[(\w+)\] (.*)$/gm, fm;
+      while ((fm = fre.exec(text))) {
+        if (/Invented v Nobody/.test(fm[4])) fx.push({ s: +fm[1], l: +fm[2], why: 'not in the sources', text: '' });
+        if (/landlord halves the rent/.test(fm[4])) fx.push({ s: +fm[1], l: +fm[2], why: 'overstated', text: 'Your landlord agrees to halve the rent.' });
+      }
+      return JSON.stringify({ fixes: fx });
+    }
     if (text.indexOf('RADIO PODCAST SCRIPT') !== -1) {
       window.__mock.podcast = text;
+      var research = text.indexOf('VERIFIED RESEARCH') !== -1;
       var pcards = [], pre = /^\[([^\]]+)\] (\w+) \| ([^|]+) \|/gm, px;
       while ((px = pre.exec(text))) pcards.push({ id: px[1], type: px[2], name: px[3].trim() });
       var pcs = pcards.filter(function (c) { return c.type === 'case'; }), L = function (who, t, x) { return Object.assign({ who: who, text: t }, x || {}); };
@@ -109,9 +126,10 @@
         { kind: 'case', title: 'The Replay', cards: pcs[0] ? [pcs[0].id] : [], lines: [L('jess', 'In ' + (pcs[0] ? pcs[0].name : 'a case') + ', the rent was halved in the war. Also Invented v Nobody.')] },
         { kind: 'phonein', title: 'The phone-in', caller: { name: 'Sam', from: 'Leeds', gender: 'f' }, cards: [], lines: [L('marcus', 'Sam is on the line.'), L('caller', 'Can I sue on a promise?'), L('jess', 'No, Sam. Shield, not sword.')] },
         { kind: 'quickfire', title: 'Quickfire', cards: [], lines: [L('jess', 'Can estoppel start a claim?', { pause: 2 }), L('marcus', 'No. It is a shield.')] },
+      ].concat(research ? [{ kind: 'debate', title: 'The Big Debate', cards: ['r1'], lines: [L('jess', 'Professor Example argues the doctrine is too narrow.'), L('marcus', 'And the other side says certainty matters more.')] }, { kind: 'exam', title: 'The Exam Clinic', cards: [], lines: [L('jess', 'Start with the rule, then the arguments for and against.')] }] : []).concat([
         { kind: 'fulltime', title: 'Full time', cards: [], lines: [L('jess', 'Remember: clear promise, reliance, fairness.')] },
         { kind: 'outro', title: 'Sign-off', cards: [], lines: [L('marcus', 'That is all from us. See you next time!')] }
-      ] });
+      ]) });
     }
     if (text.indexOf('VIDEO TUTOR QUESTION') !== -1) { window.__mock.chat = text; return 'Think of estoppel as a shield, not a sword. In Combe v Combe the court said it can stop someone going back on a promise, but you cannot sue on it.'; }
     if (text.indexOf('EXPLAINER VIDEO SHORTEN') !== -1) {

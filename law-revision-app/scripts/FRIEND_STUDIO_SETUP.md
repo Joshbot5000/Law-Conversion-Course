@@ -28,9 +28,13 @@ ArtifactData `get` (`url` = the app above, `collection` = `data/users/me/app/met
 ## Step 2: a cloud environment for the studio
 Read the `environment.network` and `environment.secrets` documentation pages first, so your directions match the product.
 Call get_environment. Propose a **personal** environment named `ratio-fm-studio` with create_environment:
-allowed hosts `texttospeech.googleapis.com` and `github.com`, package managers allowed, no setup script,
-`switch_session: "network_only"`. Explain in one sentence first: it's where their studio runs, and where their Google key
-will be stored securely. Note its environment id.
+allowed hosts `texttospeech.googleapis.com` and `github.com`, plus these reputable legal sources so the studio can verify
+research for exam-question episodes: `www.legislation.gov.uk`, `www.bailii.org`, `caselaw.nationalarchives.gov.uk`,
+`www.supremecourt.uk`, `www.judiciary.uk`, `www.lawcom.gov.uk`, `www.gov.uk`, `www.parliament.uk`, `hansard.parliament.uk`,
+`academic.oup.com`, `www.cambridge.org`, `onlinelibrary.wiley.com`, `www.tandfonline.com`, `papers.ssrn.com`, `core.ac.uk`,
+`eprints.lse.ac.uk`, `kclpure.kcl.ac.uk`, `www.gmc-uk.org` (20 in all); package managers allowed, no setup script,
+`switch_session: "network_only"`. Explain in one sentence first: it's where their studio runs, where their Google key
+will be stored securely, and which legal websites it may read to check research. Note its environment id.
 
 ## Step 3: Google Cloud (the fiddly part, about 20 minutes)
 Go through these one at a time:
@@ -96,7 +100,7 @@ Ask for their time zone if you don't know it. Then create_trigger:
   omit it for "Run now" only
 - `notifications`: `{}`
 - `initiation`: `human_request`
-- `prompt`: `Ratio FM studio (my own): record any podcast episodes waiting for me in the Law Revision friends' app. Follow https://github.com/Joshbot5000/Law-Conversion-Course/blob/add-law-revision-app/law-revision-app/scripts/FRIEND_STUDIO.md exactly: list my queued episodes first and stop at once if there are none; only then clone the repository (git clone --depth 1 -b add-law-revision-app https://github.com/Joshbot5000/Law-Conversion-Course.git /home/user/lcc) and record them.`
+- `prompt`: `Ratio FM studio (my own): do any research requests (verifying every point) and record any podcast episodes waiting for me in the Law Revision friends' app. Follow https://github.com/Joshbot5000/Law-Conversion-Course/blob/add-law-revision-app/law-revision-app/scripts/FRIEND_STUDIO.md exactly: list my queued episodes first and stop at once if there are none; only then clone the repository (git clone --depth 1 -b add-law-revision-app https://github.com/Joshbot5000/Law-Conversion-Course.git /home/user/lcc) and record them.`
 
 Note the trigger id (`trig_...`).
 

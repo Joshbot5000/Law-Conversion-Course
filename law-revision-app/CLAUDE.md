@@ -53,6 +53,19 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   friends{n,usd}, log (last 100), backfill} ("Cost log" in STUDIO.md). Ratio FM shows it (`pcGcostHTML`: $ of $300, ≈£ at 0.79, link to
   Google billing). Started at $5.55, an estimate for the 17 earlier recordings. Test: tests/gcost.js. Tests: tests/friends.js
   (view-only friend, browser), tests/friends_cloud.js (Editor friends: move-in, second device, new friend, privacy of paths).
+  EXAM-QUESTION EPISODES + THEMES (both editions; `src/js_pcexam.js`, `src/js_pcthemes.js`; build order: pcthemes before podcast,
+  pcexam AFTER podcast as it sets `pc.*` at top level). Ratio FM's third mode "An exam question": `#pcQ` + optional leads `#pcLeads`
+  (treated as leads, never facts) → "PODCAST CARD PICK" (quick tier) picks cards and says `cover`/`needs` → if research is needed
+  (`pcWillResearch`: auto/always/never) a record goes to the research desk OUTSIDE the page (CSP: no web): main → `pcres/<id>` +
+  fire the studio task; a friend's own studio → `data/users/me/app/pcres`; friends on the owner's studio → `studioq/<uid>/eps/<id>`
+  {kind:'research', rq} (counts once in the 10/week: studiolog `ids`). The studio follows scripts/RESEARCH_DESK.md (reputable
+  sources only, every point opened, quoted and verified twice; academics attributed only from their own work) and writes
+  `brief{points[{id r#,kind,text,who,work,title,url,quote}],unconfirmed[]}`. The open app then writes the show (`pcDraft`) from
+  cards + brief only, runs "PODCAST FACT CHECK" (`pcFactCheck`: rewrite/cut unsupported lines; a failed check = no episode), cuts
+  lines naming unchecked cases (`pcCoverage` strict), and stores theme, question, refs, unconfirmed, checked. Player tab "Sources".
+  THEMES: football (Extra Time) is the owner-tuned original and its prompt text must stay word for word; pitwall, kitchen,
+  mission, wild, gaming, villa, theatre swap the show name, Marcus's background, segment names and the analogy rules; sound by
+  `amb` (crowd / room = no whistle, quieter crowd / quiet = none); studio_podcast.js reads `ep.theme` too. Test: tests/pcexam.js.
 - Build: `python3 src/build.py --friends /path/outside/repo/starter.json /path/outside/repo/law-revision-friends.html`.
   It writes the parts to `starter/` beside the output; publish them with the page (`files`: {"starter/part-…txt": path}).
   starter.json is `{entries, sources:{meta, text}}` read from the owner's artifact database (lib, src, srctext;

@@ -13,7 +13,7 @@ Google's dialogue voices, and answer listener calls (the owner, "Josh from Londo
    and run everything below from `/home/user/lcc/law-revision-app`.
 2. If `law-revision-app/libs/lamejs-1.2.1/lame.min.js` is missing:
    `mkdir -p libs/lamejs-1.2.1 && curl -sSL https://registry.npmjs.org/lamejs/-/lamejs-1.2.1.tgz | tar xz -C libs/lamejs-1.2.1 --strip-components=1`
-3. List the `podcast` collection (ArtifactData `list`, with `out_dir` in /tmp). Take the episodes whose
+3. (Research requests in step 6 come before episodes.) List the `podcast` collection (ArtifactData `list`, with `out_dir` in /tmp). Take the episodes whose
    `studio.status` is `"queued"`, oldest `studio.at` first, at most 3 per run. (Do the calls in step 5 FIRST if any
    are waiting: the owner is listening right now.)
 4. For each one:
@@ -53,7 +53,15 @@ Google's dialogue voices, and answer listener calls (the owner, "Josh from Londo
    e. ArtifactData `update` the call: `{"status": "ready", "url": <asset url>, "dur": <seconds from the .json>,
       "lines": <the lines you wrote>}`. On failure: `{"status": "failed", "error": "<short reason>"}`.
    f. Log the Google cost (see "Cost log") with `who` = `"josh"` and title `"Call: Josh from London"`.
-6. Finish with one line per episode: title, minutes, done or failed. Never publish the app page itself, never change
+6. Research requests (do these after any calls and BEFORE recording episodes): list the `pcres` collection. For each
+   record with `status` `"queued"` (oldest `at` first, at most 2 per run):
+   a. ArtifactData `update` it to `{"status": "researching"}` (pinned).
+   b. Follow `scripts/RESEARCH_DESK.md` exactly for its `question`, `leads`, `needs` and `cards`. Use the full model,
+      take your time, and verify every point.
+   c. ArtifactData `update` it to `{"status": "ready", "brief": {"points": [...], "unconfirmed": [...]}, "doneAt": <now ISO>}`
+      (pinned). The app writes and fact-checks the episode the next time it is open, then sends it back here to record.
+   d. On failure: `{"status": "failed", "error": "<short reason in plain words>"}`.
+7. Finish with one line per episode: title, minutes, done or failed. Never publish the app page itself, never change
    other documents or fields, never commit anything.
 
 ## Cost log (the owner's Google free-trial meter)
