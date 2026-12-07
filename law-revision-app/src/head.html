@@ -1113,6 +1113,16 @@ body.ts-on .fab-wrap { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 .pc-prog { height: 4px; background: var(--track); border-radius: 3px; margin-top: 6px; overflow: hidden; } .pc-prog i { display: block; height: 100%; background: var(--good); }
 .pc-studio-st { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; padding: 8px 10px; margin: 0 0 10px; border-radius: 10px; background: var(--chip); } .pc-studio-st.ok { background: rgba(21,122,60,.1); }
 .pc-own-note { font-size: 13px; margin: 0 0 10px; } .pc-guide h3 { margin: 0 0 8px; } .pc-guide p, .pc-guide li { font-size: 14px; line-height: 1.5; } .pc-guide ul, .pc-guide ol { padding-left: 20px; margin: 4px 0 10px; } .pc-own-prompt { width: 100%; font-size: 13px; resize: vertical; margin: 4px 0 10px; }
+.pc-themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.pc-theme { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 9px 11px; border: 1.5px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); cursor: pointer; font: inherit; }
+.pc-theme:hover { border-color: var(--accent); }
+.pc-theme i { font-style: normal; font-size: 22px; line-height: 1; } .pc-theme b { font-size: 13.5px; } .pc-theme small { font-size: 11.5px; color: var(--muted); line-height: 1.35; }
+.pc-theme.on { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 2px var(--accent) inset; }
+.pc-theme.on b::after { content: ' ✓'; color: var(--accent); }
+.pc-q { font-size: 13.5px; font-style: italic; color: var(--ink-2); margin: 4px 0 6px; }
+.pc-cover-note { font-size: 13px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); margin: 0 0 8px; } .pc-cover-note.good { border-color: var(--good); } .pc-cover-note.thin { border-color: var(--danger); }
+.pc-resroom { margin: 0 0 12px; } .pc-resroom h4 { margin: 0 0 6px; font-size: 14px; }
+#pcQ, #pcLeads { width: 100%; resize: vertical; }
 .pc-store { font-size: 13px; margin: 0 0 12px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; } .pc-store .pc-prog i { background: #2e86de; } .pc-store.full .pc-prog i { background: var(--danger); } .pc-store small { color: var(--danger); }
 .pc-call { margin: 0 0 10px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; } .pc-call-form { width: 100%; } .pc-call-form textarea { width: 100%; margin: 6px 0; } .pc-call-btns { display: flex; gap: 6px; justify-content: flex-end; } .pc-callrow { font-size: 13px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .pc-tabs { margin: 4px 0 8px; }

@@ -16,24 +16,44 @@
   pc.question = ''; pc.leads = ''; pc.qpick = null; pc.qbusy = false; pc.research = 'auto'; pc.theme = 'football'; pc.res = []; pc.drafting = {};
 
   /* ---- 1. which cards answer the question ---- */
-  function pcExamIndex() {
-    return state.entries.filter(function (e) { return e.ratio || e.facts; }).map(function (e) { return '[' + e.id + '] ' + (MODULE_LABEL[e.module] || '') + ' | ' + vdClip(e.topic, 60) + ' | ' + e.type + ' | ' + vdClip(e.name, 90); }).join('\n');
+  // The library index for the card pick. A big library is too much to send at once, so the cards are first ranked here by how
+  // many of the question's words they share (name, topic, module, rule), and the best go up to a size budget.
+  var PC_STOP = 'about above after again against also although among and answer answering approach area areas argue arguments around assess based been before being between both case cases change consider considering could critically current currently debate defined describe discuss does each either especially essay evaluate examine expected explain extent fully given have having into issue issues just law laws legal more most much must need only other particular present presenting question reference refer relation relevant should some such than that their them then there these they this those through under upon using what when where whether which while will with within would your'.split(' ');
+  function pcExamWords(t) { var stop = {}; PC_STOP.forEach(function (w) { stop[w] = 1; }); return (String(t).toLowerCase().match(/[a-z]{4,}/g) || []).filter(function (w) { return !stop[w]; }).map(function (w) { return w.slice(0, 6); }); }
+  function pcExamIndex(budget) {
+    budget = budget || 45000;
+    var qw = {}; pcExamWords(pc.question + ' ' + pc.leads).forEach(function (w) { qw[w] = (qw[w] || 0) + 1; });
+    var rows = state.entries.filter(function (e) { return e.ratio || e.facts; }).map(function (e) {
+      var head = pcExamWords(e.name + ' ' + e.topic + ' ' + (MODULE_LABEL[e.module] || '')), body = pcExamWords(vdClip(e.ratio || e.facts, 400)), sc = 0, seen = {};
+      head.forEach(function (w) { if (qw[w] && !seen[w]) { sc += 3; seen[w] = 1; } });
+      body.forEach(function (w) { if (qw[w] && !seen[w]) { sc += 1; seen[w] = 1; } });
+      return { e: e, sc: sc + (e.key ? 0.5 : 0), line: '[' + e.id + '] ' + (MODULE_LABEL[e.module] || '') + ' | ' + vdClip(e.topic, 60) + ' | ' + e.type + ' | ' + vdClip(e.name, 90) };
+    });
+    // Whole topics that match go in together, so a topic's leading cases aren't split up.
+    var topicSc = {}; rows.forEach(function (r) { var k = r.e.module + '|' + r.e.topic; topicSc[k] = Math.max(topicSc[k] || 0, r.sc); });
+    rows.forEach(function (r) { r.sc += (topicSc[r.e.module + '|' + r.e.topic] || 0) * 0.5; });
+    rows.sort(function (a, b) { return b.sc - a.sc; });
+    var out = [], n = 0;
+    for (var i = 0; i < rows.length && n + rows[i].line.length < budget; i++) { out.push(rows[i].line); n += rows[i].line.length + 1; }
+    return out.join('\n');
   }
-  function pcExamPickPrompt() {
+  function pcExamPickPrompt(budget) {
     return ['PODCAST CARD PICK',
       'A law student wants a revision podcast that helps them answer this exam question:', '"' + pc.question.trim() + '"',
       pc.leads.trim() ? 'They also want it to include: "' + pc.leads.trim() + '"' : '',
       'From their library below, choose the cards a strong answer would use (at most ' + PC_MAX_CARDS + ', most important first): the leading cases, statutes and principles, and any card on the specific context the question names. Leave out cards that are only loosely related.',
       'Then judge honestly how well those cards ALONE cover what a top answer needs (the law, the arguments for and against, academic views, reform, and the context the question names). "cover": "good" only if nothing important is missing; "partial" if some parts are missing; "thin" if most is missing. In "needs", list in a few words each what is missing (e.g. "academic criticism of the duty to act", "reform proposals", "how the law applies to doctors"). Name no case or academic you are not sure of.',
       'Reply with ONLY JSON: {"ids": ["card ids"], "cover": "good|partial|thin", "needs": ["..."]}',
-      '', 'LIBRARY (id | module | topic | type | name):', pcExamIndex()].filter(Boolean).join('\n');
+      '', 'LIBRARY (id | module | topic | type | name; the cards most likely to be relevant):', pcExamIndex(budget)].filter(Boolean).join('\n');
   }
   function pcExamPick() {
     if (!pc.question.trim() || pc.qbusy) return;
     if (!claudeCaps.sample) { toast('Finding cards uses Claude, which works when the app is opened in claude.ai.', { type: 'error' }); return; }
     pc.qbusy = true; pc.excluded = {}; pcExamPoolUI();
     var asked = pc.question.trim();
-    claudeCaps.sample.json(pcExamPickPrompt(), { cache: false, modelTier: 'quick' }).then(function (r) {
+    var ask = function (budget) { return claudeCaps.sample.json(pcExamPickPrompt(budget), { cache: false, modelTier: 'quick' }); };
+    var tryAt = function (budget) { return ask(budget).then(null, function (err) { if (err && err.code === 'prompt_too_large' && budget > 3000) return tryAt(Math.floor(budget / 3)); throw err; }); };
+    tryAt(45000).then(function (r) {
       var have = {}; state.entries.forEach(function (e) { have[e.id] = true; });
       pc.qpick = { q: asked, ids: arr(r && r.ids, PC_MAX_CARDS, 120).filter(function (id) { return have[id]; }), cover: ['good', 'partial', 'thin'].indexOf(r && r.cover) !== -1 ? r.cover : 'partial', needs: arr(r && r.needs, 8, 160) };
     }, function (err) { toast(sampleErrorText(err), { type: 'error' }); }).then(function () { pc.qbusy = false; if (pc.view === 'new') renderPodcast(); });
@@ -94,7 +114,7 @@
   }
   function pcResSend(pool, th) {
     var where = pcResWhere(), id = uid('pc'), at = nowISO();
-    var rec = { id: id, question: s_(pc.question.trim(), 1200), leads: s_(pc.leads.trim(), 1200), theme: pcThemeOf(th || pc.theme), length: pc.length, module: (pool[0] && pool[0].module) || '',
+    var rec = { id: id, question: s_(pc.question.trim(), 8000), leads: s_(pc.leads.trim(), 4000), theme: pcThemeOf(th || pc.theme), length: pc.length, module: (pool[0] && pool[0].module) || '',
       cardIds: pool.map(function (e) { return e.id; }), needs: pc.qpick ? pc.qpick.needs : [], cards: pcResCards(pool), model: pc.studioModel, at: at, status: 'queued' };
     var go = where === 'shared'
       ? claudeCaps.db._raw.collection('studioq').doc(pc.uid).set({ at: at }).then(function () { return pcSqRef().doc(id).set({ kind: 'research', podId: id, title: s_(rec.question, 120), at: at, status: 'queued', rq: rec }); })
@@ -111,7 +131,7 @@
   /* ---- 3. the research records, and writing the episode once the research is back ---- */
   function pcResClean(x, shared) {
     if (!x || typeof x !== 'object' || typeof x.id !== 'string') return null;
-    return { id: x.id, shared: !!shared, question: s_(x.question, 1200), leads: s_(x.leads, 1200), theme: pcThemeOf(x.theme), length: x.length === 'quick' ? 'quick' : 'full', module: s_(x.module, 30),
+    return { id: x.id, shared: !!shared, question: s_(x.question, 8000), leads: s_(x.leads, 4000), theme: pcThemeOf(x.theme), length: x.length === 'quick' ? 'quick' : 'full', module: s_(x.module, 30),
       cardIds: arr(x.cardIds, PC_MAX_CARDS, 120), status: s_(x.status, 20), error: s_(x.error, 300), at: s_(x.at, 40), brief: x.brief && typeof x.brief === 'object' ? x.brief : null };
   }
   function pcResStart(db) {

@@ -242,6 +242,8 @@
   function sample(input, opts) {
     opts = opts || {};
     window.__mock.calls.push({ input: input, opts: { modelTier: opts.modelTier, cache: opts.cache } });
+    var txt = typeof input === 'string' ? input : JSON.stringify(input);
+    if (window.__promptMax && txt.length > window.__promptMax) { window.__mock.tooLarge = (window.__mock.tooLarge || 0) + 1; return Promise.reject({ code: 'prompt_too_large' }); }
     var full = answerFor(input);
     return new Promise(function (res, rej) {
       var i = 0;

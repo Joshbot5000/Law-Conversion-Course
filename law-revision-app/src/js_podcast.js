@@ -56,7 +56,7 @@
       length: p.length === 'quick' ? 'quick' : 'full', createdAt: p.createdAt && !isNaN(new Date(p.createdAt).getTime()) ? p.createdAt : nowISO(),
       cardIds: arr(p.cardIds, 80, 120), skipped: arr(p.skipped, 40, 200),
       coverage: p.coverage && typeof p.coverage === 'object' ? { cards: num(p.coverage.cards, 0), covered: num(p.coverage.covered, 0), added: num(p.coverage.added, 0), flagged: num(p.coverage.flagged, 0), offTopic: num(p.coverage.offTopic, 0) } : { cards: 0, covered: 0, added: 0, flagged: 0, offTopic: 0 },
-      segs: segs, studio: pcStudioClean(p.studio), theme: pcThemeOf(p.theme), question: s_(p.question, 1200),
+      segs: segs, studio: pcStudioClean(p.studio), theme: pcThemeOf(p.theme), question: s_(p.question, 8000),
       refs: (Array.isArray(p.refs) ? p.refs : []).slice(0, 40).map(function (r) { var u = r && typeof r.url === 'string' && /^https:\/\//.test(r.url) ? r.url.slice(0, 500) : ''; return u && r.text ? { kind: s_(r.kind, 20), text: s_(r.text, 600), who: s_(r.who, 120), work: s_(r.work, 240), title: s_(r.title, 240), url: u } : null; }).filter(Boolean),
       unconfirmed: (Array.isArray(p.unconfirmed) ? p.unconfirmed : []).slice(0, 10).map(function (u) { return u && u.lead ? { lead: s_(u.lead, 200), why: s_(u.why, 300) } : null; }).filter(Boolean),
       checked: num(p.checked, -1)
@@ -499,6 +499,7 @@
     step('Writing the script…');
     return ask().then(parse).then(null, function (err) {
       if (err && err.code === 'cancelled') throw err;
+      if (err && err.code === 'prompt_too_large' && pool.length > 12) { pool = pool.slice(0, Math.ceil(pool.length / 2)); job.n = pool.length; return ask().then(parse); }
       if (!err || err.code === 'invalid_json') return ask().then(parse);
       throw err;
     }).then(function (rs) {
@@ -972,8 +973,8 @@
       var w = pcWords(Math.max(pool.length, 4), 'quick')[0], wf = pcWords(Math.max(pool.length, 4), 'full')[0], EQ = pc.mode === 'question';
       body.innerHTML = '<p class="muted" style="margin-top:0">Pick a topic, type a concept, or set an exam question, and Claude writes a full radio show: Jess and Marcus explain it from scratch, break it down, go live to a reporter, replay the leading cases, take a phone-in and a quickfire round' + (EQ ? ', weigh up the arguments for and against, and show you how to answer the question' : '') + '.</p>' +
         '<div class="seg" role="tablist"><button type="button" class="seg-btn' + (pc.mode === 'topic' ? ' on' : '') + '" data-pc="mode" data-m="topic">A topic</button><button type="button" class="seg-btn' + (pc.mode === 'concept' ? ' on' : '') + '" data-pc="mode" data-m="concept">A concept</button><button type="button" class="seg-btn' + (EQ ? ' on' : '') + '" data-pc="mode" data-m="question">An exam question</button></div>' +
-        (EQ ? '<div class="form-field"><label class="lbl" for="pcQ">The question (or what you want the episode to focus on)</label><textarea class="input" id="pcQ" rows="4" maxlength="1200" placeholder="e.g. Critically evaluate the law of omissions in criminal law, presenting arguments for and against, with particular reference to the medical profession.">' + esc(pc.question) + '</textarea></div>' +
-          '<div class="form-field"><label class="lbl" for="pcLeads">Anything to look into? <span class="muted">(optional)</span></label><textarea class="input" id="pcLeads" rows="2" maxlength="1200" placeholder="e.g. I think Emily Jackson and Penney Lewis criticise the current approach">' + esc(pc.leads) + '</textarea><small class="muted">These are treated as leads: they\'re only used if the research can confirm them from a reputable source.</small></div>' + pcResHTML()
+        (EQ ? '<div class="form-field"><label class="lbl" for="pcQ">The question (or what you want the episode to focus on)</label><textarea class="input" id="pcQ" rows="5" maxlength="8000" placeholder="e.g. Critically evaluate the law of omissions in criminal law, presenting arguments for and against, with particular reference to the medical profession.">' + esc(pc.question) + '</textarea></div>' +
+          '<div class="form-field"><label class="lbl" for="pcLeads">Anything to look into? <span class="muted">(optional)</span></label><textarea class="input" id="pcLeads" rows="3" maxlength="4000" placeholder="e.g. I think Emily Jackson and Penney Lewis criticise the current approach">' + esc(pc.leads) + '</textarea><small class="muted">These are treated as leads: they\'re only used if the research can confirm them from a reputable source.</small></div>' + pcResHTML()
         : pc.mode === 'topic' ? '<div class="form-field"><label class="lbl" for="pcTopic">Topic</label><select class="input" id="pcTopic"><option value="">Choose a topic…</option>' +
           Object.keys(byMod).map(function (m) { return '<optgroup label="' + esc(MODULE_LABEL[m]) + '">' + byMod[m].map(function (t) { return '<option value="' + esc(t.key) + '"' + (t.key === pc.topic ? ' selected' : '') + '>' + esc(t.topic) + ' (' + t.n + ')</option>'; }).join('') + '</optgroup>'; }).join('') + '</select></div>'
           : '<div class="form-field"><label class="lbl" for="pcConcept">Concept</label><input class="input" id="pcConcept" maxlength="120" value="' + esc(pc.concept) + '" placeholder="e.g. negligence, novus actus, promissory estoppel"></div>') +
