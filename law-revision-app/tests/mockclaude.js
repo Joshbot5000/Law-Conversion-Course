@@ -148,6 +148,21 @@
       var M = window.__mock; M.ps = (M.ps || 0) + 1;
       var itemsIn = function (t) { var out = [], re = /^(i\d+) \[(\w+)\|(\w+)\] (.+?) — (.*)$/gm, x; while ((x = re.exec(t))) out.push({ id: x[1], type: x[2], pri: x[3], name: x[4], point: x[5].replace(/ \(.*$/, '').replace(/ \{.*$/, '') }); return out; };
       var between = function (a, b) { var i = text.indexOf(a); if (i === -1) return ''; var j = b ? text.indexOf(b, i + a.length) : -1; return text.slice(i + a.length, j === -1 ? undefined : j); };
+      if (text.indexOf('REVISION POSTERS — MEMORY TRICKS') !== -1) {
+        M.tricks = (M.tricks || 0) + 1;
+        if (window.__psNoTricks) return JSON.stringify({ recall: '', memory: [] });
+        if (/FAILED THE CHECK/.test(text)) return JSON.stringify({ recall: 'FLED: Frequent, Local, Excessive and Drawn-out = a nuisance.', memory: [
+          { kind: 'acronym', word: 'FLED', for: 'what makes an interference unreasonable', letters: [{ l: 'F', stands: 'Frequent', means: 'Frequency' }, { l: 'L', stands: 'Locality', means: 'Locality' }, { l: 'E', stands: 'Excess', means: 'Excess' }, { l: 'D', stands: 'Drawn-out', means: 'Duration' }] }] });
+        return JSON.stringify({ recall: 'A pun that bends the law.', memory: [
+          { kind: 'acronym', word: 'XQZ', for: 'letters that do not spell it', letters: [{ l: 'X', stands: 'Malice' }, { l: 'Q', stands: 'Sensitivity' }, { l: 'Z', stands: 'Utility' }] },
+          { kind: 'acronym', word: 'BRAD', for: 'a name, not a word', letters: [{ l: 'B', stands: 'Breach' }, { l: 'R', stands: 'Risk' }, { l: 'A', stands: 'Act' }, { l: 'D', stands: 'Damage' }] }] });
+      }
+      if (text.indexOf('REVISION POSTERS — MEMORY CHECK') !== -1) {
+        var mem = []; var mre = /^- ([A-Z]+) = /gm, mx; var part = between('MEMORY TRICKS TO CHECK:\n', '\n\nSHEET:');
+        while ((mx = mre.exec(part))) mem.push({ word: mx[1], ok: mx[1] !== 'BRAD', issue: mx[1] === 'BRAD' ? 'BRAD is a name, not a dictionary word.' : '' });
+        var nut = (/^NUTSHELL: (.*)$/m.exec(text) || [])[1] || '';
+        return JSON.stringify({ recall: { ok: !/pun/.test(nut), issue: /pun/.test(nut) ? 'It bends the law for a pun.' : '' }, memory: mem });
+      }
       if (text.indexOf('REVISION POSTERS — INVENTORY') !== -1) {
         var refs = []; var rr = /=== \[(S\d+:\d+|C\d+)\] ===/g, mm; while ((mm = rr.exec(text))) refs.push(mm[1]);
         var found = {}; var cr = /([A-Z][A-Za-z&'.]+(?: [A-Z][A-Za-z&'.]+)*) v ([A-Z][A-Za-z&'.]+(?: [A-Z][A-Za-z&'.]+)*)/g, cm;
@@ -189,10 +204,6 @@
           for (var k = 0; k < keep.length; k += 2) c.blocks.push({ label: 'Element ' + (k / 2 + 1), kind: 'step', heading: 'Part ' + (k / 2 + 1), test: 'The test for this part.', points: keep.slice(k, k + 2).map(pt), trap: 'A trap.', ids: [] });
           c.strip.push({ heading: 'Answer structure', text: 'Duty, breach, causation, remoteness.', ids: [] });
         }
-        if (window.__psMem) c.memory = [
-          { kind: 'acronym', word: 'FLED', for: 'what makes an interference unreasonable', letters: [{ l: 'F', stands: 'Frequency' }, { l: 'L', stands: 'Locality' }, { l: 'E', stands: 'Excess' }, { l: 'D', stands: 'Duration' }], ids: [] },
-          { kind: 'acronym', word: 'XQZ', for: 'letters that do not spell it', letters: [{ l: 'X', stands: 'Malice' }, { l: 'Q', stands: 'Sensitivity' }, { l: 'Z', stands: 'Utility' }], ids: [] },
-          { kind: 'acronym', word: 'BRAD', for: 'a name, not a word', letters: [{ l: 'B', stands: 'Breach' }, { l: 'R', stands: 'Risk' }, { l: 'A', stands: 'Act' }, { l: 'D', stands: 'Damage' }], ids: [] }];
         return JSON.stringify(c);
       }
       if (text.indexOf('REVISION POSTERS — CHECK') !== -1) {

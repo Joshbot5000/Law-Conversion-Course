@@ -215,6 +215,7 @@
       var poster = rn.doc.kind === 'poster';
       body.innerHTML = poster ? posterViewHTML(rn.doc) : rnHTML(rn.doc);
       foot.innerHTML = '<button type="button" class="btn" data-rn="list">← All posters</button><span class="spacer"></span>' +
+        (poster && claudeCaps.sample ? '<button type="button" class="btn" data-rn="tricks">' + (rn.doc.pages.some(function (p) { return !p.content.memory.length; }) ? '✨ Add memory tricks' : '✨ Redo memory tricks') + '</button>' : '') +
         (poster ? '<button type="button" class="btn" data-rn="cov" data-id="' + esc(rn.doc.id) + '">⬇ Coverage check</button>' : '') +
         '<button type="button" class="btn btn-primary" data-rn="pdf" data-id="' + esc(rn.doc.id) + '">⬇ Download ' + (poster ? 'posters' : 'PDF') + '</button>';
       body.scrollTop = 0;
@@ -278,6 +279,15 @@
     if (a === 'new') { rn.sel = rn.view === 'new' ? rn.sel : []; rn.title = ''; rn.view = 'new'; renderRn(); }
     else if (a === 'mode') { rn.mode = el.getAttribute('data-m'); rn.excluded = {}; renderRn(); }
     else if (a === 'find') rnPickCards();
+    else if (a === 'tricks') {
+      var d0 = rn.doc; if (!d0 || !claudeCaps.sample || el.disabled) return;
+      el.disabled = true;
+      addPosterTricks(d0, function (label) { el.innerHTML = '<span class="spinner"></span>' + esc(label); }).then(function (nd) {
+        if (rn.doc && rn.doc.id === nd.id) { rn.doc = nd; if (rn.view === 'view') renderRn(); }
+        var k = nd.pages.reduce(function (t, p) { return t + p.content.memory.length; }, 0);
+        toast(k ? 'Memory tricks added: ' + plural(k, 'acronym') + ' across ' + plural(nd.pages.length, 'sheet') + '.' : 'No memory trick passed the accuracy check this time — try again.', k ? { type: 'success', timeout: 7000 } : { timeout: 7000 });
+      }, function (err) { el.disabled = false; el.textContent = '✨ Add memory tricks'; if (err && err.code === 'cancelled') return; toast(sampleErrorText(err), { type: 'error' }); });
+    }
     else if (a === 'list') { rn.view = 'list'; renderRn(); }
     else if (a === 'go') { var t = $('#rnTitle'); if (t) rn.title = t.value.trim(); startPoster(); }
     else if (a === 'cancel') { if (rn.job) rn.job.ctl.abort(); rn.job = null; rn.view = 'new'; renderRn(); }

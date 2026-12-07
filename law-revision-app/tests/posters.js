@@ -157,22 +157,24 @@ const pdfOf = async (page, name) => {
   const tinv = tp.find(p => p.includes('— INVENTORY'));
   ok(/FOCUS: these posters are ONLY about: "Sample Topic – Nuisance/.test(tinv) && (tinv.match(/=== \[C\d+\] ===/g) || []).length === 5 && /own revision cards/.test(tinv), 'the inventory works from the 5 cards ([C1]…), with a focus line');
   ok(tp.filter(p => /— (PLAN|PAGE)/.test(p)).every(p => /FOCUS: these posters are ONLY about/.test(p)), 'every plan and page prompt keeps to the focus');
-  const tpg = tp.find(p => p.includes('— PAGE 1'));
-  ok(/real, everyday English word/.test(tpg) && /Never invent, rename, merge, split, stretch or leave out an item/.test(tpg) && /kind "phrase"/.test(tpg), 'pages ask for memory words that are real words, never bending the law to fit (else a phrase)');
-  ok(tp.some(p => /— CHECK/.test(p) && /MEMORY:\n- FLED = F: Frequency/.test(p) && /standard dictionary/.test(p)), 'the check is asked whether each memory word is a real word and every letter is in the sources');
-  ok(tp.some(p => /— CHECK/.test(p) && /- BRAD = /.test(p)) && !tp.some(p => /— CHECK/.test(p) && /XQZ/.test(p)), 'a memory word whose letters don\'t spell it is dropped before the check');
-  ok(tp.some(p => /— FIX/.test(p) && /MEMORY AIDS THAT FAILED THE CHECK/.test(p) && /BRAD: BRAD is a name/.test(p)), 'a memory word the check rejects goes to the fix');
+  const tmem = tp.filter(p => /— MEMORY TRICKS/.test(p)), tchk = tp.filter(p => /— MEMORY CHECK/.test(p));
+  ok(tmem.length >= 2 && /real, everyday English word/.test(tmem[0]) && /accurate synonym/.test(tmem[0]) && /NEVER change a principle/.test(tmem[0]) && /AT LEAST ONE/.test(tmem[0]) && /catchy/.test(tmem[0]) && /kind "phrase"/.test(tmem[0]), 'each sheet gets its own memory-trick step: a catchy nutshell and at least one real-word acronym, synonyms allowed, principles never changed');
+  ok(!tp.some(p => /— PAGE \d/.test(p) && /AT LEAST ONE and at most 3 acronyms/.test(p)), 'the page itself is written first, without the tricks');
+  ok(tchk.some(p => /- BRAD = /.test(p) && /standard dictionary/.test(p) && /mean the same IN LAW/.test(p)) && !tchk.some(p => /XQZ/.test(p)), 'a separate strict check tests each acronym (a word whose letters don\'t spell it never reaches it)');
+  ok(tmem.some(p => /FAILED THE CHECK/.test(p) && /BRAD: BRAD is a name/.test(p) && /It bends the law for a pun/.test(p) && /did not spell its word/.test(p)), 'anything that fails goes back once with the reasons');
+  ok(tchk.some(p => /FLED = F: Frequent \(= Frequency\)/.test(p) && /D: Drawn-out \(= Duration\)/.test(p)), 'a synonym is checked against the item it stands for');
   const td = await docOf();
   const mems = td.pages.map(pg => pg.content.memory.map(m => m.word).join(','));
   ok(td.focus.includes('Nuisance') && /^Your cards: /.test(td.sources[0].title), 'saved with its focus and "Your cards" as the source');
-  ok(td.pages.every(pg => pg.content.memory.length === 1 && pg.content.memory[0].word === 'FLED'), 'only the honest memory word survives on every sheet: ' + mems.join(' | '));
+  ok(td.pages.every(pg => pg.content.memory.length === 1 && pg.content.memory[0].word === 'FLED' && pg.content.memory[0].letters[3].means === 'Duration'), 'only the acronym that passed is kept, on every sheet: ' + mems.join(' | '));
+  ok(td.pages.every(pg => /^FLED: Frequent, Local/.test(pg.content.recall)), 'the nutshell is the catchy line that passed the check (the punny one was rejected)');
   await page.click('[data-rn="pdf"]');
   await page.waitForFunction(() => window.__mock.saved && /posters\.pdf$/.test(window.__mock.saved.filename), null, { timeout: 30000 });
   const TP = await pdfOf(page, 'topic.pdf');
-  ok(/MEMORY WORD/.test(TP.text) && /F\s?L\s?E\s?D/.test(TP.text) && /Frequency/.test(TP.text) && /Duration/.test(TP.text) && !/BRAD|XQZ/.test(TP.text), 'the PDF shows the memory word with what each letter stands for (and not the rejected ones)');
+  ok(/MEMORY WORD/.test(TP.text) && /F\s?L\s?E\s?D/.test(TP.text) && /Drawn-out \(= Duration\)/.test(TP.text) && /IN A NUTSHELL/.test(TP.text) && /FLED: Frequent/.test(TP.text) && !/BRAD|XQZ|pun/.test(TP.text), 'the PDF shows the nutshell trick and the memory word, each letter with what it stands for (and not the rejected ones)');
   if (process.env.PS_KEEP3) fs.copyFileSync(TP.file, process.env.PS_KEEP3);
   // Typed in
-  await page.evaluate(() => { window.__mock.calls = []; window.__mock.saved = null; window.__mock.pspick = ''; });
+  await page.evaluate(() => { window.__mock.calls = []; window.__mock.saved = null; window.__mock.pspick = ''; window.__psNoTricks = true; });
   await page.click('[data-rn="list"]'); await page.click('[data-rn="new"]'); await page.click('[data-rn="mode"][data-m="concept"]');
   ok(await page.isDisabled('[data-rn="find"]'), '"Find my cards" waits for you to type something');
   await page.fill('#rnConcept', 'the factors that make an interference unreasonable in nuisance');
@@ -185,6 +187,13 @@ const pdfOf = async (page, name) => {
   await page.click('[data-rn="go"]'); await page.waitForSelector('.ps-view', { timeout: 40000 });
   const cp2 = await prompts(), cd = await docOf();
   ok(cd.focus === 'the factors that make an interference unreasonable in private nuisance' && cp2.some(p => /— INVENTORY/.test(p) && /ONLY about: "the factors that make an interference unreasonable in private nuisance"/.test(p)), 'making the posters straight away finds the cards first, then keeps to what you typed');
+  ok(cd.pages.every(pg => !pg.content.memory.length), '(this set came back with no tricks that passed)');
+  ok(/Add memory tricks/.test(await page.textContent('[data-rn="tricks"]')), 'a set without tricks offers "Add memory tricks"');
+  await page.evaluate(() => { window.__psNoTricks = false; window.__mock.calls = []; });
+  await page.click('[data-rn="tricks"]');
+  await page.waitForFunction(() => /Redo memory tricks/.test((document.querySelector('[data-rn="tricks"]') || {}).textContent || ''), null, { timeout: 30000 });
+  const ad = await docOf();
+  ok(ad.id === cd.id && ad.pages.every(pg => pg.content.memory.length === 1 && pg.content.memory[0].word === 'FLED') && ad.items.length === cd.items.length, 'the tricks are added to the same set (nothing else changes) and saved');
   await page.keyboard.press('Escape');
 
   // 8. Browser-only mode (friends' edition): kept in the browser

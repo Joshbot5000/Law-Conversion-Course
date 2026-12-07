@@ -35,11 +35,15 @@
   // MEMORY AIDS (owner asked): acronyms that are REAL words (e.g. FLED), checked locally (the letters spell the word) and by the
   // separate CHECK pass (a real dictionary word; every letter stands for an item the sources actually state). A failed one is dropped.
   var PS_MEMORY = [
-    'MEMORY AIDS ("memory"): for each list the student must recall in an exam with 3 or more items (the elements of a test, the factors a court weighs, the requirements of a defence, the steps of an answer), give one memory aid; at most 3 a page, only for the lists that matter most.',
-    '- kind "acronym": "word" MUST be a real, everyday English word found in any standard dictionary (like FLED, CRASH, PACT, SLAPS) so it is easy to remember and write down in an exam. Never a made-up letter string, an abbreviation or a name. Its letters, in order, are the first letters of the items; "letters" maps each letter to its item, in the source\'s own words, and the first word of "stands" must start with that letter.',
-    '- Never invent, rename, merge, split, stretch or leave out an item to make a word work, and never use an item the points or sources do not state. If the items have a legal order (the steps of a test), keep it; if not, you may reorder them to make a word.',
-    '- If no real word fits honestly, use kind "phrase" instead: a short, vivid sentence whose words start with the items\' first letters (or a picture that links them), in "text", still with "letters".',
-    '- If the student\'s own cards already give an acronym or mnemonic, use theirs exactly as written.'
+    'The student remembers best with ACRONYMS that are real words (like FLED), so they can write them down at the start of an exam and unpack them.',
+    '1. "recall" (printed as IN A NUTSHELL at the top of the sheet): ONE catchy line, at most 30 words, that makes the core rule of the sheet stick: a slogan, a rhyme, alliteration, a vivid picture, or a sentence built on the acronym (e.g. "FLED: Frequent, Local, Excessive and Drawn-out = a nuisance."). It must be legally accurate and agree with the sheet; never trade accuracy for a pun.',
+    '2. "memory": AT LEAST ONE and at most 3 acronyms, for the lists on this sheet a student must recall in an exam (the elements of a test, the factors a court weighs, requirements, categories, exceptions, defences, remedies, the steps of an answer). Pick the lists that matter most.',
+    '- "word" MUST be a real, everyday English word you would find in any standard dictionary (like FLED, CRASH, PACT, SLAPS, BRIDGE). Never an abbreviation, a name or a made-up letter string.',
+    '- "letters": one entry per letter of the word, in order. "stands" is the word or short phrase the student memorises, and it must start with that letter. "means" is the item exactly as the sheet states it.',
+    '- To make a real word you MAY use an accurate synonym or a short plain paraphrase with EXACTLY the same legal meaning (e.g. "Duration" as "Drawn-out" or "Length"), and you may reorder items whose order has no legal significance. Keep the order of steps that must be applied in order.',
+    '- NEVER change a principle: never add, drop, merge or split an item, never use a word that shifts the legal meaning, and never stretch a word to fit. Every item of that list on the sheet must be in the acronym, and nothing that is not on the sheet.',
+    '- Try hard: think of several candidate words for each list before giving up. Only if no honest real word works for a list, use kind "phrase" for it (a short memorable sentence whose words start with the items\' first letters, in "text", still with "letters").',
+    '- If the student\'s own cards already give an acronym or mnemonic for a list, use theirs exactly as written.'
   ].join('\n');
   function psFocus(f) { return f ? 'FOCUS: these posters are ONLY about: "' + f + '". Leave out anything in the material below that is not about it.' : ''; }
   function psLine(it) { return it.id + ' [' + it.type + '|' + it.pri + '] ' + it.name + (it.cite ? ' ' + it.cite : '') + ' — ' + it.point + (it.topic ? ' (' + it.topic + ')' : '') + (it.page ? ' {' + it.page + '}' : ''); }
@@ -78,8 +82,7 @@
     ' "rows": [{"group": "sub-topic", "name": "case name", "cite": "", "hook": "the memorable fact in at most 8 words", "facts": "one line", "held": "one line", "use": "use it when ...", "tag": "optional 1-2 word tag, e.g. CORE, NARROW", "ids": ["i7"], "added": false, "unverified": false}],' +
     ' "strip": [{"heading": "e.g. Statutes, Answer structure, Defences", "text": "", "ids": []}],' +
     ' "traps": ["exam trap"], "tips": ["exam tip"],' +
-    ' "also": [{"name": "", "point": "one line", "ids": ["i9"]}],' +
-    ' "memory": [{"kind": "acronym|phrase", "word": "FLED (acronym only: a real word)", "for": "what it helps you remember, e.g. factors for an unreasonable interference", "letters": [{"l": "F", "stands": "Frequency"}], "text": "the sentence or picture (phrase only)", "ids": ["i4"]}]}' +
+    ' "also": [{"name": "", "point": "one line", "ids": ["i9"]}]}' +
     '\nPOINT = {"lead": "bold lead-in (optional)", "case": "case name (optional)", "cite": "citation (optional)", "hook": "for a case: the memorable fact in at most 8 words, e.g. snail in a bottle of ginger beer", "text": "the rule or principle, at most about 25 words", "ids": ["i2"], "added": false, "unverified": false}';
   var PS_STYLE_HELP = {
     tiles: 'Layout "tiles": "blocks" are 2-5 columns side by side (one per element or sub-topic), each with "test", 2-6 points and a "trap" where useful. "strip": up to 3 small boxes along the bottom (e.g. statutes, answer structure, defences). Leave "hub", "timeline" and "rows" empty.',
@@ -95,7 +98,6 @@
       'It is printed on landscape A4 at a comfortable reading size, so aim for about 300-420 words in total. Weigh and prioritise: "must" points get full treatment (rule + authority + why it matters); "should" points get a short line; "detail" points go in "also" as one-liners. Never drop a point to save space: shorten it instead (if it still runs over, the sheet continues on a second page rather than being squeezed).',
       'For every case give a "hook" (the memorable fact, what the student would picture) and, in "text", the principle it stands for. For a statute, put the section in "cite" and what it says in plain words. Fill "recall" (the page in a nutshell) and "plan" (how to use it in an answer).',
       'Every id listed below must appear in the "ids" of at least one block, point, row or "also" entry, and every case must be named. Add 1-2 exam traps and 1-2 exam tips.',
-      PS_MEMORY,
       'Reply with ONLY JSON in this shape (omit nothing, use empty values where a part is not used):', PS_PAGE_SHAPE,
       '', 'POINTS FOR THIS PAGE:', items.map(psLine).join('\n'),
       others.length ? '\nOTHER PAGES COVER (do not repeat them): ' + others.join('; ') : '',
@@ -107,8 +109,7 @@
       'REVISION POSTERS — CHECK',
       'You are checking one revision poster page against the list of points it must cover and against the source pages. Be strict: the student will rely on this poster instead of the reading.',
       'For each point: report it as "missing" if the poster does not state it, or compresses it so much that the rule or the case\'s significance is lost. Report it as "wrong" if the poster misstates the law compared with the source (wrong case for a rule, wrong outcome, wrong section, wrong element of a test).',
-      'Also check every MEMORY aid on the poster, strictly: for an acronym, is the word a real everyday English word you would find in a standard dictionary (not a made-up string, abbreviation or name)? For any aid, does each letter stand for an item the points or source actually state, without inventing, renaming or distorting one to fit, and is no item of that list missing? Report each as ok true or false.',
-      'Reply with ONLY JSON: {"missing": ["i4"], "wrong": [{"id": "i6", "issue": "what is wrong and what the source says"}], "memory": [{"word": "FLED", "ok": true, "issue": ""}]}',
+      'Reply with ONLY JSON: {"missing": ["i4"], "wrong": [{"id": "i6", "issue": "what is wrong and what the source says"}]}',
       '', 'POINTS:', items.map(psLine).join('\n'),
       '', 'POSTER (ids in square brackets show which point each part covers):', pageText,
       '', 'SOURCE PAGES:', pagesText(pages)
@@ -156,7 +157,7 @@
   function psFirst(t) { var w = String(t || '').trim().replace(/^(the|a|an)\s+/i, '').match(/[A-Za-z]/); return w ? w[0].toUpperCase() : ''; }
   function psMem(m) {
     if (!m || typeof m !== 'object') return null;
-    var letters = (Array.isArray(m.letters) ? m.letters : []).map(function (x) { return x && s_(x.stands) ? { l: s_(x.l, 2).toUpperCase(), stands: s_(x.stands, 120) } : null; }).filter(Boolean).slice(0, 12);
+    var letters = (Array.isArray(m.letters) ? m.letters : []).map(function (x) { return x && s_(x.stands) ? { l: s_(x.l, 2).toUpperCase(), stands: s_(x.stands, 120), means: s_(x.means, 160) } : null; }).filter(Boolean).slice(0, 12);
     var o = { kind: m.kind === 'phrase' ? 'phrase' : 'acronym', word: s_(m.word, 20).replace(/[^A-Za-z]/g, '').toUpperCase(), for: s_(m['for'], 160), letters: letters, text: s_(m.text, 300), ids: psIds(m.ids) };
     var fits = letters.length >= 3 && letters.every(function (x) { return x.l.length === 1 && psFirst(x.stands) === x.l; });
     if (o.kind === 'acronym') {
@@ -178,7 +179,7 @@
       timeline: style === 'cases' ? (Array.isArray(c.timeline) ? c.timeline : []).map(function (t) { return t && s_(t.name) ? { year: s_(t.year, 12), name: s_(t.name, 60), tag: s_(t.tag, 50) } : null; }).filter(Boolean).slice(0, 10) : [],
       rows: (Array.isArray(c.rows) ? c.rows : []).map(function (r) { return r && s_(r.name) ? { group: s_(r.group, 40), name: s_(r.name, 200), cite: s_(r.cite, 120), hook: s_(r.hook, 140), facts: s_(r.facts, 300), held: s_(r.held, 300), use: s_(r.use, 300), tag: s_(r.tag, 20), ids: psIds(r.ids), added: r.added === true, unverified: r.unverified === true, notFound: r.notFound === true } : null; }).filter(Boolean).slice(0, 24),
       strip: (Array.isArray(c.strip) ? c.strip : []).map(function (x) { return x && (s_(x.heading) || s_(x.text)) ? { heading: s_(x.heading, 60), text: s_(x.text, 500), ids: psIds(x.ids) } : null; }).filter(Boolean).slice(0, 3),
-      traps: arr(c.traps, 3, 300), tips: arr(c.tips, 3, 300),
+      traps: arr(c.traps, 3, 300), tips: arr(c.tips, 3, 300), tricks: c.tricks === true,
       also: (Array.isArray(c.also) ? c.also : []).map(function (a) { return a && s_(a.name) ? { name: s_(a.name, 160), point: s_(a.point, 300), ids: psIds(a.ids), restored: a.restored === true } : null; }).filter(Boolean).slice(0, 40),
       memory: (Array.isArray(c.memory) ? c.memory : []).map(psMem).filter(Boolean).slice(0, 3)
     };
@@ -215,7 +216,9 @@
     c.also.forEach(function (a) { out.push({ ids: a.ids, where: pre + 'Also know', full: false, restored: a.restored, text: a.name + ' ' + a.point }); });
     return out;
   }
-  function psMemLine(m) { return '- ' + (m.kind === 'acronym' ? m.word + ' = ' : '"' + m.text + '"' + (m.letters.length ? ' = ' : '')) + m.letters.map(function (x) { return x.l + ': ' + x.stands; }).join(', ') + (m.for ? ' (for: ' + m.for + ')' : ''); }
+  function psMeans(x) { return x.means && normText(x.means) !== normText(x.stands) ? x.means : ''; }
+  function psMemKey(t) { return String(t || '').replace(/[^A-Za-z]/g, '').toUpperCase().slice(0, 80); }
+  function psMemLine(m) { return '- ' + (m.kind === 'acronym' ? m.word + ' = ' : '"' + m.text + '"' + (m.letters.length ? ' = ' : '')) + m.letters.map(function (x) { return x.l + ': ' + x.stands + (psMeans(x) ? ' (= ' + x.means + ')' : ''); }).join(', ') + (m.for ? ' (for: ' + m.for + ')' : ''); }
   function psPageText(c) {
     var L = [c.title, c.subtitle, c.recall ? 'IN A NUTSHELL: ' + c.recall : '', c.plan.length ? 'ANSWER PLAN: ' + c.plan.join(' > ') : ''];
     var pt = function (p) { return '- ' + [p.lead, p.case, p.cite, p.hook ? '(' + p.hook + ')' : '', p.text].filter(Boolean).join(' ') + (p.ids.length ? ' [' + p.ids.join(',') + ']' : ''); };
@@ -300,6 +303,68 @@
       var shown = srcs.filter(function (x, i) { return used[i]; });
       return { srcs: [cardSrc].concat(shown), pages: cardPages.concat(pages),
         titles: 'C1-C' + cards.length + ' = the student\'s own revision cards on ' + focus + (srcs.length ? '; ' + srcs.map(function (x, i) { return 'S' + (i + 1) + ' = ' + x.title; }).join('; ') : '') };
+    });
+  }
+
+  /* ---- memory tricks (owner: "I really work well with acronyms"; IN A NUTSHELL should be a catchy memory trick) ----
+     Its own step for each finished sheet (after the law on it has been checked): Claude writes a catchy nutshell and 1-3
+     acronyms that are real words (accurate synonyms allowed, the principle never changed), then a separate strict check
+     confirms each one; anything that fails goes back once with the reasons. Only what passes is printed. Also used by
+     "Add memory tricks" for posters made before this existed. */
+  function posterMemoryPrompt(text, n, title, feedback, kept) {
+    return ['REVISION POSTERS — MEMORY TRICKS for sheet ' + n + ': ' + title,
+      'You write the memory tricks for one finished revision sheet (below) for a law conversion (PGDL) student. Use ONLY what the sheet says.',
+      PS_MEMORY,
+      kept.length ? 'THESE ALREADY PASSED THE CHECK (keep them; do not repeat them): ' + kept.map(function (m) { return m.word || m.text; }).join(', ') : '',
+      feedback ? 'YOUR LAST ATTEMPT FAILED THE CHECK. Fix these (a different word or a more accurate synonym), and give at least one acronym that passes:\n' + feedback : '',
+      'Reply with ONLY JSON: {"recall": "the catchy nutshell line", "memory": [{"kind": "acronym", "word": "FLED", "for": "what it helps you remember, a few words", "letters": [{"l": "F", "stands": "Frequent", "means": "Frequency of the interference"}]}]}',
+      '', 'SHEET:', text].filter(Boolean).join('\n');
+  }
+  function posterMemCheckPrompt(text, recall, cand) {
+    return ['REVISION POSTERS — MEMORY CHECK',
+      'You are a strict checker. A law student will rely on these memory tricks in an exam, so a wrong one is worse than none.',
+      'For each acronym or phrase: (a) for an acronym, is the word a real everyday English word found in a standard dictionary (not an abbreviation, a name or a made-up string)? (b) does every letter\'s word start with that letter and mean the same IN LAW as the item it stands for, and is that item really on the sheet? A synonym or plain paraphrase is fine only if the legal meaning is unchanged. (c) is every item of that list on the sheet included, and nothing invented? (d) where the law applies the items in a set order, is that order kept?',
+      'For the NUTSHELL: is it legally accurate and consistent with the sheet (nothing overstated, nothing wrong for the sake of a rhyme)?',
+      'Reply with ONLY JSON: {"recall": {"ok": true, "issue": ""}, "memory": [{"word": "FLED", "ok": true, "issue": "what is wrong, if anything"}]}',
+      '', 'NUTSHELL: ' + (recall || '(none)'), 'MEMORY TRICKS TO CHECK:', cand.length ? cand.map(psMemLine).join('\n') : '(none)',
+      '', 'SHEET:', text].join('\n');
+  }
+  // run(prompt, label) → a promise of Claude's JSON reply. Never rejects except when cancelled: a failure just means fewer tricks.
+  function psMemorise(pg, n, run) {
+    var text = psPageText(Object.assign({}, pg.content, { memory: [] }));
+    var kept = [], recall = '', feedback = '';
+    var round = function (tries) {
+      return run(posterMemoryPrompt(text, n, pg.content.title || pg.title, feedback, kept), 'Memory tricks for page ' + n + (tries ? ' (second try)' : '')).then(function (r) {
+        var seen = {}; kept.forEach(function (m) { seen[psMemKey(m.word || m.text)] = true; });
+        var cand = (Array.isArray(r && r.memory) ? r.memory : []).map(psMem).filter(function (m) { var k = m && psMemKey(m.word || m.text); if (!m || seen[k]) return false; seen[k] = true; return true; });
+        var rc = s_(r && r.recall, 300), dropped = (Array.isArray(r && r.memory) ? r.memory.length : 0) - cand.length;
+        return run(posterMemCheckPrompt(text, recall ? '' : rc, cand), 'Checking the memory tricks on page ' + n).then(function (c) {
+          var v = {}, bad = [];
+          (Array.isArray(c && c.memory) ? c.memory : []).forEach(function (x) { var k = psMemKey(x && (x.word || x.text)); if (k) v[k] = x.ok === true ? true : s_(x.issue, 300) || 'not confirmed'; });
+          cand.forEach(function (m) { var k = psMemKey(m.word || m.text); if (v[k] === true) kept.push(m); else bad.push((m.word || m.text) + ': ' + (typeof v[k] === 'string' ? v[k] : 'not confirmed by the check')); });
+          if (dropped > 0) bad.push(plural(dropped, 'acronym') + ' did not spell its word letter by letter (each letter\'s word must start with that letter).');
+          if (!recall && rc) { if (c && c.recall && c.recall.ok === true) recall = rc; else bad.push('NUTSHELL "' + rc + '": ' + (c && c.recall && s_(c.recall.issue, 300) || 'not confirmed')); }
+          var acr = kept.some(function (m) { return m.kind === 'acronym'; });
+          if (!acr && !bad.length) bad.push('You gave no acronym: at least one real-word acronym is required.');
+          if ((!acr || !recall) && tries < 1) { feedback = bad.join('\n'); return round(tries + 1); }
+        });
+      });
+    };
+    return round(0).then(null, function (err) { if (err && err.code === 'cancelled') throw err; }).then(function () {
+      pg.content.memory = kept.slice(0, 3);
+      if (recall) pg.content.recall = recall;
+      pg.content.tricks = true;
+    });
+  }
+  // For posters made before memory tricks existed (or to redo them): every sheet gets the step above, then the set is saved.
+  function addPosterTricks(d, onStep) {
+    var doc = JSON.parse(JSON.stringify(d)), n = doc.pages.length;
+    var ask = function (prompt, tries) { return claudeCaps.sample.json(prompt, { cache: false }).then(null, function (err) { if (!tries && (!err || err.code === 'invalid_json' || err.code === 'unavailable' || err.code === 'rate_limited')) return ask(prompt, 1); throw err; }); };
+    return doc.pages.reduce(function (pr, pg, i) {
+      return pr.then(function () { return psMemorise(pg, i + 1, function (prompt, label) { onStep(label + ' of ' + n); return ask(prompt, 0); }); });
+    }, Promise.resolve()).then(function () {
+      doc = cleanPoster(doc); delete psBlobs[doc.id];
+      return saveRnDoc(doc).then(function () { return doc; });
     });
   }
 
@@ -425,6 +490,7 @@
               pg.content.also.push({ name: w.item.name + (w.item.cite ? ' ' + w.item.cite : ''), point: w.item.point, ids: [w.item.id], restored: true });
             });
             doc.pages[i] = pg;
+            return psMemorise(pg, i + 1, function (prompt, label) { return ask(prompt, step(label)); });
           }, function (err) {
             if (err && err.code === 'cancelled') throw err;
             // The page couldn't be written: keep every point anyway, as a plain list.
@@ -651,23 +717,37 @@
     return out;
   }
   // Memory words: the word large and spaced, then each letter (bold, in colour) with what it stands for. Thin outline, no fill.
-  function psMemRow(mem, s, acc) {
-    return { columnGap: 12, margin: [0, 0, 0, 10], columns: mem.map(function (m) {
-      var st = [psTag(m.kind === 'acronym' ? 'Memory word' : 'Memory trick', acc, s)];
-      if (m.kind === 'acronym') st.push({ text: m.word, bold: true, color: acc, fontSize: 20 * s, characterSpacing: 3, margin: [0, 1, 0, 1] });
-      else st.push({ text: '“' + m.text + '”', italics: true, color: PS_INK, fontSize: 11 * s, margin: [0, 2, 0, 3] });
-      if (m.for) st.push({ text: m.for, color: PS_C.muted, fontSize: 8.6 * s, margin: [0, 0, 0, 3] });
-      m.letters.forEach(function (x) { st.push({ text: [{ text: x.l + '  ', bold: true, color: acc, fontSize: 11 * s }, { text: x.stands, color: PS_INK }], margin: [0, 0.6, 0, 0.6] }); });
-      return { width: '*', stack: [psBox(st, { line: 0.8, color: acc, pad: 9, padY: 6, margin: [0, 0, 0, 0] })], unbreakable: true };
-    }).concat(mem.length === 1 ? [{ width: '*', text: '' }] : []) };
+  // Memory words: the word large and spaced, what it is for, then the letters in one run ("F Frequent · L Locality · …"),
+  // each letter bold in colour and, where a synonym is used, the item it stands for after "=". Thin outline, no fill.
+  function psMemBox(m, s, acc) {
+    var st = [psTag(m.kind === 'acronym' ? 'Memory word' + (m.for ? ' · ' + m.for : '') : 'Memory trick' + (m.for ? ' · ' + m.for : ''), acc, s)];
+    if (m.kind === 'acronym') st.push({ text: m.word, bold: true, color: acc, fontSize: 19 * s, characterSpacing: 3, margin: [0, 1, 0, 1] });
+    else st.push({ text: '“' + m.text + '”', italics: true, color: PS_INK, fontSize: 11 * s, margin: [0, 2, 0, 2] });
+    var run = [];
+    m.letters.forEach(function (x, k) {
+      if (k) run.push({ text: '   ·   ', color: PS_C.line });
+      var whole = x.stands.charAt(0).toUpperCase() === x.l;   // "Frequent" → bold F + "requent"; "The locality" → "L The locality"
+      run.push({ text: x.l + (whole ? '' : ' '), bold: true, color: acc, fontSize: 11 * s }, { text: whole ? x.stands.slice(1) : x.stands, color: PS_INK });
+      if (psMeans(x)) run.push({ text: ' (= ' + x.means + ')', color: PS_C.muted, fontSize: 8.8 * s });
+    });
+    if (run.length) st.push({ text: run, margin: [0, 0.5, 0, 0] });
+    return psBox(st, { line: 0.8, color: acc, pad: 9, padY: 5, margin: [0, 0, 0, 0] });
+  }
+  // The top band: IN A NUTSHELL (the catchy line) beside the memory words when they fit side by side, otherwise underneath.
+  function psTopBand(c, s, acc) {
+    var nut = c.recall ? psBox([psTag('In a nutshell', acc, s), { text: c.recall, fontSize: 11.5 * s, color: PS_INK, margin: [0, 1.5, 0, 0] }], { left: 3, color: acc, fill: PS_SOFT, pad: 10, padY: 6 }) : null;
+    var mem = c.memory.map(function (m) { return psMemBox(m, s, acc); });
+    if (!mem.length) return nut ? [Object.assign(nut, { margin: [0, 0, 0, 10] })] : [];
+    if (nut && mem.length === 1) return [{ columnGap: 12, margin: [0, 0, 0, 10], columns: [{ width: '*', stack: [nut] }, { width: '*', stack: mem }] }];
+    var row = { columnGap: 12, margin: [0, 0, 0, 10], columns: mem.map(function (b) { return { width: '*', stack: [b] }; }) };
+    return nut ? [Object.assign(nut, { margin: [0, 0, 0, 8] }), row] : [row];
   }
   function psPageContent(d, p, n, of, s) {
     var c = p.content, acc = PS_ACC[(n - 1) % PS_ACC.length], out = [];
     out.push({ columns: [{ width: '*', stack: [psTag('Sheet ' + n + ' of ' + of + (d.module ? '  ·  ' + MODULE_LABEL[d.module] : ''), acc, s), { text: c.title || p.title, bold: true, color: PS_INK, fontSize: 21 * s, margin: [0, 1, 0, 0] }] },
       { width: 'auto', text: c.subtitle, color: PS_C.muted, fontSize: 9 * s, alignment: 'right', margin: [10, 14 * s, 0, 0] }] });
     out.push({ canvas: [{ type: 'line', x1: 0, y1: 2, x2: PS_W, y2: 2, lineWidth: 1, lineColor: acc }], margin: [0, 3, 0, 8] });
-    if (c.recall) out.push(psBox([psTag('In a nutshell', acc, s), { text: c.recall, fontSize: 11.5 * s, color: PS_INK, margin: [0, 1.5, 0, 0] }], { left: 3, color: acc, fill: PS_SOFT, pad: 10, padY: 6, margin: [0, 0, 0, 10] }));
-    if (c.memory.length) out.push(psMemRow(c.memory, s, acc));
+    out = out.concat(psTopBand(c, s, acc));
     out = out.concat(psMain(p, s, acc));
     // The bottom of the sheet: answer plan, statutes and other boxes, traps and tips, also know.
     var foot = [];

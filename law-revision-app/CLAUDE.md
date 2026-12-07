@@ -117,11 +117,16 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   from `pcExamIndex(budget, text)`; changing the words clears the pick; "Make posters" picks first if needed). Card modes turn each card
   into a page `[C1]…` (`rnCardMaterial`) plus, if "Also use the pages of my sources" (`rn.useSrc`), the source pages in the cards'
   modules that mention it most (≤40k chars); every prompt gets a FOCUS line (`psFocus`); stored with `focus`, source "Your cards: …".
-  MEMORY WORDS (owner: acronyms must be REAL words, like FLED, so they're easy to use in an exam): pages may carry `memory`
-  [{kind acronym|phrase, word, for, letters[{l, stands}], text}] (≤3). `psMem` drops any whose letters don't spell the word or whose
-  items don't start with their letter; the CHECK pass must confirm each (real dictionary word; every letter an item the sources state,
-  nothing invented or bent to fit) — unconfirmed ones go to FIX and, if still not confirmed, are removed. Drawn under IN A NUTSHELL
-  (`psMemRow`). The plan allows 6 sheets (it used to cut at 4).
+  MEMORY TRICKS (owner: "I really work well with acronyms"; they must be REAL words like FLED; IN A NUTSHELL must be a catchy memory
+  trick; synonyms are allowed to make a word, principles never changed): its OWN step per sheet after the law on it is checked
+  (`psMemorise`): "MEMORY TRICKS" writes `recall` (catchy line ≤30 words) + `memory` (≥1, ≤3 acronyms {kind, word, for,
+  letters[{l, stands, means}]}; `means` = the item as the sheet states it when `stands` is a synonym) → `psMem` drops any whose letters
+  don't spell the word → "MEMORY CHECK" (strict: dictionary word, same meaning IN LAW, no item missing/invented, order kept; nutshell
+  accurate) → anything failed goes back ONCE with the reasons → only what passed is kept (an unconfirmed nutshell keeps the page's own).
+  `content.tricks` marks a sheet that has been through it. Drawn in the top band (`psTopBand`: nutshell beside one memory word, else
+  stacked; `psMemBox`: letters in one run, "(= item)" after a synonym). Older sets: "✨ Add memory tricks" in the poster view
+  (`addPosterTricks`) runs the step on every sheet and re-saves the same set. (First version put tricks in the page/check prompts and
+  required exact wording; the check removed every one on the owner's first real set.) The plan allows 6 sheets (it used to cut at 4).
 - Explainer videos (`src/js_video.js` player/script/storage, `src/js_vdart.js` drawing): an ELI5 animated "video" on a topic (cards with
   that topic) or a typed concept (best-matching cards, max 40). ONE `sample.json` call (modelTier default) writes the whole script:
   scenes of kind title / hypo / principle / steps / case / roundup / compare / quiz / apply / recap, each with spoken `narration`, a short
