@@ -41,7 +41,7 @@ const WHO = {
   caller: 'The caller is a British listener.'
 };
 const PACE = 'Everyone speaks at a natural, steady radio pace, like real presenters on BBC Radio 5 Live or talkSPORT: about 165 words a minute, the same pace all the way through, neither rushed nor slow. ';
-const KIND_MOOD = { cold: 'Dramatic and intriguing, drawing the listener in. ', explain: 'Clear and confident when explaining, still lively and at normal radio pace. ', case: 'Telling a story vividly, like recounting a famous match. ',
+const KIND_MOOD = { cold: 'Intriguing and punchy, drawing the listener in, at exactly the same normal radio pace as the rest of the show: no slow, drawn-out delivery and no long dramatic pauses. ', explain: 'Clear and confident when explaining, still lively and at normal radio pace. ', case: 'Telling a story vividly, like recounting a famous match, at normal radio pace. ',
 call: 'Taking a listener\'s call live: warm and attentive, then explaining clearly at normal radio pace. ',   quickfire: 'Upbeat game-show energy. ', fulltime: 'Warm and upbeat, wrapping up. ', outro: 'Warm, cheerful sign-off. ', tactics: 'Animated, like pundits breaking down a goal on the tactics board. ',
   debate: 'A lively, good-natured debate: each host argues their side with conviction, then they weigh it up fairly. ', exam: 'Focused and encouraging, like a great tutor walking through how to answer, at normal radio pace. ' };
 // The show's theme (the app's js_pcthemes.js): football keeps the original words; other themes change the show's name and the reporters' setting.
@@ -140,8 +140,28 @@ function wpm(a, words) {
 }
 // Too slow for radio? Speed it up just enough (up to 18%), keeping the pitch.
 // Every recording is brought into the same band (155-178 words a minute), slowing fast ones as well as speeding slow ones.
+// Long silences inside a recording (dramatic pauses) are shortened before the pace is measured: wpm() ignores pauses
+// over 0.35 s, so a slow, pause-heavy read (the cold open) used to pass as normal pace. Any quiet run over 0.6 s keeps
+// 0.2 s of its start and end (0.4 s in all); the edges of the clip are left to trim().
+function squeeze(a) {
+  const w = Math.round(SR * 0.01), n = Math.floor(a.length / w), env = new Float32Array(n); let peak = 0;
+  for (let i = 0; i < n; i++) { let sum = 0; for (let j = i * w; j < (i + 1) * w; j++) sum += a[j] * a[j]; env[i] = Math.sqrt(sum / w); if (env[i] > peak) peak = env[i]; }
+  const keep = []; let start = 0, run = 0, first = -1;
+  for (let i = 0; i < n; i++) {
+    if (env[i] < peak * 0.03) { run++; continue; }
+    if (first < 0) first = i;
+    else if (run > 60) { keep.push([start, (i - run + 20) * w]); start = (i - 20) * w; }
+    run = 0;
+  }
+  if (!keep.length) return a;
+  keep.push([start, a.length]);
+  const out = new Int16Array(keep.reduce((t, k) => t + k[1] - k[0], 0)); let o = 0;
+  keep.forEach(k => { out.set(a.subarray(k[0], k[1]), o); o += k[1] - k[0]; });
+  return out;
+}
 const TARGET_WPM = 165, LOW_WPM = 155, HIGH_WPM = 178;
 function pace(pcm, words) {
+  pcm = squeeze(pcm);
   const now = wpm(pcm, words);
   if (!now || (now >= LOW_WPM && now <= HIGH_WPM) || words < 8) return Promise.resolve({ pcm, now, factor: 1 });
   const factor = Math.max(0.8, Math.min(1.18, TARGET_WPM / now)), id = path.join(os.tmpdir(), 'pace-' + process.pid + '-' + Math.random().toString(36).slice(2));

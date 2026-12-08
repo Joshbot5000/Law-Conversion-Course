@@ -226,6 +226,9 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   the recording after hand-overs, quiz pauses and roars, in the silence nearest each line's expected end (by its share of the words),
   so reporters still get the ground EQ/crowd. The prompt keeps ONE host talking to the reporter for the whole cross.
   PACE is evened out in BOTH directions: each recording is moved into 155-178 wpm (target 165; ×0.8-×1.18 atempo).
+  SLOW INTROS (owner: the cold open was "REALLY slow", ~133 wpm): the cold mood used to say "Dramatic", and wpm() ignores pauses
+  over 0.35 s, so long dramatic pauses passed. Now the cold/case moods ask for normal radio pace with no long pauses, and `squeeze`
+  shortens any silence over 0.6 s inside a recording to 0.4 s BEFORE the pace check (quiz pauses/roars are added by the mixer, unaffected).
   SCRIPT RULES (owner): football analogies must be real football/match-day situations mapped logically onto the law (list in the
   prompt), the crowd only reacts to football moments, commentary never announces it's made up (only flags when facts ARE a real case),
   every line a finished sentence, and VAR is always spoken "V-A-R" (`pcSpell` in the app, `clean` in the recorder).
