@@ -269,6 +269,15 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   per checklist and section, priority filter ([Almost certain]/[Likely]/[Curveball] at the start of an item or its question),
   "Hide ticked", "Untick all". Ticks are merge-written in batches (false = unticked; the page db can't delete a field). In backups.
   Test: tests/checklist.js (made-up data).
+- Past quizzes (`src/js_quizlog.js`, both editions): every SBAQ quiz (practice, timed exam, mistakes practice, Today's
+  session) is kept as `quizlog/<id>` in claude.ai, or `lawRevisionApp.v1.quizlog` in this browser (last 60). Saved as you
+  answer (debounced), when a timed exam is submitted and when results show, so closing part-way loses nothing. Each record
+  keeps the mark, mode, time used, topics and EVERY question (scenario, options, your answer — null = not answered —, best
+  answer, explanation, cards, mistakeId). "📚 Past quizzes" in the quiz window: list (newest first) → one quiz with per-topic
+  marks, "To go over"/All filter (reuses `reviewItemHTML`), "Practise these mistakes", Delete. In backups (`quizlog`).
+  The owner's 27/30 tort exam of 8 Dec 2026 was saved before this existed: its record (`partial: true`, with a `note`) holds
+  the mark, topics and the 3 wrong questions recovered from `mistakes/`; the 27 right ones were never stored.
+  Tests: tests/quizlog.js, and the end of tests/quiztest.js.
 - Modules: Constitutional / Administrative ('public') was merged into English Legal System ('els') at the owner's request
   (it is one module). `MODULE_ALIAS`/`modId` in `src/data.js` read anything still stored as 'public' as 'els' (cards, sources,
   notes, posters, videos, quiz levels `public|topic`, exam dates). The live library was migrated too. Don't re-add 'public'.

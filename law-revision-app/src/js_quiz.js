@@ -115,7 +115,7 @@
         quizSourcesHTML() +
         (qz.error ? '<p class="step-note warn" style="margin-top:12px">' + esc(qz.error) + '</p>' : '') +
         (claudeCaps.sample ? '' : '<p class="step-note warn" style="margin-top:12px">Quizzes are written by Claude, which works when the app is opened in claude.ai.</p>');
-      foot.innerHTML = '<span class="foot-note spacer">Written five at a time, so you can start straight away.</span><button type="button" class="btn" data-close>Close</button><button type="button" class="btn btn-primary" data-qz="go"' + (claudeCaps.sample ? '' : ' disabled') + '>✦ Start quiz</button>';
+      foot.innerHTML = '<button type="button" class="btn" data-qz="log" title="Every quiz you\'ve done, with its questions, your answers and the explanations">📚 Past quizzes (<span id="qlCount">' + state.quizlog.length + '</span>)</button><span class="foot-note spacer">Written five at a time, so you can start straight away.</span><button type="button" class="btn" data-close>Close</button><button type="button" class="btn btn-primary" data-qz="go"' + (claudeCaps.sample ? '' : ' disabled') + '>✦ Start quiz</button>';
     } else if (qz.step === 'play') {
       var letters = 'ABCDE';
       if (qz.idx >= qz.questions.length) {
@@ -146,6 +146,8 @@
         (chosen != null ? '<button type="button" class="btn btn-primary" data-qz="next">' + (qz.idx + 1 < qz.total ? 'Next question' : 'See results') + '</button>' : '');
     } else if (qz.step === 'done') {
       renderQuizDone(body, foot);
+    } else if (qz.step === 'history') {
+      body.innerHTML = quizlogHTML(); foot.innerHTML = quizlogFoot();
     }
   }
   /* ---- timed exam mode: SQE pace, no feedback until you submit ---- */
@@ -195,6 +197,7 @@
     });
     qz.timeUsed = qz.total * QZ_SECS - qz.timeLeft;
     qz.step = 'done'; qz.finished = true;
+    quizlogSave(true);
     renderQuiz();
   }
   function renderQuizDone(body, foot) {
@@ -210,6 +213,7 @@
     if (!qz.logged && answered) {
       qz.logged = true;
       memorySession(qz.mode === 'practice' ? 'practice' : 'quiz', answered, qz.score, Object.keys(byTopic));
+      quizlogSave(true);
     }
     qz.missed = missed;
     var filter = qz.reviewFilter || (wrong.length ? 'wrong' : 'all');
@@ -229,16 +233,18 @@
       '<div class="qr-head-row"><h4>Go over your answers</h4><div class="seg" role="group" aria-label="Show">' +
         '<button type="button" class="seg-btn' + (filter === 'wrong' ? ' on' : '') + '" data-qz="show-wrong"' + (wrong.length ? '' : ' disabled') + '>Wrong (' + wrong.length + ')</button>' +
         '<button type="button" class="seg-btn' + (filter === 'all' ? ' on' : '') + '" data-qz="show-all">All (' + answered + ')</button></div></div>' +
-      '<div class="qr-list">' + (shown.length ? shown.map(function (i) { return reviewItemHTML(qz.questions[i], qz.answers[i], i, filter === 'wrong'); }).join('') : '<p class="muted">Nothing to show.</p>') + '</div>';
-    foot.innerHTML = (missed.length ? '<button type="button" class="btn spacer" data-qz="due">Add missed cards to today\'s review</button>' : '<span class="spacer"></span>') +
+      '<div class="qr-list">' + (shown.length ? shown.map(function (i) { return reviewItemHTML(qz.questions[i], qz.answers[i], i, filter === 'wrong'); }).join('') : '<p class="muted">Nothing to show.</p>') + '</div>' +
+      (answered ? '<p class="muted ql-saved">📚 Saved to Past quizzes, with every question, your answers and the explanations, so you can come back to it any time.</p>' : '');
+    foot.innerHTML = (missed.length ? '<button type="button" class="btn" data-qz="due">Add missed cards to today\'s review</button>' : '') + '<button type="button" class="btn spacer" data-qz="log">📚 Past quizzes</button>' +
       '<button type="button" class="btn" data-qz="again">New quiz</button><button type="button" class="btn btn-primary" data-close>Done</button>';
   }
   // One answered question, laid out for going over afterwards (also used by the mistakes log).
-  function reviewItemHTML(q, chosen, i, open) {
-    var letters = 'ABCDE', right = chosen === q.answer;
+  // `num` numbers the question without offering "Practise similar" (Past quizzes); chosen null = not answered.
+  function reviewItemHTML(q, chosen, i, open, num) {
+    var letters = 'ABCDE', right = chosen === q.answer, n = i != null ? i : num;
     return '<details class="qr-item ' + (right ? 'is-right' : 'is-wrong') + '"' + (open ? ' open' : '') + '>' +
-      '<summary><span class="qr-mark">' + (right ? '✓' : '✗') + '</span><span class="qr-sum"><b>' + (i != null ? 'Q' + (i + 1) + ' · ' : '') + esc(topicLabel(q.topic)) + '</b>' +
-        '<span>' + (right ? 'You answered ' + letters[chosen] + ' — correct' : 'You chose ' + letters[chosen] + ' · best answer ' + letters[q.answer]) + '</span></span></summary>' +
+      '<summary><span class="qr-mark">' + (right ? '✓' : chosen == null ? '–' : '✗') + '</span><span class="qr-sum"><b>' + (n != null ? 'Q' + (n + 1) + ' · ' : '') + esc(topicLabel(q.topic)) + '</b>' +
+        '<span>' + (right ? 'You answered ' + letters[chosen] + ' — correct' : chosen == null ? 'Not answered · best answer ' + letters[q.answer] : 'You chose ' + letters[chosen] + ' · best answer ' + letters[q.answer]) + '</span></span></summary>' +
       '<div class="qr-body"><div class="quiz-stem">' + esc(q.stem) + '</div><p class="quiz-q">' + esc(q.question) + '</p>' +
       '<ol class="qr-opts">' + q.options.map(function (o, k) {
         var cls = k === q.answer ? 'right' : k === chosen ? 'chosen' : '';
@@ -506,7 +512,7 @@
       qz.error = qz.sources && qz.sources.length ? 'Too few of your cards come from those sources (with these topics). Tick more sources or clear the topic choice.' : 'There aren\'t enough cards with rules in this selection. Tick more topics.';
       qz.step = 'setup'; renderQuiz(); return;
     }
-    qz.total = qz.n; qz.questions = []; qz.answers = []; qz.idx = 0; qz.score = 0; qz.dropped = 0; qz.used = {}; qz.topicCount = {}; qz.finished = false; qz.logged = false; qz.reviewFilter = null;
+    qz.total = qz.n; qz.questions = []; qz.answers = []; qz.idx = 0; qz.score = 0; qz.dropped = 0; qz.used = {}; qz.topicCount = {}; qz.finished = false; qz.logged = false; qz.reviewFilter = null; qz.logId = null;
     qz.step = 'writing';
     if (qz.timed) { qz.timeLeft = qz.total * QZ_SECS; startClock(); }
     $('#quizBody').innerHTML = '<p style="margin:20px 0"><span class="spinner"></span>' + (qz.mode === 'practice' ? 'Writing fresh questions on the points you got wrong…' :
@@ -552,6 +558,7 @@
     saveQzHistory(hist);
   }
   function quizAction(a, arg) {
+    if (quizlogAction(a, arg)) return;
     if (a === 'go') startQuiz();
     else if (a === 'cancel') { if (qz.ctl) qz.ctl.abort(); qz.step = 'setup'; qz.writing = false; renderQuiz(); }
     else if (a === 'all-topics') { qz.topics = quizTopicList(qz.module).map(function (t) { return t.key; }); renderQuiz(); }
@@ -614,7 +621,7 @@
   }
   function answerQuiz(i) {
     var q = qz.questions[qz.idx];
-    if (q && qz.timed && qz.step === 'play') { qz.answers[qz.idx] = i; renderQuiz(); return; }
+    if (q && qz.timed && qz.step === 'play') { qz.answers[qz.idx] = i; renderQuiz(); quizlogSave(); return; }
     if (!q || qz.answers[qz.idx] != null) return;
     qz.answers[qz.idx] = i;
     var right = i === q.answer;
@@ -622,5 +629,6 @@
     recordAnswer(q, right);
     memoryQuizAnswer(q, i, right);
     renderQuiz();
+    quizlogSave();
   }
 

@@ -101,6 +101,10 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
     if (opts.some(o => o.includes('exact facts'))) giveawaysShown++;
     const right = opts.findIndex(o => o.includes('Right answer'));
     await page.click(`.quiz-opt[data-opt="${(right + 1) % 5}"]`); answered++;
+    if (answered === 3) {
+      await page.waitForFunction(() => Object.keys(window.__mock.store).some(k => k.startsWith('quizlog/') && window.__mock.store[k].answered === 3), null, { timeout: 5000 }).catch(() => {});
+      ok(await page.evaluate(() => Object.keys(window.__mock.store).some(k => k.startsWith('quizlog/') && window.__mock.store[k].answered === 3 && !window.__mock.store[k].finished)), 'a quiz is saved to Past quizzes as you answer (nothing lost if you click away)');
+    }
     await page.click('[data-qz="next"]');
   }
   await page.waitForSelector('.qz-results');
@@ -115,6 +119,23 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
   await page.click('#quizBtn'); await page.selectOption('#qzModule', 'contract');
   await page.waitForFunction(() => /right · (Foundation|Developing|Standard|Hard|Expert)/.test(document.querySelector('.qz-topics').textContent), null, { timeout: 8000 }).catch(() => {});
   ok(/right · (Foundation|Developing|Standard|Hard|Expert)/.test(await page.textContent('.qz-topics')), 'topic list shows your record and level after reload');
+
+  // Past quizzes: both quizzes kept, with every question, your answer, the best answer and the explanation.
+  const logs = await page.evaluate(() => Object.keys(window.__mock.store).filter(k => k.startsWith('quizlog/')).map(k => window.__mock.store[k]));
+  ok(logs.length === 2 && logs.some(r => r.score === 12 && r.total === 20 && r.items.length === 20 && r.finished) && logs.some(r => r.score === 0 && r.total === 10 && r.items.length === 10), 'both quizzes saved to claude.ai with their marks and all their questions');
+  ok(logs.every(r => r.items.every(q => q.stem && q.question && q.options.length === 5 && q.explanation && q.chosen != null)), 'each saved question keeps the scenario, options, your answer and the explanation');
+  ok((await page.textContent('[data-qz="log"]')).includes('(2)'), 'the quiz window shows "Past quizzes (2)"');
+  await page.click('[data-qz="log"]');
+  const items = await page.$$eval('.ql-item', x => x.map(e => e.textContent));
+  ok(items.length === 2 && /0\/10/.test(items[0]) && /12\/20/.test(items[1]) && /10 questions to go over/.test(items[0]), 'the list shows each quiz, newest first, with its mark and how many to go over');
+  await page.click('.ql-item:nth-child(2) [data-qz="log-open"]');
+  ok((await page.textContent('#quizBody')).includes('12 / 20') && (await page.$$('.qr-item')).length === 8 && (await page.$$('.qr-item[open]')).length === 8, 'opening one shows the mark and the 8 you got wrong, open to read');
+  ok(/Why:/.test(await page.textContent('.qr-item')) && /You chose [A-E] · best answer [A-E]/.test(await page.textContent('.qr-item summary')), 'each shows your answer, the best answer and the explanation');
+  await page.click('[data-qz="log-all"]');
+  ok((await page.$$('.qr-item')).length === 20, '"All" shows all 20 questions');
+  ok((await page.$('[data-qz="log-practise"]')) !== null, 'it offers to practise those mistakes');
+  await page.click('[data-qz="log-back"]'); await page.click('[data-qz="log-close"]');
+  ok(await page.$('#qzModule') !== null, '"New quiz" goes back to the quiz setup');
 
   ok(errs.length === 0, 'no page errors ' + errs.join(' | '));
   await b.close();
