@@ -211,7 +211,7 @@
       'A view may be attributed to a named person ONLY if a research point with that person as "who" supports exactly that view. Overstating a view, a case or a rule is a failure.',
       'For each failing line, give a corrected line that keeps the same speaker and tone and says only what the sources support, or "" to cut it.',
       'Reply with ONLY JSON: {"fixes": [{"s": 0, "l": 0, "why": "", "text": ""}]} where s and l are the numbers before each line. If everything passes: {"fixes": []}.',
-      '', 'SCRIPT:', segs.map(function (sg, i) { return sg.auto ? '' : sg.lines.map(function (l, j) { return 's' + i + '.l' + j + ' [' + l.who + '] ' + pcSay(l.text); }).join('\n'); }).filter(Boolean).join('\n'),
+      '', 'SCRIPT:', segs.map(function (sg, i) { return sg.auto ? '' : sg.lines.map(function (l, j) { return 's' + i + '.l' + j + ' [' + l.who + '] ' + pcSay(l.text); }).join('\n') + (sg.quiz ? '\ns' + i + '.l99 [model answer shown on screen to the question "' + sg.quiz.q + '"] ' + sg.quiz.a : ''); }).filter(Boolean).join('\n'),
       '', 'CARDS:', pool.map(function (e) { return '- ' + e.name + (e.citation ? ' (' + e.citation + ')' : '') + ': ' + vdClip(e.facts, 400) + ' | ' + vdClip(e.ratio, 500); }).join('\n') || '(none)',
       '', 'VERIFIED RESEARCH:', brief ? brief.points.map(function (x) { return '- ' + x.id + ' [' + x.kind + ']' + (x.who ? ' ' + x.who : '') + (x.work ? ' (' + x.work + ')' : '') + ': ' + x.text; }).join('\n') : '(none)'].join('\n');
   }
@@ -231,7 +231,10 @@
           var t = s_(fix[k].replace(/\s+/g, ' '), 1400).trim();
           if (t) lines.push(Object.assign({}, l, { text: t, over: false, under: false }));
         });
-        return lines.length ? Object.assign({}, sg, { lines: lines }) : null;
+        // The on-screen model answer of a check-in (line 99): corrected, or the check-in loses its quiz if it can't be supported.
+        var qz = sg.quiz;
+        if (qz && (i + '.99') in fix) { n++; var qa = s_(fix[i + '.99'].replace(/\s+/g, ' '), 900).trim(); qz = qa ? Object.assign({}, qz, { a: qa }) : null; }
+        return lines.length ? Object.assign({}, sg, { lines: lines, quiz: qz }) : null;
       }).filter(Boolean);
       return { segs: out, fixed: n };
     });

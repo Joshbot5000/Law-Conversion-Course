@@ -95,6 +95,41 @@ let studioMp3 = null;   // served as the "studio" recording later in the test   
   await page.click('#pcMini .pc-mini-t').catch(() => page.click('#pcBtn'));
   await page.click('[data-pc="list"]'); await page.click('[data-pc="open"]');
   await page.waitForFunction(() => /Recorded and saved/.test(document.querySelector('#pcRec').textContent), null, { timeout: 5000 }).then(() => ok(true, 'a saved episode is ready again at once'), () => ok(false, 'a saved episode is ready again at once'));
+  // "Your Turn": the show stops at a check-in, you type an answer (30 s), it is marked against your cards, and the show plays on.
+  ok(/YOUR TURN CHECK-INS/.test(prompt) && /"reveal"/.test(prompt) && /"hype": 1 = building/.test(prompt) && /Marcus in particular is ALWAYS lively/.test(prompt), 'the script asks for check-ins with answers, commentary that builds, and an always-lively Marcus');
+  const qi = await page.evaluate(() => window.__pc.cur.segs.findIndex(s => s.kind === 'check'));
+  const qs = await page.evaluate(i => ({ next: window.__pc.cur.segs[i + 1].kind, quiz: window.__pc.cur.segs[i].quiz, hype: window.__pc.cur.segs.find(s => s.kind === 'live').lines.map(l => l.hype || 0).join('') }), qi);
+  ok(qi > 0 && qs.next === 'reveal' && qs.quiz && /shield/.test(qs.quiz.a) && qs.quiz.cards.length === 1 && /13/.test(qs.hype), 'a check-in keeps its question, model answer and cards, followed by The Answer; commentary keeps its build-up (' + qs.hype + ')');
+  const playNearEnd = () => page.evaluate(i => { const st = []; let x = 0; window.__pc.rec.durs.forEach(v => { st.push(x); x += v; }); st.push(x); window.__pcPlayAt(st[i + 1] - 1.6); }, qi);
+  await page.evaluate(() => { window.__pc.quizDone = {}; });
+  await playNearEnd();
+  await page.waitForSelector('#pcQuizA', { timeout: 10000 }).then(() => ok(true, 'at the end of the check-in an answer box appears'), () => ok(false, 'at the end of the check-in an answer box appears'));
+  const t1 = await page.evaluate(() => window.__pc.audio.currentTime);
+  await page.waitForTimeout(1500);
+  ok(await page.evaluate(t => window.__pc.audio.paused && window.__pc.audio.currentTime === t && window.__pc.quiz.phase === 'ask', t1), 'the hosts go quiet while you answer (the show waits)');
+  ok(/Check-in 1 of 1/.test(await page.textContent('#pcQuiz')) && /^(2[0-9]|30)s$/.test(await page.textContent('#pcQuizLeft')), 'it shows the question and a 30-second clock (' + await page.textContent('#pcQuizLeft') + ')');
+  await page.fill('#pcQuizA', 'No, it is a shield not a sword');
+  await page.click('[data-pc="quizSubmit"]');
+  await page.waitForFunction(i => !window.__pc.audio.paused && window.__pc.seg === i + 1, qi, { timeout: 8000 }).then(() => ok(true, 'submitting plays on into The Answer'), () => ok(false, 'submitting plays on into The Answer'));
+  await page.waitForFunction(() => /You knew it/.test(document.querySelector('#pcQuiz').textContent), null, { timeout: 8000 }).then(() => ok(true, 'Claude marks it and says how you did'), () => ok(false, 'Claude marks it and says how you did'));
+  const mark = await page.evaluate(() => window.__mock.pcmark || '');
+  ok(/Can promissory estoppel be used to start a claim/.test(mark) && /MODEL ANSWER: No\. It is a shield/.test(mark) && /CARD \[/.test(mark) && /judge ONLY against the model answer and the student's own revision cards/.test(mark), 'it is marked only against the model answer and your own cards');
+  ok(/Model answer \(from your cards\)/.test(await page.textContent('#pcQuiz')) && /1 of 1 right/.test(await page.textContent('#pcQuiz')), 'the model answer and the running score are shown');
+  // Skip, and the setting to listen straight through.
+  await page.evaluate(() => { window.__pc.audio.pause(); window.__pc.quizDone = {}; });
+  await playNearEnd();
+  await page.waitForSelector('#pcQuizA', { timeout: 10000 });
+  await page.click('[data-pc="quizSkip"]');
+  await page.waitForFunction(() => !window.__pc.audio.paused && /No answer this time/.test(document.querySelector('#pcQuiz').textContent), null, { timeout: 8000 }).then(() => ok(true, 'Skip plays on and shows the model answer'), () => ok(false, 'Skip plays on and shows the model answer'));
+  await page.evaluate(() => { window.__pc.audio.pause(); window.__pc.quizDone = {}; });
+  await page.click('[data-pc="quizClose"]');
+  await page.uncheck('#pcQuizOn');
+  await playNearEnd();
+  await page.waitForFunction(i => window.__pc.seg === i + 1 && !window.__pc.audio.paused, qi, { timeout: 8000 }).catch(() => {});
+  const offState = await page.evaluate(i => [window.__pc.seg - i, !!window.__pc.quiz, window.__pc.quizOn, window.__pc.audio.paused, window.__pc.audio.currentTime.toFixed(2), window.__pc.pi, window.__pc.rec.durs.slice(0, i + 2).reduce((x, v) => x + v, 0).toFixed(2), window.__pc.playing].join(','), qi);
+  ok(await page.evaluate(i => window.__pc.seg === i + 1 && !window.__pc.quiz && !document.querySelector('#pcQuizA'), qi), 'with "Quiz me as I listen" off, the show plays straight through (' + offState + ')');
+  await page.evaluate(() => window.__pc.audio.pause());
+  await page.check('#pcQuizOn');
   // The studio: new episodes are queued for Google's voices; when the studio has recorded one, the app plays that.
   studioMp3 = Buffer.from(await page.evaluate(async () => { const u = new Uint8Array(await window.__pc.rec.full.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(s); }), 'base64');
   ok(await page.$('#pcStudio [data-pc="studio"]'), 'the owner is offered "Record with studio voices"');

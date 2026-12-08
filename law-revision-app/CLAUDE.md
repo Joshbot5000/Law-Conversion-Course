@@ -225,7 +225,7 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   phone-in (host + caller) is recorded in ONE go (the reporter's voice no longer changes after the host's question). `splitAt` then cuts
   the recording after hand-overs, quiz pauses and roars, in the silence nearest each line's expected end (by its share of the words),
   so reporters still get the ground EQ/crowd. The prompt keeps ONE host talking to the reporter for the whole cross.
-  PACE is evened out in BOTH directions: each recording is moved into 155-178 wpm (target 165; ×0.8-×1.18 atempo).
+  PACE is evened out in BOTH directions: each recording is moved into 155-178 wpm (target 165; ×0.8-×1.3 atempo, was ×1.18).
   SLOW INTROS (owner: the cold open was "REALLY slow", ~133 wpm): the cold mood used to say "Dramatic", and wpm() ignores pauses
   over 0.35 s, so long dramatic pauses passed. Now the cold/case moods ask for normal radio pace with no long pauses, and `squeeze`
   shortens any silence over 0.6 s inside a recording to 0.4 s BEFORE the pace check (quiz pauses/roars are added by the mixer, unaffected).
@@ -246,6 +246,22 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   pauses the show, plays the call in its own <audio>, resumes. The call can be PAUSED like the show (owner asked):
   "Pause call"/"End call" in the call row, and the main play/pause button, space bar, mini player and lock screen act on the call
   while it's on air (`pcCallToggle`, `pcCallEnd`). "＋ New episode" sits at the top of the episode list (`.pc-newtop`, sticky). Calls are listed under the episode with "Play my call".
+  YOUR TURN CHECK-INS (owner: "quiz me as I go through… 30 seconds… the hosts should stop talking"): the script prompt adds kinds
+  'check' (a host asks ONE question, `quiz` {q, a = model answer from the cards, cards}) and 'reveal' (straight after: the hosts give the
+  answer); quick 2, full 3-4, each right after what it tests. The player stops at the end of a check (`pcTick`/'ended' → `pcQuizStop`;
+  Claude live voices wait in `pcLivePlay`), shows `#pcQuiz` (30 s clock `PC_QUIZ_SECS`, Enter/Submit, Skip; the window reopens if you
+  were on the mini player), then plays on into the reveal while "PODCAST CHECK-IN MARK" (quick tier, ONLY the model answer + your cards)
+  marks it (knew/partly/missed → `memoryFlash` per card; no Claude → mark yourself). "Quiz me as I listen" (prefs `quiz`) turns stopping
+  off. Exam-question fact-checks also check each model answer (line `s.l99`). Only NEW episodes have check-ins.
+  LIVE VENUES (owner: "realistic noises… like they are actually reporting live"): each theme has a `venue` (stadium, track, arena,
+  kitchen, mission, villa, theatre, wild) and `pcCrowd` builds its background (stadium: murmur, claps, distant shouts, drum; track: cars
+  flying past with Doppler; arena: PA thump, air horn; kitchen clatter; mission beeps; villa cicadas; theatre applause; wild: wind, birds,
+  a growl for a roar). COMMENTARY BUILDS: reporter lines carry `hype` 1-3; the background and the voice swell under them
+  (`hypes` [[from, to, level]] per studio clip), the on-device voice speeds up a little, and the studio sends Google `[excited]` /
+  `[shouting]` cues (tested: performed, not read out; ~+1 dB) plus a "commentary builds" note in the request.
+  MARCUS'S ENERGY (owner: he sometimes sounded bored): the script prompt and the studio's `WHO`/`STYLE` say both hosts, Marcus above all,
+  are high-energy on every line; Marcus never gets "tone": "calm". (The player's position update and the quiz clock tick were both
+  called `pcTick`; the tick is now `pcClock`, so the quickfire clock is heard in on-device recordings again.)
 - Revision checklists (`src/js_checklist.js`, MAIN edition only — owner asked, not in the friends' version): the owner's own checklists
   (e.g. "Criminal Law Oral Assessment: Revision Checklist", copied from their Claude Docs doc) stored privately as `checklist/<id>`
   {title, source, module, blocks: h / p / q (question line) / c (tick item {id, x, sub}) / tbl (rows {id, a, b}), ticks: {id: bool}}.

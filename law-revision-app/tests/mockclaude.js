@@ -128,7 +128,9 @@
         { kind: 'cold', title: 'Cold open', cards: [], lines: [L('jess', 'Your landlord halves the rent. Then wants it all back.'), L('marcus', 'Can they do that? Stay tuned.')] },
         { kind: 'welcome', title: 'Welcome', cards: [], lines: [L('marcus', '[laughing] Good evening and welcome to Extra Time!', { tone: 'up' }), L('jess', 'Ha! Evening!', { over: true }), L('jess', 'Tonight, promises you can rely on.')] },
         { kind: 'explain', title: 'The big idea', cards: pcards.filter(function (c) { return c.type !== 'case'; }).map(function (c) { return c.id; }), lines: [L('jess', 'A clear promise, relied on, can stop someone going back on it, even without anything given in return.', { tone: 'calm' }), L('marcus', 'Mm-hm.', { under: true }), L('marcus', 'So hang on, it is a shield?'), L('jess', 'Exactly. A shield, not a sword.')] },
-        { kind: 'live', title: 'Live from High Trees Park', ground: 'High Trees Park', cards: [], lines: [L('marcus', 'Let us go live to Dave at High Trees Park.'), L('dave', 'Thanks Marcus! The landlord plays it short, the tenant relies on it, and in it goes!', { roar: true }), L('marcus', 'Dave, was that fair?'), L('dave', 'Totally fair. Back to you.'), L('jess', 'So that was reliance, in law.')] },
+        { kind: 'live', title: 'Live from High Trees Park', ground: 'High Trees Park', cards: [], lines: [L('marcus', 'Let us go live to Dave at High Trees Park.'), L('dave', 'Thanks Marcus! The landlord plays it short, the tenant relies on it.', { hype: 1 }), L('dave', 'And in it goes!', { roar: true, hype: 3 }), L('marcus', 'Dave, was that fair?'), L('dave', 'Totally fair. Back to you.'), L('jess', 'So that was reliance, in law.')] },
+        { kind: 'check', title: 'Your Turn', cards: [], quiz: { q: 'Can promissory estoppel be used to start a claim?', a: 'No. It is a shield, not a sword: it stops a promisor going back on a promise but cannot found a claim.', cards: pcards.slice(0, 1).map(function (c) { return c.id; }) }, lines: [L('jess', 'Your turn! Can promissory estoppel be used to start a claim?'), L('marcus', 'Type your answer now. We will wait!')] },
+        { kind: 'reveal', title: 'The Answer', cards: [], lines: [L('jess', 'No! It is a shield, not a sword.'), L('marcus', 'If you said that, take a bow!')] },
         { kind: 'case', title: 'The Replay', cards: pcs[0] ? [pcs[0].id] : [], lines: [L('jess', 'In ' + (pcs[0] ? pcs[0].name : 'a case') + ', the rent was halved in the war. Also Invented v Nobody.')] },
         { kind: 'phonein', title: 'The phone-in', caller: { name: 'Sam', from: 'Leeds', gender: 'f' }, cards: [], lines: [L('marcus', 'Sam is on the line.'), L('caller', 'Can I sue on a promise?'), L('jess', 'No, Sam. Shield, not sword.')] },
         { kind: 'quickfire', title: 'Quickfire', cards: [], lines: [L('jess', 'Can estoppel start a claim?', { pause: 2 }), L('marcus', 'No. It is a shield.')] },
@@ -137,6 +139,7 @@
         { kind: 'outro', title: 'Sign-off', cards: [], lines: [L('marcus', 'That is all from us. See you next time!')] }
       ]) });
     }
+    if (text.indexOf('PODCAST CHECK-IN MARK') !== -1) { window.__mock.pcmark = text; return JSON.stringify({ verdict: /shield/i.test(text.split('STUDENT\'S ANSWER')[1] || '') ? 'knew' : 'missed', feedback: 'Spot on: a shield, not a sword.', missed: [], wrong: [] }); }
     if (text.indexOf('VIDEO TUTOR QUESTION') !== -1) { window.__mock.chat = text; return 'Think of estoppel as a shield, not a sword. In Combe v Combe the court said it can stop someone going back on a promise, but you cannot sue on it.'; }
     if (text.indexOf('EXPLAINER VIDEO SHORTEN') !== -1) {
       window.__mock.shortened = (window.__mock.shortened || 0) + 1;

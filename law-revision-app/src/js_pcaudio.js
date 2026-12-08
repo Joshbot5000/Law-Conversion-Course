@@ -110,7 +110,7 @@
     pcEnv(g, t, v, 0.005, dur, 0.05); o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.08);
   }
   function pcBell(ctx, out, t, v) { [[1760, 1], [2640, 0.5], [3520, 0.3], [4400, 0.15]].forEach(function (p) { var o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = p[0]; g.gain.setValueAtTime(v * p[1], t); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.1); o.connect(g); g.connect(out); o.start(t); o.stop(t + 1.15); }); }
-  function pcTick(ctx, out, t, v, hi) { pcHit(ctx, out, t, v, 0.03, 'bandpass', hi ? 3200 : 2400, 6); }
+  function pcClock(ctx, out, t, v, hi) { pcHit(ctx, out, t, v, 0.03, 'bandpass', hi ? 3200 : 2400, 6); }
   function pcRing(ctx, out, t, v) { [0, 0.55].forEach(function (d) { [400, 450].forEach(function (f) { pcBeep(ctx, out, t + d, f, 0.38, v * 0.6); }); }); }
   // Tape rewinding: a chirpy, wobbling glide down, then the tape stops.
   function pcRewind(ctx, out, t, v) {
@@ -122,29 +122,116 @@
     pcKick(ctx, out, t + 0.9, v * 0.8);
   }
 
-  /* ---- the crowd at the ground ---- */
-  function pcCrowd(ctx, out, t, dur, v, roars) {
-    if (pcAmb === 'quiet') return;
-    if (pcAmb === 'room') v *= 0.4;
+  /* ---- the sound of the place a reporter is live from ----
+     Each theme has a venue (js_pcthemes.js): a stadium, a race track, an esports arena, a kitchen, mission control, the villa,
+     a theatre or the wild. Its background is built here from noise and oscillators, with things happening in it (chants and
+     claps, cars flying past, the PA thumping, pans clattering, radio beeps, cicadas, birdsong), and it SWELLS with the
+     commentary: hypes = [[start, end, level 1-3]] lift it as the reporter builds to the big moment, then it settles. */
+  var pcVenue = 'stadium';
+  function pcRnd(a, b) { return a + Math.random() * (b - a); }
+  // A noise band whose level wanders like a real crowd.
+  function pcMurmur(ctx, out, t, dur, v, bands) {
     pcNoiseBuf(ctx);
-    var bands = [[380, 0.9], [850, 1], [1700, 0.6], [3000, 0.25]];
     bands.forEach(function (b, k) {
       var s = ctx.createBufferSource(); s.buffer = k % 2 ? ctx._brown : ctx._noise; s.loop = true;
-      var f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = b[0]; f.Q.value = 0.9;
+      var f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = b[0]; f.Q.value = b[2] || 0.9;
       var g = ctx.createGain(), steps = Math.max(4, Math.ceil(dur * 2)), curve = new Float32Array(steps), w = 0.7;
       for (var i = 0; i < steps; i++) { w = Math.max(0.45, Math.min(1, w + (Math.random() - 0.5) * 0.25)); curve[i] = v * b[1] * w * (k % 2 ? 0.55 : 0.08); }
       curve[0] = 0.0001; curve[steps - 1] = 0.0001;
       g.gain.setValueCurveAtTime(curve, t, dur);
       s.connect(f); f.connect(g); g.connect(out); s.start(t, Math.random() * 2); s.stop(t + dur + 0.05);
     });
+  }
+  // A crowd clapping in time (many hands, slightly out of step), e.g. before a chant.
+  function pcClaps(ctx, out, t, n, gap, v) { for (var i = 0; i < n; i++) for (var h = 0; h < 5; h++) pcHit(ctx, out, t + i * gap + pcRnd(0, 0.035), v * pcRnd(0.5, 1), 0.06, 'bandpass', pcRnd(1100, 2100), 1.2); }
+  // Applause: lots of random claps, building then fading.
+  function pcApplause(ctx, out, t, dur, v) { var n = Math.round(dur * 45); for (var i = 0; i < n; i++) { var x = i / n; pcHit(ctx, out, t + x * dur + pcRnd(0, 0.05), v * Math.sin(Math.PI * Math.min(1, x * 1.6)) * pcRnd(0.4, 1), 0.05, 'bandpass', pcRnd(900, 2600), 1); } }
+  // One voice shouting in the crowd, far away (a rough vowel: buzz through two formants).
+  function pcShout(ctx, out, t, v) {
+    var o = ctx.createOscillator(), f1 = ctx.createBiquadFilter(), f2 = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter(), g = ctx.createGain(), d = pcRnd(0.35, 0.8), f0 = pcRnd(150, 260);
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(f0, t); o.frequency.linearRampToValueAtTime(f0 * pcRnd(0.85, 1.25), t + d);
+    f1.type = 'bandpass'; f1.frequency.value = pcRnd(600, 850); f1.Q.value = 5; f2.type = 'bandpass'; f2.frequency.value = pcRnd(1100, 1500); f2.Q.value = 6;
+    lp.type = 'lowpass'; lp.frequency.value = 1800; pcEnv(g, t, v, 0.06, d - 0.12, 0.12);
+    o.connect(f1); o.connect(f2); f1.connect(lp); f2.connect(lp); lp.connect(g); g.connect(out); o.start(t); o.stop(t + d + 0.2);
+  }
+  // A racing car flying past: engine harmonics rising then falling in pitch (Doppler), loudest as it passes.
+  function pcCarBy(ctx, out, t, v) {
+    var d = pcRnd(1.8, 2.6), f0 = pcRnd(160, 230), g = ctx.createGain(), sh = ctx.createWaveShaper(), c = new Float32Array(512), bp = ctx.createBiquadFilter();
+    for (var i = 0; i < 512; i++) { var x = i / 255.5 - 1; c[i] = Math.tanh(x * 3); }
+    sh.curve = c; bp.type = 'lowpass'; bp.frequency.setValueAtTime(900, t); bp.frequency.linearRampToValueAtTime(3800, t + d * 0.48); bp.frequency.linearRampToValueAtTime(700, t + d);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + d * 0.48); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    [1, 2, 3.01].forEach(function (h, k) {
+      var o = ctx.createOscillator(), og = ctx.createGain(); o.type = k ? 'square' : 'sawtooth'; og.gain.value = [0.5, 0.25, 0.12][k];
+      o.frequency.setValueAtTime(f0 * h * 1.12, t); o.frequency.linearRampToValueAtTime(f0 * h * 1.18, t + d * 0.45); o.frequency.exponentialRampToValueAtTime(f0 * h * 0.78, t + d * 0.6); o.frequency.linearRampToValueAtTime(f0 * h * 0.72, t + d);
+      o.connect(og); og.connect(sh); o.start(t); o.stop(t + d + 0.05);
+    });
+    sh.connect(bp); bp.connect(g); g.connect(out);
+  }
+  // An air horn (arena hype).
+  function pcHorn(ctx, out, t, v) { [440, 554, 659].forEach(function (f) { var o = ctx.createOscillator(), g = ctx.createGain(), lp = ctx.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.value = f; lp.type = 'lowpass'; lp.frequency.value = 2400; pcEnv(g, t, v / 3, 0.03, 0.75, 0.15); o.connect(lp); lp.connect(g); g.connect(out); o.start(t); o.stop(t + 1); }); }
+  // Pans and plates in a busy kitchen.
+  function pcClank(ctx, out, t, v) { pcHit(ctx, out, t, v, 0.12, 'bandpass', pcRnd(2500, 4800), 3); [pcRnd(1800, 2600), pcRnd(3000, 4200)].forEach(function (f) { var o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f; g.gain.setValueAtTime(v * 0.35, t); g.gain.exponentialRampToValueAtTime(0.0001, t + pcRnd(0.3, 0.7)); o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.75); }); }
+  // A bird: quick chirps sweeping in pitch.
+  function pcChirp(ctx, out, t, v) { var n = Math.round(pcRnd(2, 5)), base = pcRnd(2600, 4600); for (var i = 0; i < n; i++) { var o = ctx.createOscillator(), g = ctx.createGain(), at = t + i * pcRnd(0.09, 0.16); o.frequency.setValueAtTime(base, at); o.frequency.exponentialRampToValueAtTime(base * pcRnd(1.2, 1.6), at + 0.06); pcEnv(g, at, v, 0.01, 0.03, 0.04); o.connect(g); g.connect(out); o.start(at); o.stop(at + 0.12); } }
+  // Cicadas / insects: a high, pulsing buzz.
+  function pcInsects(ctx, out, t, dur, v) { pcNoiseBuf(ctx); var s = ctx.createBufferSource(); s.buffer = ctx._noise; s.loop = true; var f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 5200; f.Q.value = 4; var g = ctx.createGain(), am = ctx.createOscillator(), ag = ctx.createGain(); g.gain.value = v * 0.5; am.frequency.value = 42; ag.gain.value = v * 0.5; am.connect(ag); ag.connect(g.gain); s.connect(f); f.connect(g); g.connect(out); s.start(t); am.start(t); s.stop(t + dur); am.stop(t + dur); }
+  // Wind or water: low noise rising and falling slowly.
+  function pcWind(ctx, out, t, dur, v, freq) { pcNoiseBuf(ctx); var s = ctx.createBufferSource(); s.buffer = ctx._brown; s.loop = true; var f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = freq || 500; var g = ctx.createGain(), steps = Math.max(4, Math.ceil(dur / 1.5)), c = new Float32Array(steps); for (var i = 0; i < steps; i++) c[i] = v * pcRnd(0.4, 1); c[0] = 0.0001; c[steps - 1] = 0.0001; g.gain.setValueCurveAtTime(c, t, dur); s.connect(f); f.connect(g); g.connect(out); s.start(t, Math.random() * 2); s.stop(t + dur + 0.05); }
+  // Things that happen now and then, every gap seconds or so (a little more often as the commentary builds).
+  function pcEvery(t, dur, gap, fn) { for (var at = t + pcRnd(0.3, gap * 0.6); at < t + dur - 1; at += gap * pcRnd(0.6, 1.4)) fn(at); }
+  function pcCrowd(ctx, out, t, dur, v, roars, hypes) {
+    var venue = pcAmb === 'quiet' ? 'wild' : pcVenue || 'stadium';
+    if (pcAmb === 'room' && ['stadium', 'track', 'arena'].indexOf(venue) !== -1) venue = 'room';
+    pcNoiseBuf(ctx);
+    // The swell: the whole background lifts under a building commentary line and settles a few seconds after.
+    var lift = ctx.createGain(); lift.gain.setValueAtTime(1, t); lift.connect(out);
+    (hypes || []).slice().sort(function (a, b) { return a[0] - b[0]; }).forEach(function (h) {
+      var peak = 1 + 0.42 * h[2];
+      lift.gain.setTargetAtTime(1 + 0.15 * h[2], Math.max(t, h[0] - 0.4), 0.4);
+      lift.gain.linearRampToValueAtTime(peak, Math.max(h[0] + 0.3, h[1]));
+      lift.gain.setTargetAtTime(1, h[1] + 0.6, 1.2);
+    });
+    var o = lift, room = venue === 'room' || venue === 'kitchen' || venue === 'mission' || venue === 'villa' || venue === 'theatre';
+    var hot = function (at) { return (hypes || []).some(function (h) { return at >= h[0] - 1 && at <= h[1] + 1; }); };
+    if (venue === 'stadium') {
+      pcMurmur(ctx, o, t, dur, v, [[380, 0.9], [850, 1], [1700, 0.6], [3000, 0.25]]);
+      pcEvery(t, dur, 9, function (at) { pcClaps(ctx, o, at, Math.round(pcRnd(3, 6)), 0.42, v * 0.09); });
+      pcEvery(t, dur, 2.6, function (at) { pcShout(ctx, o, at, v * (hot(at) ? 0.1 : 0.05)); });
+      pcEvery(t, dur, 12, function (at) { for (var k = 0; k < 4; k++) pcKick(ctx, o, at + k * 0.5, v * 0.12); });
+    } else if (venue === 'track') {
+      pcMurmur(ctx, o, t, dur, v * 0.45, [[420, 0.8], [900, 1], [1800, 0.4]]);
+      pcWind(ctx, o, t, dur, v * 0.05, 300);
+      pcEvery(t, dur, 4.5, function (at) { pcCarBy(ctx, o, at, v * (hot(at) ? 0.2 : 0.12)); });
+    } else if (venue === 'arena') {
+      pcMurmur(ctx, o, t, dur, v * 0.7, [[400, 0.9], [900, 1], [1900, 0.5]]);
+      for (var bt = t + 0.2; bt < t + dur - 0.5; bt += 0.5) pcKick(ctx, o, bt, v * 0.07);
+      pcEvery(t, dur, 3.5, function (at) { pcShout(ctx, o, at, v * 0.05); });
+    } else if (venue === 'wild') {
+      pcWind(ctx, o, t, dur, v * 0.09, 420);
+      pcInsects(ctx, o, t, dur, v * 0.012);
+      pcEvery(t, dur, 2.2, function (at) { pcChirp(ctx, o, at, v * 0.03); });
+    } else {
+      pcMurmur(ctx, o, t, dur, v * 0.4, [[380, 0.9], [850, 1], [1700, 0.6], [3000, 0.25]]);
+      if (venue === 'kitchen') { pcWind(ctx, o, t, dur, v * 0.04, 6000); pcEvery(t, dur, 2.4, function (at) { pcClank(ctx, o, at, v * 0.05); }); }
+      if (venue === 'mission') { pcBeep(ctx, o, t + 0.4, 60, dur - 0.8, v * 0.02, 'sawtooth'); pcEvery(t, dur, 5, function (at) { pcBeep(ctx, o, at, 2525, 0.25, v * 0.04); pcHit(ctx, o, at + 0.3, v * 0.03, 0.4, 'bandpass', 2500, 0.8); }); }
+      if (venue === 'villa') { pcInsects(ctx, o, t, dur, v * 0.02); pcWind(ctx, o, t, dur, v * 0.05, 700); }
+      if (venue === 'theatre') pcEvery(t, dur, 7, function (at) { pcShout(ctx, o, at, v * 0.02); });
+    }
+    // The big moment: what the place does when it happens.
     (roars || []).forEach(function (rt) {
+      if (venue === 'wild') { var gr = ctx.createOscillator(), gg = ctx.createGain(), lp = ctx.createBiquadFilter(); gr.type = 'sawtooth'; gr.frequency.setValueAtTime(110, rt); gr.frequency.exponentialRampToValueAtTime(65, rt + 1.6); lp.type = 'lowpass'; lp.frequency.value = 600; pcEnv(gg, rt, v * 0.25, 0.25, 0.9, 0.6); gr.connect(lp); lp.connect(gg); gg.connect(o); gr.start(rt); gr.stop(rt + 1.9); return; }
+      if (venue === 'theatre' || venue === 'villa') { pcApplause(ctx, o, rt, 3.2, v * 0.3); return; }
+      var sc = room ? 0.45 : 1;
       [[700, 0.18], [1400, 0.12], [2600, 0.05]].forEach(function (b) {
         var s = ctx.createBufferSource(); s.buffer = ctx._noise; s.loop = true;
         var f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = b[0]; f.Q.value = 0.6;
-        var g = ctx.createGain(); g.gain.setValueAtTime(0.0001, rt); g.gain.exponentialRampToValueAtTime(v * b[1] * 2.2, rt + 0.45); g.gain.setValueAtTime(v * b[1] * 2, rt + 1.6); g.gain.exponentialRampToValueAtTime(0.0001, rt + 3.4);
-        s.connect(f); f.connect(g); g.connect(out); s.start(rt, Math.random() * 2); s.stop(rt + 3.5);
+        var g = ctx.createGain(); g.gain.setValueAtTime(0.0001, rt); g.gain.exponentialRampToValueAtTime(v * b[1] * 2.2 * sc, rt + 0.45); g.gain.setValueAtTime(v * b[1] * 2 * sc, rt + 1.6); g.gain.exponentialRampToValueAtTime(0.0001, rt + 3.4);
+        s.connect(f); f.connect(g); g.connect(o); s.start(rt, Math.random() * 2); s.stop(rt + 3.5);
       });
-      pcWhistle(ctx, out, rt + 0.15, 0.25, v * 0.05);
+      if (venue === 'stadium') { pcWhistle(ctx, o, rt + 0.15, 0.25, v * 0.05); for (var k = 0; k < 4; k++) pcShout(ctx, o, rt + pcRnd(0, 0.6), v * 0.12); }
+      if (venue === 'track') { pcCarBy(ctx, o, rt - 0.6, v * 0.3); pcCarBy(ctx, o, rt + 0.4, v * 0.22); }
+      if (venue === 'arena') pcHorn(ctx, o, rt + 0.1, v * 0.12);
+      if (venue === 'kitchen') { pcClank(ctx, o, rt, v * 0.1); pcClank(ctx, o, rt + 0.2, v * 0.08); }
     });
   }
 
@@ -192,8 +279,10 @@
     if (kind === 'tactics') { pcWhistle(ctx, out, t, 0.45, 0.18); for (var i = 0; i < 6; i++) pcSnare(ctx, out, t + 0.55 + i * 0.09, 0.15 + i * 0.05); pcKick(ctx, out, t + 1.1, 0.9); pcChord(ctx, out, t + 1.1, 0.5, [62, 66, 69, 74], 0.5, { cut: 2800, r: 0.3 }); return 1.75; }
     if (kind === 'case') { pcRewind(ctx, out, t, 0.12); pcChord(ctx, out, t + 1.05, 0.6, [59, 62, 66], 0.3, { type: 'triangle', cut: 1800, a: 0.02, r: 0.4 }); return 1.7; }
     if (kind === 'var') { pcBeep(ctx, out, t, 1046, 0.12, 0.16); pcBeep(ctx, out, t + 0.22, 1046, 0.12, 0.16); pcBeep(ctx, out, t + 0.44, 1318, 0.3, 0.18); pcKick(ctx, out, t + 0.8, 0.7); return 1.3; }
-    if (kind === 'quickfire') { for (var j = 0; j < 8; j++) pcTick(ctx, out, t + j * (0.2 - j * 0.012), 0.5, j % 2); pcBell(ctx, out, t + 1.3, 0.12); return 1.9; }
+    if (kind === 'quickfire') { for (var j = 0; j < 8; j++) pcClock(ctx, out, t + j * (0.2 - j * 0.012), 0.5, j % 2); pcBell(ctx, out, t + 1.3, 0.12); return 1.9; }
     if (kind === 'fulltime') { pcWhistle(ctx, out, t, 0.28, 0.2); pcWhistle(ctx, out, t + 0.45, 0.28, 0.2); pcWhistle(ctx, out, t + 0.9, 1.0, 0.2); pcCrowd(ctx, out, t + 1.2, 4.5, 0.55, [t + 1.3]); return 2.4; }
+    if (kind === 'check') { [69, 74, 78, 81].forEach(function (n, k) { pcSynth(ctx, out, t + k * 0.11, 0.16, n, 0.14, { type: 'triangle', cut: 3600, a: 0.005, r: 0.12 }); }); pcBell(ctx, out, t + 0.5, 0.08); return 1.2; }
+    if (kind === 'reveal') { pcBell(ctx, out, t, 0.1); pcKick(ctx, out, t + 0.05, 0.6); pcChord(ctx, out, t + 0.05, 0.45, [62, 66, 69, 74], 0.4, { cut: 3000, r: 0.3 }); return 1.0; }
     if (kind === 'phonein' || kind === 'call') { pcRing(ctx, out, t, 0.12); pcBeep(ctx, out, t + 1.2, 2200, 0.02, 0.1, 'square'); return 1.45; }
     if (kind === 'stab' || kind === 'explain' || kind === 'notebook' || kind === 'debate' || kind === 'exam') { pcKick(ctx, out, t, 0.7); pcChord(ctx, out, t, 0.18, [62, 66, 69], 0.42, { cut: 3000 }); pcChord(ctx, out, t + PC_BEAT * 0.75, 0.5, [64, 69, 73], 0.48, { cut: 3000, r: 0.35 }); pcKick(ctx, out, t + PC_BEAT * 0.75, 0.6); pcCrash(ctx, out, t + PC_BEAT * 0.75, 0.12); return 1.25; }
     return 0.3;
@@ -225,10 +314,11 @@
     opts = opts || {};
     var kind = seg.kind, t = 0.25, times = [], plan = [];
     pcAmb = seg.amb === 'room' || seg.amb === 'quiet' ? seg.amb : 'crowd';
-    var lead = { tactics: 1, case: 1, var: 1, quickfire: 1, fulltime: 1, phonein: 0, explain: 1, notebook: 1, call: 1, debate: 1, exam: 1 }[kind] ? 'sting' : '';
-    var stingLen = { tactics: 1.75, case: 1.7, var: 1.3, quickfire: 1.9, fulltime: 2.4, explain: 1.25, notebook: 1.25, call: 1.45, debate: 1.25, exam: 1.25 }[kind] || 0;
+    pcVenue = seg.venue || (pcAmb === 'crowd' ? 'stadium' : pcAmb === 'quiet' ? 'wild' : 'room');
+    var lead = { tactics: 1, case: 1, var: 1, quickfire: 1, fulltime: 1, phonein: 0, explain: 1, notebook: 1, call: 1, debate: 1, exam: 1, check: 1, reveal: 1 }[kind] ? 'sting' : '';
+    var stingLen = { tactics: 1.75, case: 1.7, var: 1.3, quickfire: 1.9, fulltime: 2.4, explain: 1.25, notebook: 1.25, call: 1.45, debate: 1.25, exam: 1.25, check: 1.2, reveal: 1.0 }[kind] || 0;
     if (kind === 'ident') t = 1.9; else if (lead) t = 0.15 + stingLen;
-    var prev = null, ground = null, phoneAt = null, roars = [], ticks = [], dings = [];
+    var prev = null, ground = null, phoneAt = null, roars = [], ticks = [], dings = [], hypes = [];
     // The line to the ground opens before the first reporter line and closes after the last one; a host's
     // question in between is heard from the studio with the crowd still going underneath.
     var gIdx = clips.map(function (c, i) { return c.kind === 'ground' ? i : -1; }).filter(function (i) { return i !== -1; });
@@ -256,7 +346,9 @@
       if (i === gFirst) { plan.push(['swoosh', t, false]); t += 0.55; ground = [t - 0.4, null]; }
       if (i === gLast + 1 && gLast !== -1) { plan.push(['swoosh', t - 0.1, true]); ground[1] = t; t += 0.45; }
       if (c.kind === 'phone' && phoneAt === null) { phoneAt = t; t += 1.45; }
-      times.push(t); plan.push(['voice', t, c, 1]); prevStart = t;
+      times.push(t); plan.push(['voice', t, c, 1 + 0.08 * (c.hype || 0)]); prevStart = t;
+      if (c.hype) hypes.push([t, t + dur, c.hype]);
+      (c.hypes || []).forEach(function (h) { hypes.push([t + dur * h[0], t + dur * h[1], h[2]]); });
       t += dur;
       prev = c;
     });
@@ -265,7 +357,7 @@
     if (ground && ground[1] === null) ground[1] = t + 0.8;
     ground = ground ? [ground] : null;
     var musicEnd = t;
-    var tail = kind === 'cold' ? 1.1 : kind === 'outro' ? 0 : kind === 'ident' ? 0 : 0.3;
+    var tail = kind === 'cold' ? 1.1 : kind === 'check' ? 1.5 : kind === 'outro' ? 0 : kind === 'ident' ? 0 : 0.3;
     var total = t + tail;
     if (kind === 'ident') total = Math.max(total + 0.6, 1 + 0.95 + 16 * PC_BEAT + 1.3);
     if (kind === 'outro') total = t + 0.3 + 8 * PC_BEAT + 2.1;
@@ -296,14 +388,15 @@
     if (kind === 'ident') pcTheme(ctx, music, 0.05, 0, 0.9);
     else if (lead) pcSting(ctx, fx, kind, 0.1);
     if (kind === 'welcome') pcBed(ctx, music, 0, Math.min(total, 26), 0.32);
+    if (kind === 'check') { for (var x2 = 0; x2 < 4; x2++) pcClock(ctx, fx, Math.max(0, total - 1.6) + x2 * 0.35, 0.3, x2 % 2); }
     if (kind === 'cold') { pcBed(ctx, music, 0, total, 0.14); pcRiser(ctx, fx, total - 1.05, 1.0, 0.14); }
     if (kind === 'outro') { pcBed(ctx, music, 0, musicEnd + 0.6, 0.3); pcTheme(ctx, music, musicEnd + 0.3, 2, 0.95); }
     if (kind === 'fulltime') pcBed(ctx, music, stingLen, Math.max(4, Math.min(total - stingLen, 20)), 0.12);
     plan.forEach(function (p) { if (p[0] === 'swoosh') pcSwoosh(ctx, fx, p[1], 0.18, p[2]); });
-    (ground || []).forEach(function (gr) { pcCrowd(ctx, crowd, gr[0], Math.max(1, gr[1] - gr[0] + 0.6), 0.7, roars.filter(function (r) { return r >= gr[0] && r <= gr[1] + 1; })); });
+    (ground || []).forEach(function (gr) { pcCrowd(ctx, crowd, gr[0], Math.max(1, gr[1] - gr[0] + 0.6), 0.7, roars.filter(function (r) { return r >= gr[0] && r <= gr[1] + 1; }), hypes); });
     roars.filter(function (r) { return !(ground || []).some(function (gr) { return r >= gr[0] && r <= gr[1] + 1; }); }).forEach(function (r) { pcCrowd(ctx, crowd, r - 0.2, 3.6, 0.5, [r]); });
     if (phoneAt !== null) { pcRing(ctx, fx, phoneAt, 0.12); pcBeep(ctx, fx, phoneAt + 1.2, 2200, 0.02, 0.1, 'square'); }
-    ticks.forEach(function (tk) { for (var x = 0; x < tk[1] * 2; x++) pcTick(ctx, fx, tk[0] + x * 0.5, 0.35, x % 2); });
+    ticks.forEach(function (tk) { for (var x = 0; x < tk[1] * 2; x++) pcClock(ctx, fx, tk[0] + x * 0.5, 0.35, x % 2); });
     dings.forEach(function (d) { pcBell(ctx, fx, d, 0.1); });
     // The voices.
     plan.forEach(function (p) {
@@ -311,7 +404,9 @@
       var c = p[2], buf = ctx.createBuffer(1, c.audio.length, PC_SR);
       buf.getChannelData(0).set(c.audio);
       var s = ctx.createBufferSource(); s.buffer = buf;
-      var g = ctx.createGain(); g.gain.value = pcLevel(c.audio) * (c.kind === 'studio' ? 1 : 0.85) * (p[3] || 1);
+      var g = ctx.createGain(), base = pcLevel(c.audio) * (c.kind === 'studio' ? 1 : 0.85) * (p[3] || 1), cd = c.audio.length / PC_SR; g.gain.value = base;
+      // A building commentary line gets louder within the clip too (studio clips hold several lines).
+      (c.hypes || []).forEach(function (h) { var a = p[1] + cd * h[0], b = p[1] + cd * h[1]; g.gain.setValueAtTime(base, Math.max(p[1], a - 0.05)); g.gain.linearRampToValueAtTime(base * (1 + 0.1 * h[2]), Math.min(b, a + 0.6)); g.gain.setValueAtTime(base * (1 + 0.1 * h[2]), b); g.gain.linearRampToValueAtTime(base, b + 0.25); });
       s.connect(g); g.connect(c.kind === 'ground' ? groundIn : c.kind === 'phone' ? phoneIn : studio);
       s.start(p[1]);
     });

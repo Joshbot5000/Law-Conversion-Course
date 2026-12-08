@@ -18,8 +18,8 @@
      ------------------------------------------------------------------ */
   var PC_KEY = 'lawRevisionApp.v1.podcasts';
   var PC_MAX_CARDS = 40;
-  var PC_KINDS = ['cold', 'ident', 'welcome', 'explain', 'tactics', 'live', 'case', 'phonein', 'var', 'debate', 'exam', 'quickfire', 'notebook', 'fulltime', 'outro'];
-  var PC_TITLES = { debate: 'The Big Debate', exam: 'The Exam Clinic', cold: 'Cold open', ident: 'Theme', welcome: 'Welcome', explain: 'The Big Idea', tactics: 'The Tactics Board', live: 'Live from the ground', case: 'The Replay', phonein: 'The Phone-in', var: 'VAR Check', quickfire: 'Quickfire Round', notebook: 'From the Notebook', fulltime: 'Full-Time Report', outro: 'Sign-off' };
+  var PC_KINDS = ['cold', 'ident', 'welcome', 'explain', 'tactics', 'live', 'case', 'phonein', 'var', 'debate', 'exam', 'quickfire', 'check', 'reveal', 'notebook', 'fulltime', 'outro'];
+  var PC_TITLES = { check: 'Your Turn', reveal: 'The Answer', debate: 'The Big Debate', exam: 'The Exam Clinic', cold: 'Cold open', ident: 'Theme', welcome: 'Welcome', explain: 'The Big Idea', tactics: 'The Tactics Board', live: 'Live from the ground', case: 'The Replay', phonein: 'The Phone-in', var: 'VAR Check', quickfire: 'Quickfire Round', notebook: 'From the Notebook', fulltime: 'Full-Time Report', outro: 'Sign-off' };
   var PC_CAST = {
     jess: { name: 'Jess', role: 'Co-host', kind: 'studio', pv: 'bf_emma', cv: 'airy', speed: 1, col: '#e4572e' },
     marcus: { name: 'Marcus', role: 'Co-host', kind: 'studio', pv: 'bm_george', cv: 'rounded', speed: 1, col: '#2e86de' },
@@ -33,7 +33,8 @@
     tab: 'chapters', rate: 1, studioModel: 'pro', engine: 'record', voices: {}, cv: {}, tts: null, ttsTried: false, liveTok: 0, live: false, liveSrc: [], follow: true };
   state.podcasts = [];
   pc.calls = [];   // listener calls ('Josh from London'): podcall/<id>
-  if (window.__pcExpose) window.__pc = pc;   // tests only
+  pc.quizOn = true; pc.quiz = null; pc.quizDone = {}; pc.quizLog = [];   // "Your Turn" check-ins while you listen
+  if (window.__pcExpose) { window.__pc = pc; window.__pcPlayAt = function (t) { pcPlayAt(t); }; }   // tests only
 
   /* ---- storage ---- */
   function cleanPcSeg(sg) {
@@ -41,11 +42,13 @@
     var lines = (Array.isArray(sg.lines) ? sg.lines : []).map(function (l) {
       if (!l || typeof l !== 'object' || !PC_CAST[l.who]) return null;
       var text = s_(String(l.text || '').replace(/\s+/g, ' '), 1400).trim();
-      return text ? { who: l.who, text: text, pause: Math.max(0, Math.min(8, Math.round(num(l.pause, 0)))), roar: l.roar === true, over: l.over === true, under: l.under === true && text.length <= 40, tone: l.tone === 'up' || l.tone === 'calm' ? l.tone : '' } : null;
+      return text ? { who: l.who, text: text, pause: Math.max(0, Math.min(8, Math.round(num(l.pause, 0)))), roar: l.roar === true, over: l.over === true, under: l.under === true && text.length <= 40, tone: l.tone === 'up' || l.tone === 'calm' ? l.tone : '', hype: Math.max(0, Math.min(3, Math.round(num(l.hype, 0)))) } : null;
     }).filter(Boolean).slice(0, 60);
     if (!lines.length) return null;
     var c = sg.caller && typeof sg.caller === 'object' ? { name: s_(sg.caller.name, 30), from: s_(sg.caller.from, 40), gender: sg.caller.gender === 'f' ? 'f' : 'm' } : null;
-    return { kind: sg.kind, title: s_(sg.title, 90) || PC_TITLES[sg.kind], cards: arr(sg.cards, 30, 120), caller: c, ground: s_(sg.ground, 60), auto: sg.auto === true, warn: arr(sg.warn, 10, 120), lines: lines };
+    // A "Your Turn" check-in: the question you answer (typed, 30 seconds) and the model answer, from the cards.
+    var qz = sg.kind === 'check' && sg.quiz && typeof sg.quiz === 'object' && s_(sg.quiz.q, 400) ? { q: s_(sg.quiz.q, 400), a: s_(sg.quiz.a || sg.quiz.answer, 900), cards: arr(sg.quiz.cards, 10, 120) } : null;
+    return { kind: sg.kind, title: s_(sg.title, 90) || PC_TITLES[sg.kind], cards: arr(sg.cards, 30, 120), caller: c, ground: s_(sg.ground, 60), auto: sg.auto === true, warn: arr(sg.warn, 10, 120), quiz: qz, lines: lines };
   }
   function sanitizePodcast(p) {
     if (!p || typeof p !== 'object' || typeof p.id !== 'string' || !Array.isArray(p.segs)) return null;
@@ -389,17 +392,22 @@
       EQ ? '- "debate": "The Big Debate": the hosts weigh up the current law: first the strongest arguments FOR it, then the strongest AGAINST, each with who makes it where the research names them ("Professor Emily Jackson argues…"), then a fair verdict on where the balance lies. Jess and Marcus may take opposite sides. Use one or two.' : '',
       EQ ? '- "exam": "The Exam Clinic": exactly how to answer this question: an introduction with a clear line of argument, the current law with its leading cases, the arguments for, the arguments against, the context the question names, and a conclusion that answers the question; which cases and which academics go where; and one trap to avoid.' : '',
       '- "quickfire": "Quickfire Round": questions to the LISTENER about a made-up scenario. On each question line set "pause": 4 (a clock ticks while they think); the next line gives the answer and why, naming the rule or case.',
+      '- "check": "Your Turn": a check-in that QUIZZES THE LISTENER on what they have just learnt. 1-2 lines: a host says it is their turn and asks ONE clear question they can answer in a sentence or two from what the show has taught so far (apply the rule to a tiny made-up example, name the test, say which case decides what), then invites them to type their answer, for example "Type your answer now, you\'ve got thirty seconds. We\'ll wait." The show pauses here until they answer. Give it a "quiz" object: "q" = the question as it appears on screen (one sentence), "a" = the model answer in 1-3 sentences, using only the cards, "cards" = the ids it tests.',
+      '- "reveal": "The Answer": ALWAYS straight after a "check". 2-4 lines: the hosts give the answer and why, in plain words, naming the rule or case, with the encouragement a real presenter would give ("If you said duty of care, take a bow.").',
       def('fulltime', '- "fulltime": "The Full-Time Report": the 3-6 things to remember, said simply, one exam tip, and "the final score".'),
       '- "outro": a warm sign-off and what to listen to or revise next (the theme plays under it automatically).',
       EQ ? (q ? 'RUNNING ORDER (quick refresher): cold (a dilemma that puts the question in a nutshell), welcome (read the exam question out in natural words and say what the listener will be able to argue by the end), explain (the current law, 1-2), case segments for the leading cases, debate, exam, fulltime, outro.'
         : 'RUNNING ORDER (full episode): cold (a dilemma that puts the question in a nutshell), welcome (read the exam question out in natural words and say what the listener will be able to argue by the end), explain (the current law), case segments, tactics if there is a multi-step test, a live cross that applies the law to the context the question names, debate (for and against, with who argues what), a phonein with a common confusion, var, exam, quickfire (3-4 questions), fulltime, outro. Adjust to the material, but keep the variety.')
       : q ? 'RUNNING ORDER (quick refresher): cold, welcome, explain (1-2), one live cross (or a tactics board if the topic is a multi-step test), case segments for the leading cases (minor cases a line or two), quickfire (3 questions), fulltime, outro.'
         : 'RUNNING ORDER (full episode): cold, welcome, explain, tactics, a first live cross, case segments, a phonein, var, a second live cross with a DIFFERENT reporter and a twist (a defence, a limit or a break in the chain), quickfire (4-5 questions), fulltime, outro. Adjust to the material, but keep the variety.',
+      'YOUR TURN CHECK-INS: ' + (q ? '2' : '3-4') + ' "check" segments, each followed at once by its "reveal", spread through the show roughly every ' + (q ? '3' : '4') + ' minutes: each one comes straight after the segment that taught what it tests (an explain, tactics, live or case segment), never before anything has been taught, never two in a row, and not after the quickfire round. Each tests a DIFFERENT key point, so together they cover the core of the show.',
       'HOW IT MUST SOUND (two natural voices read it aloud, so write for the ear):',
       '- A real live radio show: quick back-and-forth (most lines 1-3 sentences; an explanation can run to 4-5), natural reactions ("Oh, I love that.", "Hang on, hang on.", "Exactly!", "Get in!"), contractions, names used to hand over, a running joke or two, real warmth between the hosts. Never stiff, never a lecture, never a list read out.',
       '- Make it sound like two friends genuinely chatting on air, not reading: they react to each other, finish each other\'s points, tease each other, and get properly excited. Use a little natural hesitation ("I mean,", "look,", "honestly,") but sparingly.',
       '- Interruptions: a short line that cuts in before the other person has quite finished ("Wait, wait.", "No! Really?", "Ha! Exactly.") gets "over": true. Listening noises said quietly WHILE the other host is talking ("Mm-hm.", "Yeah.", "Right.", "Ha!") are their own short line with "under": true (under 6 words; at most one in every four or five lines). Never put information in an "under" or "over" line.',
       '- Natural delivery cues: a line may START with one cue in square brackets that the voice actors perform: [laughing], [sigh], [uhm] or [short pause]. Use them like real people would: a genuine laugh at a joke or a callback, a sigh at a tough rule. Sparingly: [laughing] at most once every 8-10 lines.',
+      '- ENERGY: both hosts are high-energy, enthusiastic presenters from the first line to the last. Marcus in particular is ALWAYS lively, upbeat and full of enthusiasm: curious, excitable, quick to react, never flat, tired or bored, even when he is asking a question or Jess is explaining. Give him punchy, animated lines, not limp ones. Never give Marcus "tone": "calm".',
+      '- LIVE COMMENTARY BUILDS like real commentary: the reporter sets the scene, then the play builds to a big moment (a goal, a save, a red card, an overtake: whatever fits the show) with short, rising, breathless lines ("He\'s through. He\'s still going. He shoots!") and settles afterwards. Mark each line\'s intensity with "hype": 1 = building, 2 = big and loud, 3 = the climax at full volume (the crowd erupts); leave it out for calm lines. Use it only in "live" segments, on the reporter\'s lines, once or twice per cross.',
       '- Delivery: "tone": "up" for excited, punchy lines (goals, big reveals, banter); "tone": "calm" for careful explanations of a rule; leave it out otherwise.',
       '- Clarity first: one idea at a time; say the rule in plain words, then the legal words, then an example. Repeat the key test at least twice in different ways across the show ("if you\'ve just tuned in…"). The listener can\'t see anything, so spell out structure ("three things: one…, two…, three…") and never say "as you can see".',
       th === 'football' ? '- The sports analogies are vivid and fun, but each maps exactly onto the law and is explained back in plain legal terms; they are analogies, never presented as law.' : '- The ' + T.name.toLowerCase() + ' analogies are vivid and fun, but each maps exactly onto the law and is explained back in plain legal terms.'
@@ -420,7 +428,7 @@
       th === 'football' ? '- Real football clubs and players may appear only as harmless colour in the commentary. Never present an invented scenario as a real case.' : '- Never present an invented scenario as a real case.',
       '- Cover every ' + (EQ ? 'useful' : 'on-topic') + ' card: put its id in "cards" on the segment that teaches it, and say every case\'s name aloud there.' + (o.brief ? ' Put the ids of the research points a segment uses (r1, r2…) in its "cards" too.' : ''),
       'LENGTH: about ' + words + ' words of speech in total (' + (q ? 'roughly 7-9 minutes' : 'roughly 14-18 minutes') + '); never more than ' + Math.round(words * 1.1) + '. Spend the words on the core rules and leading cases; cover less detail rather than rushing.',
-      'Reply with ONLY JSON: {"plan": {"bigIdea": "", "elements": [""], "misconceptions": [""], "analogy": ""}, "title": "a catchy episode title, under 60 characters", "offTopic": ["ids"], "segments": [{"kind": "", "title": "a short, fun segment title", "cards": ["ids"], "ground": "", "caller": {"name": "", "from": "", "gender": "f|m"}, "lines": [{"who": "jess", "text": "", "tone": "", "over": false, "under": false, "pause": 0, "roar": false}]}]}',
+      'Reply with ONLY JSON: {"plan": {"bigIdea": "", "elements": [""], "misconceptions": [""], "analogy": ""}, "title": "a catchy episode title, under 60 characters", "offTopic": ["ids"], "segments": [{"kind": "", "title": "a short, fun segment title", "cards": ["ids"], "ground": "", "caller": {"name": "", "from": "", "gender": "f|m"}, "quiz": {"q": "", "a": "", "cards": ["ids"]}, "lines": [{"who": "jess", "text": "", "tone": "", "hype": 0, "over": false, "under": false, "pause": 0, "roar": false}]}]} ("quiz" only on "check" segments)',
       '', 'CARDS (id | type | name | topic | citation | facts | rule | exam use):',
       pool.map(function (e) { return '[' + e.id + '] ' + e.type + ' | ' + e.name + ' | ' + e.topic + ' | ' + (e.citation || '') + ' | ' + vdClip(e.facts, 600) + ' | ' + vdClip(e.ratio, 700) + ' | ' + vdClip(e.strategy, 300); }).join('\n') || '(no cards)'
     ]).concat(o.brief ? ['', 'VERIFIED RESEARCH (id | kind | who | work | point):', o.brief.points.map(function (x) { return '[' + x.id + '] ' + x.kind + ' | ' + (x.who || '-') + ' | ' + (x.work || '-') + ' | ' + x.text; }).join('\n')] : []);
@@ -542,7 +550,7 @@
     });
   }
   function pcWordCount(segs) { return segs.reduce(function (n, s) { return n + pcSegText(s).split(/\s+/).length; }, 0); }
-  function pcEstSeg(sg) { return sg.lines.reduce(function (n, l) { return n + l.text.split(/\s+/).length / 2.65 + 0.35 + l.pause + (l.roar ? 1.6 : 0); }, 0) + ({ ident: 9, outro: 6, live: 2, phonein: 1.5 }[sg.kind] || 1.4); }
+  function pcEstSeg(sg) { return sg.lines.reduce(function (n, l) { return n + l.text.split(/\s+/).length / 2.65 + 0.35 + l.pause + (l.roar ? 1.6 : 0); }, 0) + ({ ident: 9, outro: 6, live: 2, phonein: 1.5, check: 1.8 }[sg.kind] || 1.4); }
 
   /* ---- recording (the on-device voices + the sound desk) ---- */
   function pcVoice(who, sg) {
@@ -617,12 +625,12 @@
   function pcSegClips(p, i) {
     var sg = p.segs[i];
     return Promise.all(sg.lines.map(function (l, li) {
-      var voice = pcVoice(l.who, sg), speed = Math.round(PC_CAST[l.who].speed * (l.tone === 'up' ? 1.07 : l.tone === 'calm' ? 0.94 : 1) * 100) / 100;
+      var voice = pcVoice(l.who, sg), speed = Math.round(PC_CAST[l.who].speed * (l.tone === 'up' ? 1.07 : l.tone === 'calm' ? 0.94 : 1) * (1 + 0.04 * (l.hype || 0)) * 100) / 100;
       return Promise.all(pcChunks(pcSay(l.text)).map(function (ch, k) { return pvSay('pc|' + p.id + '|' + i + '|' + li + '|' + k + '|' + voice + '|' + speed, ch, voice, speed, false, true); })).then(function (parts) {
         parts = parts.map(pcTrim);
         var gap = Math.round(PC_SR * 0.09), n = parts.reduce(function (a, x) { return a + x.length; }, 0) + gap * (parts.length - 1), audio = new Float32Array(n), at = 0;
         parts.forEach(function (x) { audio.set(x, at); at += x.length + gap; });
-        return { li: li, who: l.who, kind: PC_CAST[l.who].kind, audio: audio, pause: l.pause, roar: l.roar, over: l.over, under: l.under };
+        return { li: li, who: l.who, kind: PC_CAST[l.who].kind, audio: audio, pause: l.pause, roar: l.roar, over: l.over, under: l.under, hype: l.hype || 0 };
       });
     }));
   }
@@ -631,7 +639,7 @@
     var cur = get(i);
     // While this segment is mixed and encoded, the engines are already working on the next two.
     [i + 1, i + 2].forEach(function (k) { if (p.segs[k]) get(k); });
-    return cur.then(function (cs) { rec.clips[i] = null; return pcMixSegment(Object.assign({}, sg, { amb: pcT(p).amb }), cs, { seed: i + 1 }); }, function (err) {
+    return cur.then(function (cs) { rec.clips[i] = null; return pcMixSegment(Object.assign({}, sg, { amb: pcT(p).amb, venue: pcT(p).venue }), cs, { seed: i + 1 }); }, function (err) {
       // Another window (an explainer video) may have cleared the voice queue: try again.
       if (!rec.cancelled && err && err.code === 'stopped' && tries < 2) { rec.clips = {}; return pcRecordSeg(p, sg, i, rec, tries + 1); }
       throw err;
@@ -664,12 +672,13 @@
     if (pc.audio) return pc.audio;
     var a = pc.audio = new Audio(); a.preload = 'auto';
     a.addEventListener('ended', function () {
+      if (pc.pi >= 0 && !pcQuizWaiting() && pcQuizSeg(pc.pi)) { pcQuizStop(pc.pi); return; }
       if (pc.pi >= 0) { var nx = pc.pi + 1, st = pcStarts(); if (nx < pc.cur.segs.length) { if (pc.rec.parts[nx]) pcPlayAt(st[nx]); else { pc.wait = st[nx]; pcUI(); } return; } }
       pc.playing = false; pc.ended = true; pcUI();
     });
     a.addEventListener('timeupdate', function () { pcTick(); });
     a.addEventListener('play', function () { pc.playing = true; pcUI(); });
-    a.addEventListener('pause', function () { if (!a.ended && pc.wait == null) { pc.playing = false; pcUI(); } });
+    a.addEventListener('pause', function () { if (!a.ended && pc.wait == null && !pc.quizStopping) { pc.playing = false; pcUI(); } });
     return a;
   }
   function pcReady(t) { var r = pc.rec; if (!r) return false; if (r.full) return true; var st = pcStarts(); for (var i = 0; i < r.durs.length; i++) if (t < st[i + 1] - 0.05) return !!r.parts[i]; return false; }
@@ -699,16 +708,18 @@
   function pcToggle() {
     if (!pc.cur) return;
     if (pcCallToggle()) return;
+    if (pc.quiz && pc.quiz.phase === 'ask') { pcQuizSubmit(); return; }
     if (pc.engine === 'claude' && pc.tts) { if (pc.live) pcLivePause(); else pcLivePlay(pc.seg || 0); return; }
     if (pc.playing) pcPause(); else pcPlayAt(pc.ended ? 0 : pcNow());
   }
-  function pcStop() { if (pc.callAudio) { pc.callAudio.pause(); pc.callPlaying = null; } pc.wait = null; pcLiveStop(); if (pc.audio) { pc.audio.pause(); } pc.playing = false; pcMini(); }
+  function pcStop() { if (pc.quiz && pc.quiz.phase === 'ask') pcQuizClose(); if (pc.callAudio) { pc.callAudio.pause(); pc.callPlaying = null; } pc.wait = null; pcLiveStop(); if (pc.audio) { pc.audio.pause(); } pc.playing = false; pcMini(); }
   function pcSegAt(t) { var st = pcStarts(), i = 0; while (i < st.length - 2 && t >= st[i + 1]) i++; return i; }
   function pcLineAt(si, t) { var tm = pc.rec && pc.rec.times[si], st = pcStarts()[si], li = 0; if (!tm) return null; for (var k = 0; k < tm.length; k++) if (t >= st + tm[k] - 0.1) li = k; return li; }
   function pcTick() {
     if (!pc.cur || pc.live) return;
     var t = pcNow(), si = pcSegAt(t), li = pcLineAt(si, t);
     if (pc.callNext && pc.playing && si !== pc.callAtSeg) { pcCallPlay(pc.callNext); return; }
+    if (pc.playing && !pcQuizWaiting() && pcQuizSeg(si) && t >= pcStarts()[si + 1] - 0.45) { pcQuizStop(si); return; }
     var bar = $('#pcFill'), lab = $('#pcTime'), tot = pcStarts().slice(-1)[0];
     if (bar) bar.style.width = Math.min(100, t / Math.max(1, tot) * 100) + '%';
     if (lab) lab.textContent = pcFmt(t) + ' / ' + (pc.rec && pc.rec.done ? '' : '~') + pcFmt(tot);
@@ -783,9 +794,9 @@
   }
   function pcFxBuffer(sg, part) {
     // Render the music or sting for a segment once, to play live under the Claude voices.
-    var amb = pc.cur ? pcT(pc.cur).amb : 'crowd', key = sg.kind + '|' + part + '|' + amb; pc.fx = pc.fx || {};
+    var amb = pc.cur ? pcT(pc.cur).amb : 'crowd', venue = pc.cur ? pcT(pc.cur).venue || '' : '', key = sg.kind + '|' + part + '|' + amb + '|' + venue; pc.fx = pc.fx || {};
     if (pc.fx[key]) return pc.fx[key];
-    pcAmb = amb;
+    pcAmb = amb; pcVenue = venue || (amb === 'crowd' ? 'stadium' : amb === 'quiet' ? 'wild' : 'room');
     var len = part === 'theme' ? 11 : part === 'outro' ? 7 : part === 'crowd' ? 14 : 3, ctx = pcOffline(len);
     if (part === 'theme') pcTheme(ctx, ctx.destination, 0.05, 0, 0.6);
     else if (part === 'outro') pcTheme(ctx, ctx.destination, 0.05, 2, 0.6);
@@ -823,14 +834,14 @@
             if (!still() || !run.length) return;
             return speakRun(i, run).then(function () {
               var last = run[run.length - 1].l;
-              if (last.pause && still()) { var c2 = pcOffline(last.pause + 0.2); for (var x = 0; x < last.pause * 2; x++) pcTick(c2, c2.destination, 0.1 + x * 0.5, 0.35, x % 2); return pcRender(c2).then(function (b) { return pcFxPlay(b); }); }
+              if (last.pause && still()) { var c2 = pcOffline(last.pause + 0.2); for (var x = 0; x < last.pause * 2; x++) pcClock(c2, c2.destination, 0.1 + x * 0.5, 0.35, x % 2); return pcRender(c2).then(function (b) { return pcFxPlay(b); }); }
             });
           });
         }, Promise.resolve());
       }).then(function () {
         if (crowd) { try { crowd.stop(); } catch (e) { /* ignore */ } }
         if (sg.kind === 'outro' && still()) return pcFxBuffer(sg, 'outro').then(function (b) { return pcFxPlay(b); });
-      }).then(function () { playSeg(i + 1); }, function () { if (still()) { pc.live = false; pc.playing = false; pcUI(); } });
+      }).then(function () { return still() && pcQuizSeg(i) ? pcQuizAsk(i) : null; }).then(function () { playSeg(i + 1); }, function () { if (still()) { pc.live = false; pc.playing = false; pcUI(); } });
     };
     playSeg(from || 0);
   }
@@ -849,6 +860,104 @@
     if (pc.tts) pc.tts.stop().then(null, function () {});
   }
 
+  /* ---- "Your Turn": quiz check-ins while you listen ----
+     A "check" segment ends on a question to you. The show stops (the hosts go quiet), you get 30 seconds to type an answer
+     (or press Submit sooner), then it plays on into "The Answer", where the hosts give it. Meanwhile Claude marks what you
+     wrote against your own cards and the model answer (never anything else), and it counts in your study memory. */
+  var PC_QUIZ_SECS = 30;
+  function pcQuizWaiting() { return !!(pc.quiz && pc.quiz.phase === 'ask'); }   // a result panel left open never blocks the next check-in
+  function pcQuizSeg(i) { var sg = pc.cur && pc.cur.segs[i]; return sg && sg.kind === 'check' && sg.quiz && pc.quizOn && !pc.quizDone[i] ? sg : null; }
+  // The recorded episode: pause at the end of the check-in, then carry on from the start of the next segment.
+  function pcQuizStop(i) {
+    pc.quizStopping = true; if (pc.audio) pc.audio.pause(); pc.quizStopping = false;
+    var cur = pc.cur;
+    pcQuizAsk(i).then(function () { if (pc.cur === cur && !pc.playing && pc.wait == null) pcPlayAt(pcStarts()[i + 1] + 0.01); });
+  }
+  function pcQuizAsk(i) {
+    var sg = pc.cur.segs[i], n = pc.cur.segs.filter(function (x) { return x.quiz; }), k = n.indexOf(sg);
+    pcQuizClose();
+    return new Promise(function (resolve) {
+      var qz = pc.quiz = { i: i, q: sg.quiz.q, a: sg.quiz.a, cards: sg.quiz.cards, num: k + 1, of: n.length, left: PC_QUIZ_SECS, typed: '', phase: 'ask', go: resolve };
+      qz.timer = setInterval(function () {
+        if (pc.quiz !== qz) { clearInterval(qz.timer); return; }
+        qz.left--; var el = $('#pcQuizLeft'); if (el) el.textContent = qz.left + 's';
+        var bar = $('#pcQuizBar'); if (bar) bar.style.width = (qz.left / PC_QUIZ_SECS * 100) + '%';
+        if (qz.left <= 0) pcQuizSubmit();
+      }, 1000);
+      // Listening with the window closed: bring the player back so you can answer.
+      var m = $('#pcModal'); if (m && m.hidden) { pc.view = 'play'; openPodcast(); }
+      pcQuizUI(); pcUI();
+      setTimeout(function () { var ta = $('#pcQuizA'); if (ta && pc.quiz === qz) try { ta.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }, 60);
+      if ('mediaSession' in navigator) try { navigator.mediaSession.metadata && (navigator.mediaSession.metadata.artist = 'Your Turn: answer on screen'); } catch (e) { /* ignore */ }
+    });
+  }
+  function pcQuizSubmit(skip) {
+    var qz = pc.quiz; if (!qz || qz.phase !== 'ask') return;
+    clearInterval(qz.timer);
+    var ta = $('#pcQuizA'); if (ta) qz.typed = ta.value;
+    qz.typed = skip ? '' : String(qz.typed || '').trim().slice(0, 2000);
+    pc.quizDone[qz.i] = true;
+    qz.phase = qz.typed ? (claudeCaps.sample ? 'marking' : 'self') : 'skipped';
+    var go = qz.go; qz.go = null;
+    pcQuizUI();
+    if (go) go();   // the hosts carry on with the answer while it's marked
+    if (qz.phase === 'marking') pcQuizMark(qz);
+  }
+  function pcQuizCards(qz) { return (qz.cards || []).map(byId).filter(Boolean); }
+  function pcQuizPrompt(qz) {
+    var cards = pcQuizCards(qz);
+    return [
+      'PODCAST CHECK-IN MARK',
+      'A law student listening to a revision podcast was asked a quick check-in question and typed an answer in 30 seconds. Mark it fairly: judge ONLY against the model answer and the student\'s own revision cards below; do not add, assume or correct law from anywhere else. It is a quick spoken-style check, so reward the right idea in their own words and don\'t penalise spelling or brevity. UK spelling.',
+      '', 'QUESTION: ' + qz.q, 'MODEL ANSWER: ' + qz.a, '',
+      cards.length ? cards.map(function (c) { return 'CARD [' + c.id + ']\n' + entryNotes(c); }).join('\n\n') : '(no cards)',
+      '', 'STUDENT\'S ANSWER\n' + qz.typed, '',
+      'Reply with ONLY JSON: {"verdict": "knew" | "partly" | "missed", "feedback": "one or two encouraging sentences: what they got right and the one thing to fix", "missed": [key points from the model answer they left out, each under 15 words, at most 3], "wrong": [anything they said that contradicts the cards, at most 2]}'
+    ].join('\n');
+  }
+  function pcQuizMark(qz) {
+    claudeCaps.sample.json(pcQuizPrompt(qz), { modelTier: 'quick', cache: false }).then(function (r) {
+      var list = function (x) { return (Array.isArray(x) ? x : []).map(function (v) { return cleanString(v, 200); }).filter(Boolean).slice(0, 3); };
+      qz.verdict = r && ['knew', 'partly', 'missed'].indexOf(r.verdict) !== -1 ? r.verdict : 'partly';
+      qz.feedback = cleanString(r && r.feedback, 500); qz.missed = list(r && r.missed); qz.wrong = list(r && r.wrong);
+      qz.phase = 'done'; pcQuizRecord(qz); pcQuizUI();
+    }, function (err) {
+      if (err && (err.code === 'not_granted' || err.code === 'sampling_disabled')) claudeCaps.sample = null;
+      qz.phase = 'self'; qz.error = sampleErrorText(err); pcQuizUI();
+    });
+  }
+  function pcQuizSelf(v) { var qz = pc.quiz; if (!qz || qz.phase !== 'self') return; qz.verdict = v === 'knew' || v === 'partly' ? v : 'missed'; qz.phase = 'done'; qz.self = true; pcQuizRecord(qz); pcQuizUI(); }
+  // It counts like a quick-test card: knew 1, partly 0.5, missed 0 (feeds your weak spots and suggestions).
+  function pcQuizRecord(qz) {
+    pc.quizLog.push({ i: qz.i, verdict: qz.verdict });
+    var score = qz.verdict === 'knew' ? 1 : qz.verdict === 'partly' ? 0.5 : 0;
+    if (typeof memoryFlash === 'function') pcQuizCards(qz).forEach(function (c) { try { memoryFlash(c.id, score); } catch (e) { /* ignore */ } });
+  }
+  // Closing never restarts the show (switching episode, stopping): a check-in still waiting is simply dropped.
+  function pcQuizClose() { if (pc.quiz) { clearInterval(pc.quiz.timer); pc.quiz = null; } pcQuizUI(); }
+  function pcQuizUI() { var el = $('#pcQuiz'); if (el) el.innerHTML = pcQuizHTML(); }
+  function pcQuizHTML() {
+    var qz = pc.quiz; if (!qz) return '';
+    var head = '<div class="pc-quiz-head"><b>🎯 Your Turn</b><span>Check-in ' + qz.num + ' of ' + qz.of + '</span>' + (qz.phase === 'ask' ? '<span class="pc-quiz-left" id="pcQuizLeft">' + qz.left + 's</span>' : '<button type="button" class="btn btn-sm btn-ghost" data-pc="quizClose" title="Close">✕</button>') + '</div>';
+    var q = '<p class="pc-quiz-q">' + esc(qz.q) + '</p>';
+    if (qz.phase === 'ask') return '<div class="pc-quiz">' + head + '<div class="pc-quiz-clock"><i id="pcQuizBar" style="width:' + (qz.left / PC_QUIZ_SECS * 100) + '%"></i></div>' + q +
+      '<textarea class="input" id="pcQuizA" rows="3" maxlength="2000" placeholder="Type your answer… (Enter to submit)">' + esc(qz.typed) + '</textarea>' +
+      '<div class="pc-call-btns"><span class="muted pc-quiz-note">The hosts are waiting for you.</span><button type="button" class="btn btn-sm btn-ghost" data-pc="quizSkip">Skip</button><button type="button" class="btn btn-sm btn-primary" data-pc="quizSubmit">Submit</button></div></div>';
+    var mine = qz.typed ? '<div class="pc-quiz-mine"><b>You said:</b> ' + esc(qz.typed) + '</div>' : '<div class="pc-quiz-mine muted">No answer this time.</div>';
+    var model = '<div class="fl-check-sec model"><b>Model answer (from your cards)</b><p>' + esc(qz.a) + '</p></div>';
+    var body = '';
+    if (qz.phase === 'marking') body = '<div class="fl-check"><span><span class="spinner"></span> Claude is marking your answer against your cards…</span></div>';
+    else if (qz.phase === 'self') body = '<div class="fl-check">' + (qz.error ? '<span class="warn">' + esc(qz.error) + '</span>' : '') + model + '<div class="pc-call-btns"><span class="muted">How did you do?</span><button type="button" class="btn btn-sm" data-pc="quizSelf" data-v="missed">✗ Not yet</button><button type="button" class="btn btn-sm" data-pc="quizSelf" data-v="partly">~ Partly</button><button type="button" class="btn btn-sm btn-primary" data-pc="quizSelf" data-v="knew">✓ Got it</button></div></div>';
+    else if (qz.phase === 'skipped') body = '<div class="fl-check">' + model + '</div>';
+    else {
+      var word = { knew: '✓ You knew it', partly: '~ Partly there', missed: '✗ Not yet' }[qz.verdict];
+      var sec = function (cls, title, items) { return items && items.length ? '<div class="fl-check-sec ' + cls + '"><b>' + title + '</b><ul>' + items.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>' : ''; };
+      body = '<div class="fl-check v-' + qz.verdict + '"><div class="fl-check-head">' + (qz.self ? 'You marked it' : 'Claude\'s check') + ': <b>' + word + '</b>' + (qz.self ? '' : ' <small>(judged only against your cards)</small>') + '</div>' + (qz.feedback ? '<p>' + esc(qz.feedback) + '</p>' : '') + sec('miss', 'Also worth saying', qz.missed) + sec('bad', 'Not what your cards say', qz.wrong) + model + '</div>';
+    }
+    var score = pc.quizLog.length ? '<small class="muted">So far this episode: ' + pc.quizLog.filter(function (x) { return x.verdict === 'knew'; }).length + ' of ' + pc.quizLog.length + ' right' + (pc.quizLog.some(function (x) { return x.verdict === 'partly'; }) ? ', ' + pc.quizLog.filter(function (x) { return x.verdict === 'partly'; }).length + ' partly' : '') + '.</small>' : '';
+    return '<div class="pc-quiz">' + head + q + mine + body + score + '</div>';
+  }
+
   /* ---- the window ---- */
   function openPodcast() {
     pcLoadTts(); pcStorage(); pcDevice();
@@ -857,6 +966,7 @@
   }
   function pcOpen(p) {
     if (pc.cur && pc.cur.id !== p.id) { pcStop(); if (pc.url) { URL.revokeObjectURL(pc.url); pc.url = ''; } pc.pi = -1; if (pc.audio) pc.audio.removeAttribute('src'); }
+    if (!pc.cur || pc.cur.id !== p.id) { pcQuizClose(); pc.quizDone = {}; pc.quizLog = []; }
     pc.cur = p; pc.seg = 0; pc.line = null; pc.pos = 0; pc.ended = false; pc.view = 'play';
     pcMakeArt(p);
     if (pc.rec && pc.rec.p && pc.rec.p.id !== p.id) { pc.rec.cancelled = true; pc.rec = null; }
@@ -967,7 +1077,7 @@
         '<div class="pc-meta">' + (p.module ? esc(MODULE_LABEL[p.module]) + ' · ' : '') + (p.length === 'quick' ? 'Quick refresher' : 'Full episode') + ' · <b class="vd-cov">covers ' + c.covered + (c.added ? ' + ' + c.added : '') + ' of ' + plural(c.cards, 'card') + '</b>' + (c.added ? ' (' + c.added + ' added in "From the Notebook")' : '') + (c.flagged ? ' · <b class="vd-bad">' + c.flagged + ' case name' + (c.flagged > 1 ? 's' : '') + ' to check</b>' : '') + (c.offTopic ? ' · ' + c.offTopic + ' off-topic left out' : '') + (p.checked >= 0 ? ' · <b class="vd-cov">fact-checked</b>' : '') + '</div>' +
         '<div class="pc-seg" id="pcSegNow"></div><div class="pc-cast" id="pcCast">' + pcCastHTML() + '</div></div></div>' +
         '<div class="pc-bar"><div class="pc-track" id="pcTrack"><div class="pc-fill" id="pcFill"></div><div class="pc-ticks" id="pcTicks"></div></div><span class="pc-time" id="pcTime">0:00</span></div>' +
-        '<div class="pc-ctl" id="pcCtl"></div><div class="pc-rec" id="pcRec"></div><div id="pcStudio"></div><div id="pcCall"></div>' +
+        '<div class="pc-ctl" id="pcCtl"></div><div id="pcQuiz">' + pcQuizHTML() + '</div><div class="pc-rec" id="pcRec"></div><div id="pcStudio"></div><div id="pcCall"></div>' +
         '<div class="seg pc-tabs"><button type="button" class="seg-btn' + (pc.tab === 'chapters' ? ' on' : '') + '" data-pc="tab" data-t="chapters">Running order</button><button type="button" class="seg-btn' + (pc.tab === 'script' ? ' on' : '') + '" data-pc="tab" data-t="script">Transcript</button><button type="button" class="seg-btn' + (pc.tab === 'voices' ? ' on' : '') + '" data-pc="tab" data-t="voices">Voices</button>' + (p.refs.length || p.question ? '<button type="button" class="seg-btn' + (pc.tab === 'sources' ? ' on' : '') + '" data-pc="tab" data-t="sources">Sources</button>' : '') + '</div>' +
         '<div class="pc-list" id="pcList"></div>';
       foot.innerHTML = '<button type="button" class="btn" data-pc="list">← All episodes</button><span class="spacer"></span><button type="button" class="btn" data-close>Close</button>';
@@ -1014,6 +1124,7 @@
       (live ? '' : '<button type="button" class="pc-b" data-pc="fwd" title="Forward 30 seconds">30↻</button>') + '<button type="button" class="pc-b" data-pc="next" title="Next segment">⏭</button>' +
       '<label class="vd-sel">Speed <select id="pcRate">' + PC_RATES.map(function (r) { return '<option value="' + r[0] + '"' + (r[0] === pc.rate ? ' selected' : '') + '>' + r[1] + '</option>'; }).join('') + '</select></label>' +
       (pc.tts ? '<label class="vd-sel">Voices <select id="pcEngine"><option value="record"' + (live ? '' : ' selected') + '>Recorded episode (best)</option><option value="claude"' + (live ? ' selected' : '') + '>Claude studio voices (live)</option></select></label>' : '') +
+      (pc.cur.segs.some(function (x) { return x.quiz; }) ? '<label class="vd-sel" title="Stop at each Your Turn check-in so you can type your answer"><input type="checkbox" id="pcQuizOn"' + (pc.quizOn ? ' checked' : '') + '> Quiz me as I listen</label>' : '') +
       (!live && rec && rec.done ? '<button type="button" class="btn btn-sm" data-pc="save" title="Save the episode as an audio file for your phone">⬇ Save audio</button>' : '');
     var r = $('#pcRec');
     if (r) {
@@ -1108,6 +1219,10 @@
     else if (a === 'call') { pc.callOpen = true; pcCallUI(); var q = $('#pcCallQ'); if (q) q.focus(); }
     else if (a === 'callCancel') { pc.callOpen = false; pcCallUI(); }
     else if (a === 'callSend') pcCallSend();
+    else if (a === 'quizSubmit') pcQuizSubmit();
+    else if (a === 'quizSkip') pcQuizSubmit(true);
+    else if (a === 'quizClose') pcQuizClose();
+    else if (a === 'quizSelf') pcQuizSelf(el.getAttribute('data-v'));
     else if (a === 'callPlay') pcCallPlay(el.getAttribute('data-id'));
     else if (a === 'callToggle') pcCallToggle();
     else if (a === 'callEnd') pcCallEnd();
@@ -1138,6 +1253,7 @@
       if (pp.engine === 'claude') pc.engine = 'claude';
       if (PC_THEMES[pp.theme] || pp.theme === 'surprise') pc.theme = pp.theme;
       if (pp.length === 'quick') pc.length = 'quick';
+      if (pp.quiz === false) pc.quizOn = false;
       if (pp.studio === 'flash' || pp.studio === 'off') pc.studioModel = pp.studio;
     } catch (e) { /* ignore */ }
     $('#pcBtn').addEventListener('click', function () { openPodcast(); });
@@ -1150,6 +1266,7 @@
       if (pcReady(t)) pcPlayAt(t); else toast('That part is still being recorded.');
     });
     document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter' && !ev.shiftKey && ev.target && ev.target.id === 'pcQuizA') { ev.preventDefault(); pcQuizSubmit(); return; }
       if ((ev.key === ' ' || ev.key === 'k') && !m.hidden && topModal() === m && pc.view === 'play' && !(ev.target.closest && ev.target.closest('input, select, textarea, button, [contenteditable]'))) { ev.preventDefault(); pcToggle(); }
     });
     m.addEventListener('change', function (ev) {
@@ -1159,6 +1276,7 @@
       else if (t.id === 'pcRate') { pc.rate = +t.value || 1; pcPref('rate', pc.rate); if (pc.audio) { pc.audio.playbackRate = pc.rate; pc.audio.defaultPlaybackRate = pc.rate; } if (pc.live && pc.tts && pc.tts.setRate) pc.tts.setRate(pc.rate).then(null, function () {}); }
       else if (t.id === 'pcEngine') { pcStop(); pc.engine = t.value === 'claude' ? 'claude' : 'record'; pcPref('engine', pc.engine); if (pc.engine === 'record' && pc.cur) pcRecord(pc.cur); renderPodcast(); }
       else if (t.id === 'pcFollow') pc.follow = t.checked;
+      else if (t.id === 'pcQuizOn') { pc.quizOn = t.checked; pcPref('quiz', pc.quizOn); }
       else if (t.id === 'pcStudioModel') { pc.studioModel = t.value; pcPref('studio', t.value); toast(t.value === 'off' ? 'New episodes will use the free voices only.' : 'New episodes go to the studio with Google ' + (t.value === 'flash' ? 'Flash' : 'Pro') + ' voices.'); }
       else if (t.matches('[data-pcvoice]')) {
         var w = t.getAttribute('data-pcvoice'); if (t.value) pc.voices[w] = t.value; else delete pc.voices[w];
@@ -1169,6 +1287,7 @@
     });
     var deb = null;
     m.addEventListener('input', function (ev) {
+      if (ev.target.id === 'pcQuizA') { if (pc.quiz) pc.quiz.typed = ev.target.value; return; }
       if (ev.target.id === 'pcQ' || ev.target.id === 'pcLeads') {
         if (ev.target.id === 'pcQ') pc.question = ev.target.value; else pc.leads = ev.target.value;
         clearTimeout(deb); deb = setTimeout(function () {

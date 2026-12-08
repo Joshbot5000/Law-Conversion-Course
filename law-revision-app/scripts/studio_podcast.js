@@ -27,14 +27,14 @@ const CAST = {
 let BASE = 'A British sports-radio talk show called Extra Time on Ratio FM. Everyone speaks with natural British accents. ' +
   'It must sound completely real and unscripted: relaxed, warm, quick back-and-forth, genuine reactions and laughter, natural breaths and pace. ';
 const STYLE = {
-  studio: 'Jess and Marcus are old friends and co-hosts having a great time in the studio: playful banter, real laughs, and clear, confident explanations.',
+  studio: 'Jess and Marcus are old friends and co-hosts having a great time in the studio: playful banter, real laughs, and clear, confident explanations. Both are high-energy, enthusiastic presenters, bright and animated on every single line, never flat, tired or bored.',
   ground: 'A football reporter live at a packed, noisy stadium, delivering breathless, excited match commentary into a microphone, voice rising at the big moments.',
   phone: 'A listener calling into the radio phone-in: friendly, a little nervous, talking down the phone line.'
 };
 // Who each voice is: sent with every request so accents stay put (Google's voices aren't tied to an accent on their own).
 const WHO = {
   jess: 'Jess is a woman from London in her thirties with a warm, natural British (south-east English) accent.',
-  marcus: 'Marcus is a man from London in his forties with a natural British (London) accent, ALWAYS British, never American, from his first word to his last.',
+  marcus: 'Marcus is a man from London in his forties with a natural British (London) accent, ALWAYS British, never American, from his first word to his last. He is a bundle of energy: enthusiastic, upbeat and excitable on EVERY line, with a big, smiling, animated voice that never drops into a flat, bored or tired tone, even when he asks a question.',
   dave: 'Dave is a gruff northern English football reporter in his fifties.',
   stuart: 'Stuart is a young, excitable English football reporter from the Midlands.',
   priya: 'Priya is a calm, sharp British football reporter from London.',
@@ -43,6 +43,7 @@ const WHO = {
 const PACE = 'Everyone speaks at a natural, steady radio pace, like real presenters on BBC Radio 5 Live or talkSPORT: about 165 words a minute, the same pace all the way through, neither rushed nor slow. ';
 const KIND_MOOD = { cold: 'Intriguing and punchy, drawing the listener in, at exactly the same normal radio pace as the rest of the show: no slow, drawn-out delivery and no long dramatic pauses. ', explain: 'Clear and confident when explaining, still lively and at normal radio pace. ', case: 'Telling a story vividly, like recounting a famous match, at normal radio pace. ',
 call: 'Taking a listener\'s call live: warm and attentive, then explaining clearly at normal radio pace. ',   quickfire: 'Upbeat game-show energy. ', fulltime: 'Warm and upbeat, wrapping up. ', outro: 'Warm, cheerful sign-off. ', tactics: 'Animated, like pundits breaking down a goal on the tactics board. ',
+  check: 'Bright and encouraging, handing over to the listener, at exactly the same brisk, normal radio pace as the rest of the show: no slow, drawn-out delivery and no dramatic pauses. ', reveal: 'Warm and lively, giving the answer with a smile, at normal radio pace. ',
   debate: 'A lively, good-natured debate: each host argues their side with conviction, then they weigh it up fairly. ', exam: 'Focused and encouraging, like a great tutor walking through how to answer, at normal radio pace. ' };
 // The show's theme (the app's js_pcthemes.js): football keeps the original words; other themes change the show's name and the reporters' setting.
 function applyTheme(key) {
@@ -75,6 +76,8 @@ function curlJSON(url, body) {
 // Words actually spoken (delivery cues in brackets don't count).
 function pcSayWords(t) { return String(t).replace(/\[[a-z ]{2,24}\]/gi, ' ').split(/\s+/).filter(Boolean).length; }
 const ENDCUE = [' [short pause]', ' [medium pause]', ' [long pause]'];
+// A commentary line's intensity (hype 1-3 from the script) as a delivery cue Google performs: building, then the climax.
+const hyped = l => (l.hype >= 3 ? '[shouting] ' : l.hype ? '[excited] ' : '') + l.text;
 // What Google charges (Cloud Text-to-Speech, Gemini-TTS, US dollars per million tokens; audio = 25 tokens a second; text ≈ 4
 // characters a token). Every answered request counts, retakes included. Check https://cloud.google.com/text-to-speech/pricing.
 const PRICE = { pro: { in: 1.0, out: 20.0 }, flash: { in: 0.5, out: 10.0 } };
@@ -83,15 +86,16 @@ async function speak(block, model, tries = 0, again = 0) {
   const sp = [...new Set(block.lines.map(l => l.who))];
   const voiceOf = w => w === 'caller' && block.callerF ? CAST.caller.voiceF : CAST[w].voice;
   const alias = w => (w === 'caller' ? (block.callerName || 'Caller') : CAST[w].name).replace(/[^A-Za-z]/g, '') || 'Caller';
-  const prompt = BASE + PACE + block.kinds.map(k => STYLE[k]).join(' ') + (block.kind === 'mixed' ? ' The host is in the studio; the other speaker is on a live line from elsewhere, and each keeps exactly the same voice, accent and energy on every turn.' : '') + ' ' + (KIND_MOOD[block.segKind] || '') + sp.map(w => WHO[w]).join(' ');
+  const BUILD = block.lines.some(l => l.hype) ? ' Like real live commentators, the reporter\'s energy follows the action: calm when setting the scene, then, as the big moment builds, faster, louder and more breathless line by line, rising to a full-throated, near-shouting climax on the biggest moment, then settling back down. Lines marked [excited] are building; lines marked [shouting] are the climax.' : '';
+  const prompt = BASE + PACE + BUILD + block.kinds.map(k => STYLE[k]).join(' ') + (block.kind === 'mixed' ? ' The host is in the studio; the other speaker is on a live line from elsewhere, and each keeps exactly the same voice, accent and energy on every turn.' : '') + ' ' + (KIND_MOOD[block.segKind] || '') + sp.map(w => WHO[w]).join(' ');
   const voice = { languageCode: 'en-GB', modelName: MODELS[model] };
   const input = { prompt };
   if (sp.length === 2) {
     voice.multiSpeakerVoiceConfig = { speakerVoiceConfigs: sp.map(w => ({ speakerAlias: alias(w), speakerId: voiceOf(w) })) };
-    input.multiSpeakerMarkup = { turns: block.lines.map((l, i) => ({ speaker: alias(l.who), text: l.text + (i === block.lines.length - 1 ? ENDCUE[again] : '') })) };
+    input.multiSpeakerMarkup = { turns: block.lines.map((l, i) => ({ speaker: alias(l.who), text: hyped(l) + (i === block.lines.length - 1 ? ENDCUE[again] : '') })) };
   } else {
     voice.name = voiceOf(sp[0]);
-    input.text = block.lines.map(l => l.text).join(' ') + ENDCUE[again];
+    input.text = block.lines.map(hyped).join(' ') + ENDCUE[again];
   }
   const r = await curlJSON('https://texttospeech.googleapis.com/v1/text:synthesize', { input, voice, audioConfig: { audioEncoding: 'LINEAR16', sampleRateHertz: SR } });
   if (r.error) {
@@ -164,7 +168,7 @@ function pace(pcm, words) {
   pcm = squeeze(pcm);
   const now = wpm(pcm, words);
   if (!now || (now >= LOW_WPM && now <= HIGH_WPM) || words < 8) return Promise.resolve({ pcm, now, factor: 1 });
-  const factor = Math.max(0.8, Math.min(1.18, TARGET_WPM / now)), id = path.join(os.tmpdir(), 'pace-' + process.pid + '-' + Math.random().toString(36).slice(2));
+  const factor = Math.max(0.8, Math.min(1.3, TARGET_WPM / now)), id = path.join(os.tmpdir(), 'pace-' + process.pid + '-' + Math.random().toString(36).slice(2));
   fs.writeFileSync(id + '.raw', Buffer.from(pcm.buffer, pcm.byteOffset, pcm.byteLength));
   return new Promise((resolve) => execFile('ffmpeg', ['-loglevel', 'error', '-y', '-f', 's16le', '-ar', String(SR), '-ac', '1', '-i', id + '.raw', '-filter:a', 'atempo=' + factor.toFixed(3), '-f', 's16le', id + '.out'], (e) => {
     try { if (e) throw e; const b = fs.readFileSync(id + '.out'); resolve({ pcm: new Int16Array(b.buffer, b.byteOffset, b.length >> 1).slice(), now, factor }); }
@@ -188,7 +192,7 @@ function blocks(sg) {
       cur = { segKind: sg.kind, lines: [], li: [], callerF: sg.caller && sg.caller.gender === 'f', callerName: sg.caller && sg.caller.name };
       out.push(cur);
     }
-    cur.lines.push({ who: l.who, text: clean(l.text), pause: l.pause || 0, roar: !!l.roar }); cur.li.push(li);
+    cur.lines.push({ who: l.who, text: clean(l.text), pause: l.pause || 0, roar: !!l.roar, hype: Math.max(0, Math.min(3, +l.hype || 0)) }); cur.li.push(li);
   });
   out.forEach(b => { const ks = [...new Set(b.lines.map(l => CAST[l.who].kind))]; b.kind = ks.length === 1 ? ks[0] : 'mixed'; b.kinds = ks; });
   return out;
@@ -222,7 +226,8 @@ function splitAt(pcm, lines, cuts) {
   let ep = JSON.parse(fs.readFileSync(inFile, 'utf8'));
   if (!ep.segs && ep.data && ep.data.segs) ep = ep.data;   // a database read saved with its envelope
   const t0 = Date.now();
-  const theme = applyTheme(ep.theme || 'football'), amb = theme === 'football' ? 'crowd' : (new Function(fs.readFileSync(path.join(ROOT, 'src', 'js_pcthemes.js'), 'utf8') + '\nreturn PC_THEMES;')()[theme].amb);
+  const THEMES = new Function(fs.readFileSync(path.join(ROOT, 'src', 'js_pcthemes.js'), 'utf8') + '\nreturn PC_THEMES;')();
+  const theme = applyTheme(ep.theme || 'football'), amb = theme === 'football' ? 'crowd' : THEMES[theme].amb, venue = (THEMES[theme] || THEMES.football).venue;
   const segs = ep.segs.map(sg => ({ sg, blocks: blocks(sg) }));
   const all = []; segs.forEach(s => s.blocks.forEach(b => all.push(b)));
   const chars = all.reduce((n, b) => n + b.lines.reduce((m, l) => m + l.text.length, 0), 0);
@@ -254,16 +259,19 @@ function splitAt(pcm, lines, cuts) {
       if (process.env.STUDIO_DEBUG && cuts.length) console.log('\n  ' + sg.kind + ': one recording for ' + [...new Set(x.lines.map(l => l.who))].join(' + ') + ', split into ' + pieces.length + ' pieces (' + pieces.map(p => (p.pcm.length / SR).toFixed(1) + 's ' + x.lines[p.from].who).join(', ') + ')');
       pieces.forEach(pc => {
         const ls = x.lines.slice(pc.from, pc.to + 1), lst = ls[ls.length - 1];
-        clips.push({ who: ls[0].who, kind: CAST[ls[0].who].kind, pause: lst.pause || 0, roar: !!lst.roar, b64: Buffer.from(pc.pcm.buffer, pc.pcm.byteOffset, pc.pcm.byteLength).toString('base64'), lens: ls.map(l => l.text.length), li: x.li.slice(pc.from, pc.to + 1) });
+        // Where each building line sits in this piece (by its share of the words), so the crowd swells under it.
+        const tot = ls.reduce((n, l) => n + pcSayWords(l.text), 0) || 1; let acc = 0; const hypes = [];
+        ls.forEach(l => { const w = pcSayWords(l.text); if (l.hype) hypes.push([acc / tot, (acc + w) / tot, l.hype]); acc += w; });
+        clips.push({ who: ls[0].who, kind: CAST[ls[0].who].kind, pause: lst.pause || 0, roar: !!lst.roar, hypes, b64: Buffer.from(pc.pcm.buffer, pc.pcm.byteOffset, pc.pcm.byteLength).toString('base64'), lens: ls.map(l => l.text.length), li: x.li.slice(pc.from, pc.to + 1) });
       });
     });
     const r = await page.evaluate(async ({ sg, clips }) => {
-      const cs = clips.map(c => { const bin = atob(c.b64), u = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) u[k] = bin.charCodeAt(k); const i16 = new Int16Array(u.buffer), f = new Float32Array(i16.length); for (let k = 0; k < f.length; k++) f[k] = i16[k] / 32768; return { who: c.who, kind: c.kind, pause: c.pause, roar: c.roar, audio: f }; });
+      const cs = clips.map(c => { const bin = atob(c.b64), u = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) u[k] = bin.charCodeAt(k); const i16 = new Int16Array(u.buffer), f = new Float32Array(i16.length); for (let k = 0; k < f.length; k++) f[k] = i16[k] / 32768; return { who: c.who, kind: c.kind, pause: c.pause, roar: c.roar, hypes: c.hypes, audio: f }; });
       const mix = await window.__desk.pcMixSegment(sg, cs, { seed: 1 });
       const enc = await window.__desk.pcEncode(mix.audio, 96);
       const buf = new Uint8Array(await enc.blob.arrayBuffer()); let s = ''; for (let k = 0; k < buf.length; k += 8192) s += String.fromCharCode.apply(null, buf.subarray(k, k + 8192));
       return { b64: btoa(s), dur: mix.dur, starts: mix.times, lens: cs.map(c => c.audio.length / 24000) };
-    }, { sg: { kind: sg.kind, lines: sg.lines, amb }, clips });
+    }, { sg: { kind: sg.kind, lines: sg.lines, amb, venue }, clips });
     parts[i] = Buffer.from(r.b64, 'base64'); durs[i] = r.dur;
     // Each line's start: spread through its block by length.
     const lt = new Array(sg.lines.length).fill(0);
