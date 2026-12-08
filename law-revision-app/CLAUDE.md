@@ -274,7 +274,8 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   answer (debounced), when a timed exam is submitted and when results show, so closing part-way loses nothing. Each record
   keeps the mark, mode, time used, topics and EVERY question (scenario, options, your answer — null = not answered —, best
   answer, explanation, cards, mistakeId). "📚 Past quizzes" in the quiz window: list (newest first) → one quiz with per-topic
-  marks, "To go over"/All filter (reuses `reviewItemHTML`), "Practise these mistakes", Delete. In backups (`quizlog`).
+  marks, then ALL its questions in two groups (owner: "always store all of the questions"): "To go over" (wrong or not
+  answered, open) first, then "Got right" (a collapsed group). Reuses `reviewItemHTML`. "Practise these mistakes", Delete. In backups (`quizlog`).
   The owner's 27/30 tort exam of 8 Dec 2026 was saved before this existed: its record (`partial: true`, with a `note`) holds
   the mark, topics and the 3 wrong questions recovered from `mistakes/`; the 27 right ones were never stored.
   Tests: tests/quizlog.js, and the end of tests/quiztest.js.

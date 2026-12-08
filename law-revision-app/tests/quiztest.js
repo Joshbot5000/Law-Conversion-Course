@@ -129,10 +129,11 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
   const items = await page.$$eval('.ql-item', x => x.map(e => e.textContent));
   ok(items.length === 2 && /0\/10/.test(items[0]) && /12\/20/.test(items[1]) && /10 questions to go over/.test(items[0]), 'the list shows each quiz, newest first, with its mark and how many to go over');
   await page.click('.ql-item:nth-child(2) [data-qz="log-open"]');
-  ok((await page.textContent('#quizBody')).includes('12 / 20') && (await page.$$('.qr-item')).length === 8 && (await page.$$('.qr-item[open]')).length === 8, 'opening one shows the mark and the 8 you got wrong, open to read');
+  ok((await page.textContent('#quizBody')).includes('12 / 20') && (await page.$$('.qr-item')).length === 20 && (await page.$$('.qr-item[open]')).length === 8 && (await page.$$('.ql-grp-right .qr-item')).length === 12, 'opening one shows all 20 questions: the 8 you got wrong first, open to read, then the 12 you got right grouped below');
   ok(/Why:/.test(await page.textContent('.qr-item')) && /You chose [A-E] · best answer [A-E]/.test(await page.textContent('.qr-item summary')), 'each shows your answer, the best answer and the explanation');
-  await page.click('[data-qz="log-all"]');
-  ok((await page.$$('.qr-item')).length === 20, '"All" shows all 20 questions');
+  ok(!(await page.$eval('.ql-grp-right', d => d.open)) && /Got right \(12\)/.test(await page.textContent('.ql-grp-right summary')), 'the right ones are grouped under "Got right (12)", tucked away until you open them');
+  await page.click('.ql-grp-right summary');
+  ok(await page.$eval('.ql-grp-right .qr-item', e => e.offsetHeight > 0 && /You answered [A-E] — correct/.test(e.textContent)), 'opening the group shows each right answer with its explanation');
   ok((await page.$('[data-qz="log-practise"]')) !== null, 'it offers to practise those mistakes');
   await page.click('[data-qz="log-back"]'); await page.click('[data-qz="log-close"]');
   ok(await page.$('#qzModule') !== null, '"New quiz" goes back to the quiz setup');

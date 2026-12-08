@@ -41,8 +41,8 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
   await page.click('[data-qz="log"]');
   ok(/2\/5/.test(await page.textContent('.ql-item')) && /Timed exam/.test(await page.textContent('.ql-item')) && /3 questions to go over/.test(await page.textContent('.ql-item')), 'after a reload the list shows it: Timed exam, 2/5, 3 to go over');
   await page.click('[data-qz="log-open"]');
-  const sums = await page.$$eval('.qr-item summary', x => x.map(e => e.textContent));
-  ok(sums.length === 3 && sums.filter(t => /Not answered · best answer [A-E]/.test(t)).length === 2 && /time used/.test(await page.textContent('#quizBody')), 'it shows the wrong one and the 2 not answered, with the time used');
+  const sums = await page.$$eval('.ql-grp-wrong + .qr-list .qr-item summary', x => x.map(e => e.textContent));
+  ok(sums.length === 3 && (await page.$$('.ql-grp-right .qr-item')).length === 2 && sums.filter(t => /Not answered · best answer [A-E]/.test(t)).length === 2 && /time used/.test(await page.textContent('#quizBody')), 'the wrong one and the 2 not answered come first, the 2 right ones grouped below, with the time used');
   await page.click('[data-qz="log-delete"]');
   await page.click('#dialogButtons .btn-danger');
   await page.waitForFunction(() => !Object.keys(window.__mock.store).some(k => k.startsWith('quizlog/')), null, { timeout: 5000 }).then(() => ok(true, 'Delete removes it (after asking)'), () => ok(false, 'Delete removes it (after asking)'));

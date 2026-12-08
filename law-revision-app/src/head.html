@@ -967,6 +967,13 @@ body.ts-on .fab-wrap { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 .ql-score.good b { color: var(--good); } .ql-score.mid b { color: var(--warn); } .ql-score.low b { color: var(--danger); }
 .ql-saved { font-size: 12.5px; margin: 14px 0 0; }
 .ql-topics { font-size: 12.5px; }
+.ql-grp-right { margin-top: 18px; }
+.ql-grp-right > summary { display: flex; align-items: baseline; gap: 10px; cursor: pointer; list-style: none; margin-bottom: 8px; }
+.ql-grp-right > summary::-webkit-details-marker { display: none; }
+.ql-grp-right > summary::before { content: '▸'; color: var(--muted); }
+.ql-grp-right[open] > summary::before { content: '▾'; }
+.ql-grp-right > summary h4, .ql-grp-wrong h4 { margin: 0; font-size: 15px; }
+.ql-grp-right > summary span { font-size: 12px; }
 @media (max-width: 640px) { .ql-item { flex-wrap: wrap; } }
 .rn-note-box { margin-top: 12px; font-size: 13px; line-height: 1.5; background: var(--accent-soft); border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; padding: 9px 12px; }
 .rn-old { margin-top: 16px; } .rn-old summary { cursor: pointer; color: var(--muted); font-size: 13px; margin-bottom: 8px; }

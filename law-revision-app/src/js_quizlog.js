@@ -139,18 +139,19 @@
   function quizlogOneHTML(r) {
     var byTopic = {}, wrongIdx = [];
     r.items.forEach(function (q, i) { var t = byTopic[q.topic] = byTopic[q.topic] || { n: 0, r: 0 }; t.n++; if (q.chosen === q.answer) t.r++; else wrongIdx.push(i); });
-    var filter = wrongIdx.length ? ql.filter : 'all';
-    var shown = r.items.map(function (q, i) { return i; }).filter(function (i) { return filter === 'all' || r.items[i].chosen !== r.items[i].answer; });
+    var rightIdx = r.items.map(function (q, i) { return i; }).filter(function (i) { return r.items[i].chosen === r.items[i].answer; });
+    var item = function (open) { return function (i) { return reviewItemHTML(r.items[i], r.items[i].chosen, null, open, r.items.length > 1 ? i : null); }; };
     var open = r.items.map(function (q) { return q.mistakeId; }).filter(function (id) { var m = id && mistakeById(id); return m && !m.resolved; });
     return '<div class="ql-head"><div class="rv-done"><h3>' + r.score + ' / ' + r.total + '</h3><p class="muted">' + esc(qlKind(r)) + ' · ' + esc(qlWhen(r.at)) + (r.timed && !r.partial ? ' · time used ' + fmtClock(r.timeUsed) : '') + '</p></div></div>' +
       (r.note ? '<p class="step-note">' + esc(r.note) + '</p>' : '') +
       '<div class="qz-results">' + Object.keys(byTopic).map(function (k) { var t = byTopic[k]; return '<div class="qz-res"><span>' + esc(topicLabel(k)) + '</span><b>' + t.r + '/' + t.n + '</b><small></small></div>'; }).join('') + '</div>' +
       (r.partial && r.topics.length > Object.keys(byTopic).length ? '<p class="muted ql-topics">Topics in this quiz: ' + esc(qlTopicNames(r).join(' · ')) + '</p>' : '') +
       (open.length ? '<div class="qz-practise-all"><div><b>Turn these mistakes into strengths</b><span>Fresh questions on exactly the points you got wrong here.</span></div><button type="button" class="btn btn-primary" data-qz="log-practise" data-i="' + esc(r.id) + '">✦ Practise ' + (open.length === 1 ? 'this mistake' : 'these ' + open.length + ' mistakes') + '</button></div>' : '') +
-      '<div class="qr-head-row"><h4>The questions</h4><div class="seg" role="group" aria-label="Show">' +
-        '<button type="button" class="seg-btn' + (filter === 'wrong' ? ' on' : '') + '" data-qz="log-wrong"' + (wrongIdx.length ? '' : ' disabled') + '>To go over (' + wrongIdx.length + ')</button>' +
-        '<button type="button" class="seg-btn' + (filter === 'all' ? ' on' : '') + '" data-qz="log-all">All (' + r.items.length + ')</button></div></div>' +
-      '<div class="qr-list">' + (shown.length ? shown.map(function (i) { return reviewItemHTML(r.items[i], r.items[i].chosen, null, filter === 'wrong', r.items.length > 1 ? i : null); }).join('') : '<p class="muted">Nothing to show.</p>') + '</div>';
+      // Every question is kept: the ones to go over first (open), then the ones you got right (one tap to open the group).
+      '<div class="qr-head-row ql-grp-wrong"><h4>✗ To go over (' + wrongIdx.length + ')</h4></div>' +
+      '<div class="qr-list">' + (wrongIdx.length ? wrongIdx.map(item(true)).join('') : '<p class="muted">None — you got every question right.</p>') + '</div>' +
+      '<details class="ql-grp-right"' + (ql.filter === 'all' || !wrongIdx.length ? ' open' : '') + '><summary><h4>✓ Got right (' + rightIdx.length + ')</h4><span class="muted">' + (rightIdx.length ? 'Tap to show or hide' : '') + '</span></summary>' +
+        '<div class="qr-list">' + (rightIdx.length ? rightIdx.map(item(false)).join('') : '<p class="muted">' + (r.partial ? 'Not available for this quiz: it was done before Past quizzes existed, when right answers weren\'t kept.' : 'None this time.') + '</p>') + '</div></details>';
   }
   function quizlogFoot() {
     if (ql.open) return '<button type="button" class="btn" data-qz="log-back">← All past quizzes</button><button type="button" class="btn btn-ghost" data-qz="log-delete" data-i="' + esc(ql.open) + '">Delete</button><span class="spacer"></span><button type="button" class="btn" data-close>Close</button>';
