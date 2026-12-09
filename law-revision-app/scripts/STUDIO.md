@@ -20,6 +20,9 @@ Google's dialogue voices, and answer listener calls (the owner, "Josh from Londo
    a. ArtifactData `update` the doc: `{"studio": {"status": "recording"}}` (pinned with `if_version`).
    b. Save the doc's JSON to `/tmp/<id>.json` and run
       `node scripts/studio_podcast.js /tmp/<id>.json /tmp/<id>.mp3 --model <studio.model>` (from `law-revision-app/`).
+      The recorder already waits out Google's temporary errors (busy, 502 pages, dropped connections) by itself. If it still
+      ends with FAILED, run the SAME command once more: voices it already finished are kept and reused, so a rerun only asks
+      Google for what's missing. Never edit scripts/studio_podcast.js or lower STUDIO_WORKERS (that makes it much slower).
    c. Upload `/tmp/<id>.mp3.mp4` (the script makes it; the asset store refuses .mp3) to the artifact's asset store:
       Artifact `publish` with `url` (the app above), `asset: true`, `file_path: /tmp/<id>.mp3.mp4`. Note the returned
       asset `url` ("/_blob/...").

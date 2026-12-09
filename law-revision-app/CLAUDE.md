@@ -218,6 +218,14 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   (`STUDIO_WORKERS`, longest first; 429s back off) and mixes each segment on one of two headless pages as soon as its own voices are in,
   while the rest are still being made. Same requests, retakes, pace and mix. A 19-min episode: 387 s → 297 s (was 4 at once, mix after).
   The rest of the wait is Claude writing the script in the app (plus research and the fact-check for exam questions).
+  SPEED 2 (owner, 9 Dec: "still takes like 15 mins"): the 8 Dec run took 16 min because ONE Google 502 page (HTML, not JSON)
+  rejected the whole recording, twice (8 min lost), then the session patched the script and dropped to 4 workers. Now `curlJSON`
+  never rejects: HTML/5xx/no reply/no audio → retried in `take` (3,6,12,20… s, 8 tries); only real errors (4xx) fail. Spare takes:
+  each block still gets at most 3 takes (MAX_TAKES, same cue ladder), but once every block has started, idle workers start the
+  next take of a LONG block still waiting (≥ STUDIO_SPARE_MIN 700 chars) and the first good take wins, so a long block that stops
+  mid-word twice no longer costs three takes in a row. Finished voices are cached on disk (STUDIO_CACHE, /tmp/studio-cache,
+  keyed by the exact request) so a rerun after a failure only asks for what's missing. STUDIO.md & friends' docs: rerun once,
+  never edit the recorder or lower STUDIO_WORKERS. Test: tests/studio.js with tests/fakegoogle.js (STUDIO_CURL) — no Google use.
   VOICES (owner): every request carries who each speaker is (`WHO`: Marcus is ALWAYS a British London accent, never American; Jess
   London; Dave northern; Stuart Midlands; Priya London) and the pace (`PACE`: natural, steady radio pace, ~165 wpm, neither rushed nor
   slow; no "unhurried"). `wpm` measures each recording's speaking rate (see PACE below).

@@ -37,6 +37,9 @@ reading through scripts, no extra checks. Touch nothing else.
    b. `update` the queue document `{"status": "recording"}` (pinned with its `version`).
    c. Run, from `/home/user/lcc/law-revision-app`:
       `node scripts/studio_podcast.js /tmp/q/studioq/F/eps/E.json /tmp/E.mp3 --model <model of the document, pro or flash>`
+      The recorder already waits out Google's temporary errors (busy, 502 pages, dropped connections) by itself. If it still
+      ends with FAILED, run the SAME command once more: voices it already finished are kept and reused, so a rerun only asks
+      Google for what's missing. Never edit scripts/studio_podcast.js or lower STUDIO_WORKERS (that makes it much slower).
    d. Upload `/tmp/E.mp3.mp4` to FRIENDS' asset store: Artifact `publish` with `url` = FRIENDS, `asset: true`,
       `file_path: /tmp/E.mp3.mp4`. Note the returned `url` ("/_blob/...").
    e. Read `/tmp/E.mp3.json` and `update` the queue document (pinned with the version from b) to

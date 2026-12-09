@@ -59,17 +59,22 @@ function applyTheme(key) {
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > -1 ? process.argv[i + 1] : d; };
 
+// Never rejects: a reply that isn't Google's JSON (a "502 Server Error" page from Google's front door, a dropped connection,
+// a timeout) comes back as {error: {code, message}} so take() can wait and ask again. (Owner: one 502 used to throw away a
+// whole recording, twice in a row, which is most of why an episode took 15 minutes.)
 function curlJSON(url, body) {
   const f = path.join(os.tmpdir(), 'studio-' + process.pid + '-' + Math.random().toString(36).slice(2) + '.json');
   fs.writeFileSync(f, JSON.stringify(body));
-  return new Promise((resolve, reject) => {
-    execFile('curl', ['-s', '-m', '300', url, '-H', 'Content-Type: application/json', '-d', '@' + f], { maxBuffer: 256 * 1024 * 1024 }, (err, out) => {
-      fs.unlinkSync(f);
-      if (err) return reject(err);
-      try { resolve(JSON.parse(out)); } catch (e) { reject(new Error('Bad reply from Google: ' + String(out).slice(0, 200))); }
+  return new Promise((resolve) => {
+    execFile(process.env.STUDIO_CURL || 'curl', ['-s', '-m', '300', url, '-H', 'Content-Type: application/json', '-d', '@' + f], { maxBuffer: 256 * 1024 * 1024 }, (err, out) => {
+      try { fs.unlinkSync(f); } catch (x) { /* ignore */ }
+      if (err) return resolve({ error: { code: 599, message: 'no reply (' + String(err.message || err).split('\n')[0].slice(0, 120) + ')' } });
+      try { resolve(JSON.parse(out)); } catch (e) { const m = /Error (\d{3})/.exec(String(out)); resolve({ error: { code: m ? +m[1] : 598, message: 'not JSON: ' + String(out).replace(/\s+/g, ' ').slice(0, 120) } }); }
     });
   });
 }
+const sleep = ms => new Promise(res => setTimeout(res, ms));
+const STATS = { hiccups: 0, backups: 0, cached: 0 };
 // One request to Google: one or two speakers talking together. Returns 16-bit PCM at 24 kHz.
 // Google sometimes stops a fraction of a second early and swallows the last syllable: every request ends on a pause cue, and a
 // recording that still ends mid-sound is asked for again (up to twice).
@@ -82,7 +87,7 @@ const hyped = l => (l.hype >= 3 ? '[shouting] ' : l.hype ? '[excited] ' : '') + 
 // characters a token). Every answered request counts, retakes included. Check https://cloud.google.com/text-to-speech/pricing.
 const PRICE = { pro: { in: 1.0, out: 20.0 }, flash: { in: 0.5, out: 10.0 } };
 const BILL = { inChars: 0, audioSecs: 0, requests: 0 };
-async function speak(block, model, tries = 0, again = 0) {
+function request(block, model, again) {
   const sp = [...new Set(block.lines.map(l => l.who))];
   const voiceOf = w => w === 'caller' && block.callerF ? CAST.caller.voiceF : CAST[w].voice;
   const alias = w => (w === 'caller' ? (block.callerName || 'Caller') : CAST[w].name).replace(/[^A-Za-z]/g, '') || 'Caller';
@@ -97,20 +102,29 @@ async function speak(block, model, tries = 0, again = 0) {
     voice.name = voiceOf(sp[0]);
     input.text = block.lines.map(hyped).join(' ') + ENDCUE[again];
   }
-  const r = await curlJSON('https://texttospeech.googleapis.com/v1/text:synthesize', { input, voice, audioConfig: { audioEncoding: 'LINEAR16', sampleRateHertz: SR } });
-  if (r.error) {
-    if ((r.error.code === 429 || r.error.code >= 500) && tries < 5) { await new Promise(res => setTimeout(res, 4000 * (tries + 1))); return speak(block, model, tries + 1, again); }
-    throw new Error('Google: ' + r.error.code + ' ' + r.error.message);
+  return { input, voice, audioConfig: { audioEncoding: 'LINEAR16', sampleRateHertz: SR } };
+}
+// One take of a block. Temporary trouble (busy 429, any 5xx, no reply, a reply without audio) waits 3, 6, 12, 20, 20, 20, 20 s
+// (plus a little jitter) and asks again; anything else (a bad request) is a real failure. Returns {pcm, short}.
+async function take(block, model, again) {
+  const body = request(block, model, again);
+  let r;
+  for (let tries = 0; ; tries++) {
+    r = await curlJSON('https://texttospeech.googleapis.com/v1/text:synthesize', body);
+    if (!r.error && r.audioContent) break;
+    const code = r.error ? r.error.code : 597, msg = r.error ? r.error.message : 'no audio in the reply';
+    if (!(code === 429 || code >= 500) || tries >= 7) throw new Error('Google: ' + code + ' ' + msg);
+    STATS.hiccups++;
+    await sleep(Math.min(20000, 3000 * Math.pow(2, tries)) * (+process.env.STUDIO_WAIT_SCALE || 1) + Math.random() * 1000);
   }
+  const input = body.input;
   const buf = Buffer.from(r.audioContent, 'base64');
   BILL.requests++; BILL.inChars += JSON.stringify(input).length;
   let at = 12; // skip the WAV header to the "data" chunk
   while (at < buf.length - 8 && buf.toString('ascii', at, at + 4) !== 'data') at += 8 + buf.readUInt32LE(at + 4);
   const pcm = new Int16Array(buf.buffer.slice(buf.byteOffset + at + 8, buf.byteOffset + buf.length - ((buf.length - at - 8) % 2)));
   BILL.audioSecs += pcm.length / SR;
-  if (cutShort(pcm) && again < 2) { block.retakes = (block.retakes || 0) + 1; return speak(block, model, 0, again + 1); }
-  block.short = cutShort(pcm);
-  return fadeOut(trim(pcm));
+  return { pcm, short: cutShort(pcm) };
 }
 // Cut the silence Google leaves before and after the speech, judged by loudness over 10 ms windows relative to the clip's own
 // peak, keeping a generous margin after the last sound: soft word endings ("s", "t", "th") must never be clipped.
@@ -241,9 +255,67 @@ function splitAt(pcm, lines, cuts) {
   let next = 0, done = 0, tVoices = 0, failed = null;
   // Longest requests first: they decide when the last voice arrives (mixing still goes in running order).
   const order = all.slice().sort((x, y) => y.lines.reduce((n, l) => n + l.text.length, 0) - x.lines.reduce((n, l) => n + l.text.length, 0));
-  const worker = async () => { while (next < order.length && !failed) { const bk = order[next++]; try { const raw = await speak(bk, model); const words = bk.lines.reduce((n, l) => n + pcSayWords(l.text), 0); const pz = await pace(raw, words); bk.pcm = pz.pcm; bk.wpm = Math.round(pz.now); bk.sped = pz.factor; } catch (e) { failed = failed || e; } done++; bk.resolve(); process.stdout.write('\r  voices ' + done + '/' + all.length); } };
+  // Each block gets at most MAX_TAKES takes from Google, as before (the first, plus up to two retakes when one stops mid-word).
+  // What's new is WHEN the extra takes happen. Before, a retake only started after the last take had come back cut short, so the
+  // longest blocks (60-90 s each with the pro voices) could keep the whole episode waiting for three takes in a row. Now, once
+  // every block has been started, idle workers start the next take of the blocks still waiting (longest first), and the first
+  // good take wins. The sound is exactly the same (same requests, same "stopped mid-word" check, same limit of three takes),
+  // and Google only charges for the occasional spare take near the end.
+  // Finished voices are also kept on disk (STUDIO_CACHE, default /tmp/studio-cache), so running the same command again after a
+  // failure only asks Google for what's missing.
+  const MAX_TAKES = 3, SPARE_MIN = +process.env.STUDIO_SPARE_MIN || 700, CACHE = process.env.STUDIO_CACHE || path.join(os.tmpdir(), 'studio-cache');
+  try { fs.mkdirSync(CACHE, { recursive: true }); } catch (e) { /* no cache, then */ }
+  const crypto = require('crypto');
+  const keyOf = bk => crypto.createHash('sha1').update('v1|' + model + '|' + theme + '|' + JSON.stringify(request(bk, model, 0))).digest('hex');
+  all.forEach(bk => { bk.takes = 0; bk.live = 0; bk.got = false; bk.shortTake = null; bk.size = bk.lines.reduce((n, l) => n + l.text.length, 0); });
+  let waiters = [];
+  const changed = () => { const w = waiters; waiters = []; w.forEach(f => f()); };
+  const accept = async (bk, t) => {
+    bk.got = true; bk.short = t.short; bk.retakes = bk.shorts || 0;
+    if (t.fresh) { try { fs.writeFileSync(path.join(CACHE, keyOf(bk) + (t.short ? '.short' : '') + '.pcm'), Buffer.from(t.pcm.buffer, t.pcm.byteOffset, t.pcm.byteLength)); } catch (e) { /* ignore */ } }
+    const words = bk.lines.reduce((n, l) => n + pcSayWords(l.text), 0), pz = await pace(fadeOut(trim(t.pcm)), words);
+    bk.pcm = pz.pcm; bk.wpm = Math.round(pz.now); bk.sped = pz.factor;
+    done++; bk.resolve(); changed(); process.stdout.write('\r  voices ' + done + '/' + all.length);
+  };
+  const fromCache = bk => {
+    const k = keyOf(bk);
+    for (const ext of ['.pcm', '.short.pcm']) { const f = path.join(CACHE, k + ext); if (fs.existsSync(f)) { const b = fs.readFileSync(f); return { pcm: new Int16Array(b.buffer, b.byteOffset, b.length >> 1).slice(), short: ext !== '.pcm' }; } }
+    return null;
+  };
+  // One take of a block by this worker; a take that stopped mid-word goes straight on to the next take unless another is under way.
+  const run = async bk => {
+    while (!bk.got && !failed && bk.takes < MAX_TAKES) {
+      const again = Math.min(bk.takes, 2); bk.takes++; bk.live++;
+      let t = null, err = null;
+      try { t = await take(bk, model, again); t.fresh = true; } catch (e) { err = e; }
+      bk.live--;
+      if (bk.got) { changed(); return; }   // another take of this block won while this one was being made
+      if (err) { if (bk.live) { changed(); return; } if (bk.shortTake) { await accept(bk, bk.shortTake); return; } failed = failed || err; bk.resolve(); changed(); return; }
+      if (!t.short) { await accept(bk, t); return; }
+      bk.shorts = (bk.shorts || 0) + 1; bk.shortTake = t;
+      if (bk.takes >= MAX_TAKES) { if (!bk.live) await accept(bk, t); else changed(); return; }
+      if (bk.live) { changed(); return; }   // a take is already under way: let that one decide
+    }
+    changed();
+  };
+  const pick = () => {
+    while (next < order.length) { const bk = order[next++]; if (bk.got) continue; const c = fromCache(bk); if (c) { STATS.cached++; bk.takes = 1; accept(bk, c); continue; } return { bk }; }
+    // Spare worker: the biggest LONG block that's still waiting, with only one take under way and takes left. Short blocks come
+    // back quickly anyway, so a spare take on them would only cost money.
+    const spare = all.filter(bk => !bk.got && bk.live === 1 && bk.takes < MAX_TAKES && bk.size >= SPARE_MIN).sort((x, y) => y.size - x.size)[0];
+    if (spare && !process.env.STUDIO_NO_BACKUP) { STATS.backups++; return { bk: spare }; }
+    return null;
+  };
+  const worker = async () => {
+    for (;;) {
+      if (failed || done >= all.length) return;
+      const job = pick();
+      if (job) { await run(job.bk); continue; }
+      await new Promise(res => waiters.push(res));
+    }
+  };
   const nW = Math.max(1, Math.min(12, +process.env.STUDIO_WORKERS || 8));
-  const voicesP = Promise.all(Array.from({ length: nW }, worker)).then(() => { tVoices = Date.now() - t0; all.forEach(bk => bk.resolve()); });
+  const voicesP = Promise.all(Array.from({ length: nW }, worker)).then(() => { tVoices = Date.now() - t0; all.forEach(bk => bk.resolve()); changed(); });
   const b = await browserP;
   const pages = await Promise.all([0, 1].map(async () => { const pg = await b.newPage(); await pg.setContent('<html><body><script>' + lame + '</script><script>(function(){"use strict";\n' + desk + '\nwindow.__desk = { pcMixSegment: pcMixSegment, pcEncode: pcEncode };})();</script></body></html>'); return pg; }));
   const parts = new Array(segs.length), durs = new Array(segs.length), times = new Array(segs.length);
@@ -285,7 +357,7 @@ function splitAt(pcm, lines, cuts) {
   const retakes = all.reduce((n, bk) => n + (bk.retakes || 0), 0), stillShort = all.filter(bk => bk.short).length;
   const sped = all.filter(bk => bk.sped !== 1);
   console.log('\n  pace (words a minute): ' + all.map(bk => bk.wpm + (bk.sped !== 1 ? '→' + Math.round(bk.wpm * bk.sped) : '')).join(', ') + (sped.length ? ' (' + sped.length + ' evened out)' : ''));
-  console.log('  voices made in ' + (tVoices / 1000).toFixed(0) + ' s with ' + nW + ' at once' + (retakes ? ' (' + retakes + ' retaken because they stopped mid-word)' : '') + (stillShort ? '; ' + stillShort + ' still end abruptly' : '') + '; all ' + mixed + ' segments mixed by ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s');
+  console.log('  voices made in ' + (tVoices / 1000).toFixed(0) + ' s with ' + nW + ' at once' + (retakes ? ' (' + retakes + ' retaken because they stopped mid-word)' : '') + (STATS.backups ? '; ' + STATS.backups + ' spare takes of long blocks started early' : '') + (stillShort ? '; ' + stillShort + ' still end abruptly' : '') + (STATS.hiccups ? '; ' + STATS.hiccups + ' Google hiccups (busy/5xx) waited out' : '') + (STATS.cached ? '; ' + STATS.cached + ' voices reused (already recorded)' : '') + '; all ' + mixed + ' segments mixed by ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s');
   fs.writeFileSync(outFile, Buffer.concat(parts));
   await new Promise((res, rej) => execFile('ffmpeg', ['-loglevel', 'error', '-y', '-i', outFile, '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', outFile + '.mp4'], e => e ? rej(new Error('ffmpeg: ' + e.message)) : res()));
   const seconds = durs.reduce((a, v) => a + v, 0);
