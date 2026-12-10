@@ -241,6 +241,16 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   prompt), the crowd only reacts to football moments, commentary never announces it's made up (only flags when facts ARE a real case),
   every line a finished sentence, and VAR is always spoken "V-A-R" (`pcSpell` in the app, `clean` in the recorder).
   Capabilities on the main artifact now: sample, tts, db (owner rule), downloads, assets, mcp (Claude Code Remote: fire_trigger).
+- SHARING EPISODES WITH FRIENDS (`src/js_pcshare.js`; owner: "send my own podcasts to friends … listen straight away"):
+  main app "📤 Share" (list + player, `pcShareOn` = main + cloud) → `podshare/<podId>` {podId, title, note, status queued|sent|
+  failed|unshare|removed, at, sentAt, friendsUrl} + `pcStudioPoke(why)`. The page can't reach the friends' artifact, so the studio
+  (STUDIO.md step 7 "Shares", trigger prompt updated) copies the recording (Artifact publish asset `from_url` + `asset_ids`:
+  verified it works between the two artifacts) and writes FRIENDS `sharedpods/<podId>` (the episode, cardIds [], studio.url =
+  the copy, from, note, sharedAt). No studio recording yet → it is queued for the studio first. Friends' edition
+  (`pcInboxStart`, raw db, works for view-only friends too): "📨 From Josh" at the top of Ratio FM, a one-time pop-up with
+  "▶ Listen now" (localStorage `lawRevisionApp.v1.pcInbox` {told, opened}), plays at once; no studio/share/delete on shared
+  episodes. Friends' capabilities add rule {path: "sharedpods", read: "view", write: "owner"}. "Copy a message to send them"
+  gives a ready text with the friends' link. Test: tests/pcshare.js.
   Asset store: 1 GB per artifact (~15 MB per 20-min episode at 96 kbps ≈ 65 episodes). Ratio FM's list shows a storage meter
   (`pcStorage`: assets.list().usage); deleting an episode deletes its /_blob/ recording too. Uploads must be video/mp4 (MP3 refused).
   "This device" line (`pcDevice`): sizes of IndexedDB lr-podcasts + lr-phone-voice and Cache Storage lr-phone-voice-v1 (Kokoro ~103 MB),

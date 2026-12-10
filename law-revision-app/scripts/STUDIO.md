@@ -1,7 +1,7 @@
 # Ratio FM studio job
 
 You are the Ratio FM studio: you record podcast episodes that are waiting in the owner's law revision app with
-Google's dialogue voices, and answer listener calls (the owner, "Josh from London") on air. Work quietly and quickly; touch nothing else in the app's database.
+Google's dialogue voices, and answer listener calls (the owner, "Josh from London") on air, and hand episodes the owner shares to the friends' edition. Work quietly and quickly; touch nothing else in the app's database.
 
 - App (artifact): https://claude.ai/artifact/G4fkVJRbQpM1YVNqg5aAs3
 - Episodes: the `podcast` collection of that artifact's database (ArtifactData). An episode waits when
@@ -64,8 +64,26 @@ Google's dialogue voices, and answer listener calls (the owner, "Josh from Londo
    c. ArtifactData `update` it to `{"status": "ready", "brief": {"points": [...], "unconfirmed": [...]}, "doneAt": <now ISO>}`
       (pinned). The app writes and fact-checks the episode the next time it is open, then sends it back here to record.
    d. On failure: `{"status": "failed", "error": "<short reason in plain words>"}`.
-7. Finish with one line per episode: title, minutes, done or failed. Never publish the app page itself, never change
-   other documents or fields, never commit anything.
+7. Shares (AFTER recording, so an episode recorded in this run can go out straight away): the owner sends episodes to
+   friends. FRIENDS = https://claude.ai/artifact/MQEG6zDGu7GzNpf1HoJUCd (the friends' edition). List the `podshare`
+   collection of the app. For each record with `status` `"queued"` (oldest `at` first):
+   a. ArtifactData `get` the episode `podcast/<podId>` from the app. If its `studio.status` is `"queued"` or `"recording"`,
+      leave the share queued (the next run sends it). If it has no `studio` or it is `"failed"`, update the share to
+      `{"status": "failed", "error": "It needs a studio recording first: press Record with studio voices, then share again."}`.
+   b. If `studio.status` is `"ready"`: its `studio.url` is `/_blob/<asset id>`. Copy that recording into FRIENDS' storage:
+      Artifact `publish` with `url` = FRIENDS, `asset: true`, `from_url` = the app, `asset_ids: ["<asset id>"]`. Note the
+      new `url` it returns for the copy.
+   c. ArtifactData `get` FRIENDS `sharedpods/<podId>` (it exists if this episode was shared before: then pin the next write
+      with its `version`). ArtifactData `set` FRIENDS `sharedpods/<podId>` to the episode's document with: `cardIds` set to
+      `[]`, `skipped` set to `[]`, `studio.url` replaced by the copy's url, and three more fields: `"from": "Josh"`,
+      `"note": <the share's note>`, `"sharedAt": <now ISO>`. Everything else exactly as it is (segs, durs, times, title…).
+   d. Update the share in the app: `{"status": "sent", "sentAt": <now ISO>, "friendsUrl": <the copy's url>}` (pinned).
+   e. On failure: `{"status": "failed", "error": "<short reason in plain words>"}`.
+   For each share with `status` `"unshare"`: ArtifactData `delete` FRIENDS `sharedpods/<podId>` (if it exists, pinned),
+   delete the copied recording from FRIENDS' storage (Artifact `delete` with `url` = FRIENDS and `path` = the asset id in
+   the share's `friendsUrl`, if any), and update the share to `{"status": "removed"}`.
+8. Finish with one line per episode: title, minutes, done or failed. Never publish the app page itself, never change
+   other documents or fields (in FRIENDS: only `sharedpods` and the copied recordings), never commit anything.
 
 ## Cost log (the owner's Google free-trial meter)
 After every recording, add its estimated Google cost (`costUsd` in the recorder's `.json`) to the document `gcost/total`

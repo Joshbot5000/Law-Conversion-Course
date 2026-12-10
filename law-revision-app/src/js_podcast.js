@@ -195,6 +195,7 @@
       }, function () { /* no shared studio */ });
       if (!$('#pcModal').hidden && pc.view === 'list') renderPodcast();
     }, function () { /* no id: no shared studio */ });
+    if (EDITION !== 'friends') pcShareStart(db);
     if (EDITION !== 'friends') db.collection('gcost').onSnapshot(function (snap) {
       var d = snap.docs.filter(function (x) { return x.id === 'total'; })[0];
       pc.gcost = d ? d.data() : null;
@@ -334,7 +335,7 @@
       });
     });
   }
-  function renderPodcastCount() { var c = $('#pcCount'); if (c) c.textContent = String(state.podcasts.length); }
+  function renderPodcastCount() { var c = $('#pcCount'); if (c) c.textContent = String(state.podcasts.length + ((pc.inbox && pc.inbox.length) || 0)); }
   function importPodcasts(list) {
     if (!Array.isArray(list)) return Promise.resolve(0);
     var have = {}; state.podcasts.forEach(function (p) { have[p.id] = true; });
@@ -978,14 +979,14 @@
   // scripts/STUDIO.md) through the Claude Code Remote connector. If that isn't allowed here, the episode simply waits
   // in the queue until the studio next runs.
   var PC_STUDIO_TRIGGER = 'trig_01H31C1DMzUm2bn3UKmkB2kw';
-  function pcStudioPoke() {
+  function pcStudioPoke(why) {
     if (!window.claude || typeof window.claude.use !== 'function') return;
     pc.pokeErr = '';
     window.claude.use('mcp').then(function (m) {
       if (!m) { pc.pokeErr = 'unavailable'; return; }
       var trig = EDITION === 'friends' ? (pc.own && pc.own.trigger) : PC_STUDIO_TRIGGER;
       if (!trig) return;
-      return m.callTool('Claude Code Remote', 'fire_trigger', { trigger_id: trig, text: 'An episode was just queued in the app.' });
+      return m.callTool('Claude Code Remote', 'fire_trigger', { trigger_id: trig, text: why || 'An episode was just queued in the app.' });
     }).then(null, function (err) { pc.pokeErr = (err && (err.code || err.message)) || 'failed'; });
   }
   // Send this episode to the studio (again).
@@ -996,7 +997,7 @@
     savePodcast(sanitizePodcast(next)).then(function () { pc.cur = sanitizePodcast(next); pcUI(); toast('Sent to the studio. It appears here by itself when it\'s recorded.'); pcStudioPoke(); pcSharedSend(sanitizePodcast(next)); }, function () { toast('It couldn\'t be sent to the studio.', { type: 'error' }); });
   }
   function pcStudioHTML() {
-    var p = pc.cur; if (!p || !pcStudioOn()) return '';
+    var p = pc.cur; if (!p || p.shared || !pcStudioOn()) return '';
     var st = p.studio, M = function (m) { return m === 'flash' ? 'Flash' : 'Pro'; };
     var sel = '<label class="vd-sel">Studio voices <select id="pcStudioModel"><option value="pro"' + (pc.studioModel === 'pro' ? ' selected' : '') + '>Google Pro (best)</option><option value="flash"' + (pc.studioModel === 'flash' ? ' selected' : '') + '>Google Flash (cheaper)</option><option value="off"' + (pc.studioModel === 'off' ? ' selected' : '') + '>Off (free voices only)</option></select></label>';
     if (pcStudioReady(p)) return '<div class="pc-studio-st ok">🎙 <b>Studio voices</b> (Google ' + M(st.model) + ')' + (st.at ? ' · ' + esc(new Date(st.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })) : '') + ' <button type="button" class="btn btn-sm btn-ghost" data-pc="studio">Re-record</button>' + sel + '</div>';
@@ -1073,11 +1074,11 @@
     }
     if (pc.view === 'play' && pc.cur) {
       var p = pc.cur, c = p.coverage;
-      body.innerHTML = '<div class="pc-studio"><div class="pc-cover">' + pcCover(p) + '</div><div class="pc-now"><div class="pc-top"><span class="pc-onair" id="pcOnAir">ON AIR</span><span class="pc-show">' + PC_THEMES[pcThemeOf(p)].icon + ' ' + esc(pcT(p).show) + ' · Ratio FM</span></div><h3>' + esc(p.title) + '</h3>' + (p.question ? '<p class="pc-q">“' + esc(p.question) + '”</p>' : '') +
+      body.innerHTML = '<div class="pc-studio"><div class="pc-cover">' + pcCover(p) + '</div><div class="pc-now"><div class="pc-top"><span class="pc-onair" id="pcOnAir">ON AIR</span><span class="pc-show">' + PC_THEMES[pcThemeOf(p)].icon + ' ' + esc(pcT(p).show) + ' · Ratio FM</span></div><h3>' + esc(p.title) + '</h3>' + (p.question ? '<p class="pc-q">“' + esc(p.question) + '”</p>' : '') + (p.shared ? '<p class="pc-from">📨 Sent by ' + esc(p.shared.from) + (p.shared.note ? ': “' + esc(p.shared.note) + '”' : '') + '</p>' : '') +
         '<div class="pc-meta">' + (p.module ? esc(MODULE_LABEL[p.module]) + ' · ' : '') + (p.length === 'quick' ? 'Quick refresher' : 'Full episode') + ' · <b class="vd-cov">covers ' + c.covered + (c.added ? ' + ' + c.added : '') + ' of ' + plural(c.cards, 'card') + '</b>' + (c.added ? ' (' + c.added + ' added in "From the Notebook")' : '') + (c.flagged ? ' · <b class="vd-bad">' + c.flagged + ' case name' + (c.flagged > 1 ? 's' : '') + ' to check</b>' : '') + (c.offTopic ? ' · ' + c.offTopic + ' off-topic left out' : '') + (p.checked >= 0 ? ' · <b class="vd-cov">fact-checked</b>' : '') + '</div>' +
         '<div class="pc-seg" id="pcSegNow"></div><div class="pc-cast" id="pcCast">' + pcCastHTML() + '</div></div></div>' +
         '<div class="pc-bar"><div class="pc-track" id="pcTrack"><div class="pc-fill" id="pcFill"></div><div class="pc-ticks" id="pcTicks"></div></div><span class="pc-time" id="pcTime">0:00</span></div>' +
-        '<div class="pc-ctl" id="pcCtl"></div><div id="pcQuiz">' + pcQuizHTML() + '</div><div class="pc-rec" id="pcRec"></div><div id="pcStudio"></div><div id="pcCall"></div>' +
+        '<div class="pc-ctl" id="pcCtl"></div><div id="pcQuiz">' + pcQuizHTML() + '</div><div class="pc-rec" id="pcRec"></div><div id="pcStudio"></div><div id="pcShare"></div><div id="pcCall"></div>' +
         '<div class="seg pc-tabs"><button type="button" class="seg-btn' + (pc.tab === 'chapters' ? ' on' : '') + '" data-pc="tab" data-t="chapters">Running order</button><button type="button" class="seg-btn' + (pc.tab === 'script' ? ' on' : '') + '" data-pc="tab" data-t="script">Transcript</button><button type="button" class="seg-btn' + (pc.tab === 'voices' ? ' on' : '') + '" data-pc="tab" data-t="voices">Voices</button>' + (p.refs.length || p.question ? '<button type="button" class="seg-btn' + (pc.tab === 'sources' ? ' on' : '') + '" data-pc="tab" data-t="sources">Sources</button>' : '') + '</div>' +
         '<div class="pc-list" id="pcList"></div>';
       foot.innerHTML = '<button type="button" class="btn" data-pc="list">← All episodes</button><span class="spacer"></span><button type="button" class="btn" data-close>Close</button>';
@@ -1105,12 +1106,14 @@
       return;
     }
     var list = state.podcasts.slice().sort(function (a, b) { return a.createdAt < b.createdAt ? 1 : -1; });
-    body.innerHTML = '<div class="pc-newtop"><button type="button" class="btn btn-primary" data-pc="new">＋ New episode</button></div>' + '<div class="pc-hero">' + '<div><b>Ratio FM</b><span>Jess &amp; Marcus explain the law, in the show of your choice: match day, the pit wall, the kitchen and more.</span></div></div>' + pcResListHTML() + (pcStudioOn() ? pcStorageHTML() : '') + (EDITION !== 'friends' && pcStudioOn() ? pcGcostHTML() : '') + pcOwnHTML() + pcDeviceHTML() +
+    body.innerHTML = '<div class="pc-newtop"><button type="button" class="btn btn-primary" data-pc="new">＋ New episode</button></div>' + '<div class="pc-hero">' + '<div><b>Ratio FM</b><span>Jess &amp; Marcus explain the law, in the show of your choice: match day, the pit wall, the kitchen and more.</span></div></div>' + pcInboxHTML() + pcResListHTML() + (pcStudioOn() ? pcStorageHTML() : '') + (EDITION !== 'friends' && pcStudioOn() ? pcGcostHTML() : '') + pcOwnHTML() + pcDeviceHTML() +
       (list.length ? '<div class="rn-list">' + list.map(function (p) {
         var mins = Math.max(1, Math.round(p.segs.reduce(function (n, s) { return n + pcEstSeg(s); }, 0) / 60));
         return '<div class="rn-item pc-item"><div class="pc-thumb">' + pcCover(p) + '</div><div class="rn-item-text"><b>' + esc(p.title) + '</b><span>' + PC_THEMES[pcThemeOf(p)].icon + ' ' + esc(pcT(p).show) + ' · ' + (p.module ? esc(MODULE_LABEL[p.module]) + ' · ' : '') + (p.length === 'quick' ? 'Quick refresher' : 'Full episode') + ' · about ' + mins + ' min · ' +
           new Date(p.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + '</span><small>' + esc(p.question ? vdClip(p.question, 160) : p.topic) + '</small></div>' +
-          '<div class="rn-item-tools"><button type="button" class="btn btn-sm btn-primary" data-pc="open" data-id="' + esc(p.id) + '">▶ Listen</button><button type="button" class="btn btn-sm btn-ghost" data-pc="delete" data-id="' + esc(p.id) + '">Delete</button></div></div>';
+          '<div class="rn-item-tools"><button type="button" class="btn btn-sm btn-primary" data-pc="open" data-id="' + esc(p.id) + '">▶ Listen</button>' +
+            (pcShareOn() ? (pc.shares[p.id] && pc.shares[p.id].status === 'sent' ? '<span class="chip pc-shared" title="Your friends have this in their Ratio FM">📤 Shared</span>' : pc.shares[p.id] && pc.shares[p.id].status === 'queued' ? '<span class="chip">📤 Sending…</span>' : '<button type="button" class="btn btn-sm" data-pc="shareFrom" data-id="' + esc(p.id) + '">📤 Share</button>') : '') +
+            '<button type="button" class="btn btn-sm btn-ghost" data-pc="delete" data-id="' + esc(p.id) + '">Delete</button></div></div>';
       }).join('') + '</div>' : '<div class="empty" style="padding:24px 16px"><h3>No episodes yet</h3><p>Make your first episode: a topic explained like a sports radio show, to listen to on the train, at the gym or on a walk.</p></div>');
     foot.innerHTML = '<span class="spacer"></span><button type="button" class="btn" data-close>Close</button><button type="button" class="btn btn-primary" data-pc="new">＋ New episode</button>';
   }
@@ -1135,6 +1138,7 @@
       else r.innerHTML = '<span class="spinner"></span> ' + esc(rec.step || 'Recording…') + ' <span class="muted">· ' + rec.made + ' of ' + pc.cur.segs.length + ' segments ready' + (rec.made ? ' — you can start listening now' : '') + '</span><div class="pc-prog"><i style="width:' + Math.round(rec.made / pc.cur.segs.length * 100) + '%"></i></div>';
     }
     var stEl = $('#pcStudio'); if (stEl) stEl.innerHTML = pcStudioHTML();
+    pcShareUI();
     if ($('#pcCall') && !$('#pcCallQ')) pcCallUI();
     if (r && !rec && pc.cur && pc.cur.studio && !pcStudioReady(pc.cur)) r.innerHTML = '';
     var air = $('#pcOnAir'); if (air) air.classList.toggle('on', !!playing);
@@ -1193,6 +1197,7 @@
     var a = document.createElement('a'); a.href = URL.createObjectURL(rec.full); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
   }
   function podcastAction(a, el) {
+    if (pcShareAction(a, el)) return;
     var id = el && el.getAttribute('data-id');
     if (a === 'new') { pc.view = 'new'; renderPodcast(); }
     else if (a === 'list') { pc.view = 'list'; renderPodcast(); }
@@ -1257,6 +1262,7 @@
       if (pp.studio === 'flash' || pp.studio === 'off') pc.studioModel = pp.studio;
     } catch (e) { /* ignore */ }
     $('#pcBtn').addEventListener('click', function () { openPodcast(); });
+    pcInboxStart();
     var m = $('#pcModal');
     m._onClose = function () { pcMini(); };
     m.addEventListener('click', function (ev) { var b = ev.target.closest('[data-pc]'); if (b) podcastAction(b.getAttribute('data-pc'), b); });

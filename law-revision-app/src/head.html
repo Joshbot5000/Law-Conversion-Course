@@ -1127,6 +1127,18 @@ body.ts-on .fab-wrap { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 .pc-rec { font-size: 13px; margin: 4px 0 10px; } .pc-ok { color: var(--good); }
 .pc-prog { height: 4px; background: var(--track); border-radius: 3px; margin-top: 6px; overflow: hidden; } .pc-prog i { display: block; height: 100%; background: var(--good); }
 .pc-studio-st { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; padding: 8px 10px; margin: 0 0 10px; border-radius: 10px; background: var(--chip); } .pc-studio-st.ok { background: rgba(21,122,60,.1); }
+.pc-share { font-size: 13px; padding: 10px 12px; margin: 0 0 10px; border-radius: 10px; background: var(--chip); }
+.pc-share.ok { background: rgba(21,122,60,.1); }
+.pc-share p { margin: 6px 0 8px; } .pc-share textarea { width: 100%; margin-top: 4px; }
+.pc-share-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 8px; }
+.pc-share.ok .pc-share-row { justify-content: flex-start; }
+.pc-share-msg { margin-top: 8px; font-size: 12.5px; }
+.pc-inbox { margin: 0 0 16px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); }
+.pc-inbox h4 { margin: 0 0 10px; font-size: 15px; }
+.pc-new { background: var(--accent); color: var(--on-accent); font-size: 11px; vertical-align: middle; }
+.pc-note { font-style: italic; color: var(--ink-2) !important; white-space: normal !important; }
+.pc-from { margin: 4px 0 6px; font-size: 13px; color: var(--ink-2); }
+.pc-shared { background: rgba(21,122,60,.12); color: var(--good); }
 .pc-own-note { font-size: 13px; margin: 0 0 10px; } .pc-guide h3 { margin: 0 0 8px; } .pc-guide p, .pc-guide li { font-size: 14px; line-height: 1.5; } .pc-guide ul, .pc-guide ol { padding-left: 20px; margin: 4px 0 10px; } .pc-own-prompt { width: 100%; font-size: 13px; resize: vertical; margin: 4px 0 10px; }
 .pc-newtop { position: sticky; top: -1px; z-index: 2; display: flex; justify-content: flex-end; margin: 0 0 10px; padding: 2px 0 8px; background: var(--surface); } .pc-newtop .btn { width: 100%; }
 .rn-find { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; } .rn-find small { flex: 1 1 220px; }
