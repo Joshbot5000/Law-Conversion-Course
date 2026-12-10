@@ -24,14 +24,43 @@ const ep = (id, studio) => ({ v: 1, id, title: 'Occupiers\' Liability: Full Matc
   await ctx.addInitScript({ path: path.join(T, 'mockclaude.js') });
   await ctx.addInitScript(([a, c]) => { window.__noTts = true; window.__pcExpose = true; const go = () => { if (window.__mock && window.__mock.store) { if (!sessionStorage.getItem('seeded')) { window.__mock.store['podcast/' + a.id] = a; window.__mock.store['podcast/' + c.id] = c; sessionStorage.setItem('seeded', '1'); } } else setTimeout(go, 1); }; go(); }, [ep('pcA', true), Object.assign(ep('pcB', false), { title: 'Not recorded yet' })]);
   await ctx.addInitScript(mcpMock);
+  // The studio recording (fetched from /_blob/), the phone's share sheet and the downloads capability, stood in for.
+  await ctx.addInitScript(b64 => {
+    const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0)), f0 = window.fetch;
+    window.fetch = (u, o) => /^\/_blob\//.test(String(u)) ? Promise.resolve(new Response(new Blob([bytes], { type: 'video/mp4' }))) : f0(u, o);
+    window.__saves = [];
+    navigator.canShare = d => !window.__noShare && !!(d && d.files);
+    navigator.share = d => { window.__shared = d; return Promise.resolve(); };
+    const go = () => { if (!window.claude) return setTimeout(go, 1); const use = window.claude.use; window.claude.use = n => n === 'downloads' ? Promise.resolve({ save: x => { window.__saves.push(x); return Promise.resolve(); } }) : use(n); }; go();
+  }, mp3.toString('base64'));
   const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message));
   await page.goto('file://' + path.join(T, 'online_wrapped.html'));
   await page.waitForFunction(() => /\d/.test(document.querySelector('#statTotal').textContent) && document.querySelector('#pcCount').textContent === '2', null, { timeout: 15000 });
   await page.click('#pcBtn');
   ok(await page.locator('.pc-item [data-pc="shareFrom"]').count() === 2, 'each episode in the list has a 📤 Share button');
   await page.click('.pc-item:has-text("Full Match Report") [data-pc="shareFrom"]');
+  await page.waitForSelector('[data-pc="shareOne"]');
+  ok(await page.$('[data-pc="shareAll"]') && /Send to one person/.test(await page.textContent('#pcShare')) && /everyone/.test(await page.textContent('#pcShare')), 'Share asks how: "Send to one person" or "Add for all my friends" (which says it is for everyone)');
+  // 1a. To one person: the recording itself goes to the phone's share sheet (WhatsApp etc.); nothing is written anywhere.
+  await page.click('[data-pc="shareOne"]');
+  await page.waitForSelector('[data-pc="shareOneGo"]:not([disabled])', { timeout: 8000 });
+  await page.fill('#pcShareNote', 'Thought you would like this!');
+  await page.click('[data-pc="shareOneGo"]');
+  await page.waitForFunction(() => window.__shared, null, { timeout: 5000 }).catch(() => {});
+  const one = await page.evaluate(() => window.__shared && { n: window.__shared.files.length, name: window.__shared.files[0].name, type: window.__shared.files[0].type, size: window.__shared.files[0].size, text: window.__shared.text });
+  ok(one && one.n === 1 && /^Ratio FM – Occupiers' Liability Full Match Report\.m4a$/.test(one.name) && one.type === 'audio/mp4' && one.size > 1000, 'it hands the phone the recording itself as an audio file (' + (one ? one.name + ', ' + one.size + ' bytes' : 'nothing') + ')');
+  ok(one && /^Thought you would like this!/.test(one.text) && /Tap the file to listen/.test(one.text), 'with your message and how to listen');
+  ok(!(await page.evaluate(() => Object.keys(window.__mock.store).some(k => /^podshare\//.test(k)))), 'sending to one person adds nothing to the friends\' version');
+  // 1b. Where the page can't open the share sheet, the file is saved and the steps for WhatsApp are shown.
+  await page.evaluate(() => { window.__noShare = true; });
+  await page.click('[data-pc="shareOneGo"]');
+  await page.waitForFunction(() => /Document/.test(document.querySelector('#pcShare').textContent), null, { timeout: 5000 }).catch(() => {});
+  const saved = await page.evaluate(() => window.__saves && window.__saves[0] && { name: window.__saves[0].filename, size: window.__saves[0].data.size });
+  ok(saved && /\.m4a$/.test(saved.name) && saved.size > 1000 && /WhatsApp/.test(await page.textContent('#pcShare')) && /wa\.me/.test(await page.getAttribute('#pcShare a[href*="wa.me"]', 'href')), 'without a share sheet it saves the file and shows how to send it in WhatsApp');
+  // 1c. To everyone (the friends' version).
+  await page.click('[data-pc="shareBack"]'); await page.click('[data-pc="shareAll"]');
   await page.waitForSelector('#pcShareNote');
-  ok(/plays straight away/.test(await page.textContent('#pcShare')), 'Share opens the episode with a short explanation and a message box');
+  ok(/plays straight away/.test(await page.textContent('#pcShare')), '"Add for all my friends" explains it and has a message box');
   await page.fill('#pcShareNote', 'This one really helped me!');
   await page.click('[data-pc="shareSend"]');
   await page.waitForFunction(() => window.__mock.store['podshare/pcA'], null, { timeout: 5000 });
@@ -49,6 +78,10 @@ const ep = (id, studio) => ({ v: 1, id, title: 'Occupiers\' Liability: Full Matc
   ok(/📤 Shared/.test(await page.textContent('.pc-item:has-text("Full Match Report")')), 'the episode list marks it as shared');
   // An episode without a studio recording goes to the studio first.
   await page.click('.pc-item:has-text("Not recorded yet") [data-pc="shareFrom"]');
+  await page.click('[data-pc="shareOne"]');
+  await page.waitForSelector('[data-pc="shareRecord"]');
+  ok(/needs a recording first/.test(await page.textContent('#pcShare')), 'sending an unrecorded episode to one person asks to record it first');
+  await page.click('[data-pc="shareBack"]'); await page.click('[data-pc="shareAll"]');
   await page.waitForSelector('#pcShareNote');
   ok(/goes to the studio first/.test(await page.textContent('#pcShare')), 'an episode without studio voices says it is recorded first');
   await page.click('[data-pc="shareSend"]');

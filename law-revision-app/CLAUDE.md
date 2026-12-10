@@ -259,6 +259,13 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   "▶ Listen now" (localStorage `lawRevisionApp.v1.pcInbox` {told, opened}), plays at once; no studio/share/delete on shared
   episodes. Friends' capabilities add rule {path: "sharedpods", read: "view", write: "owner"}. "Copy a message to send them"
   gives a ready text with the friends' link. Test: tests/pcshare.js.
+  TWO WAYS (owner, 10 Dec: one friend's podcast must NOT go to everyone; "send them a way to access it personally", e.g.
+  WhatsApp): Share first asks "📲 Send to one person" / "👥 Add for all my friends" (`pc.shareMode` '' | 'one' | 'all').
+  'one' writes NOTHING: `pcShareFileFor` fetches the studio recording (IndexedDB 'studio:<url>' or /_blob/) — or this device's
+  finished recording — as soon as it's chosen (share needs the tap's activation), as File "Ratio FM – <title>.m4a" audio/mp4
+  (mp3 if it is one); `pcShareOne` → navigator.share({files, text}) (phone share sheet → WhatsApp), else (no share sheet in the
+  artifact frame, or refused) `pcShareSaveFile`: downloads.save + steps for WhatsApp (＋/📎 → Document) + a wa.me link with the
+  message. No recording → "Record it with the studio voices". 'sent' episodes offer "📲 Also send to one person".
   Asset store: 1 GB per artifact (~15 MB per 20-min episode at 96 kbps ≈ 65 episodes). Ratio FM's list shows a storage meter
   (`pcStorage`: assets.list().usage); deleting an episode deletes its /_blob/ recording too. Uploads must be video/mp4 (MP3 refused).
   "This device" line (`pcDevice`): sizes of IndexedDB lr-podcasts + lr-phone-voice and Cache Storage lr-phone-voice-v1 (Kokoro ~103 MB),

@@ -1133,6 +1133,11 @@ body.ts-on .fab-wrap { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 .pc-share-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 8px; }
 .pc-share.ok .pc-share-row { justify-content: flex-start; }
 .pc-share-msg { margin-top: 8px; font-size: 12.5px; }
+.pc-share-pick { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.pc-share-opt { text-align: left; display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: inherit; font: inherit; cursor: pointer; }
+.pc-share-opt:hover, .pc-share-opt:focus-visible { border-color: var(--accent); }
+.pc-share-opt span { font-size: 12.5px; opacity: .8; }
+.pc-share .pc-share { margin: 10px 0 0; }
 .pc-inbox { margin: 0 0 16px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); }
 .pc-inbox h4 { margin: 0 0 10px; font-size: 15px; }
 .pc-new { background: var(--accent); color: var(--on-accent); font-size: 11px; vertical-align: middle; }
