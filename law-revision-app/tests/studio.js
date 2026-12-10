@@ -16,11 +16,11 @@ const ep = big => ({
     { kind: 'outro', title: 'Full time', lines: [{ who: 'marcus', text: 'That is full time!' }, { who: 'jess', text: 'See you next week.' }] }
   ]
 });
-const rec = (name, episode, env) => new Promise(res => {
+const rec = (name, episode, env, model) => new Promise(res => {
   const dir = path.join(tmp, name); fs.mkdirSync(dir);
   fs.writeFileSync(path.join(dir, 'ep.json'), JSON.stringify(episode));
   const t = Date.now();
-  execFile('node', [path.join(ROOT, 'scripts', 'studio_podcast.js'), path.join(dir, 'ep.json'), path.join(dir, 'out.mp3'), '--model', 'pro'],
+  execFile('node', [path.join(ROOT, 'scripts', 'studio_podcast.js'), path.join(dir, 'ep.json'), path.join(dir, 'out.mp3'), '--model', model || 'pro'],
     { env: Object.assign({}, process.env, { STUDIO_CURL: path.join(__dirname, 'fakegoogle.js'), FAKE_DIR: dir, STUDIO_CACHE: path.join(tmp, 'cache-' + name), STUDIO_WAIT_SCALE: '0.05' }, env), timeout: 300000 },
     (err, out, errOut) => {
       const log = fs.existsSync(path.join(dir, 'log')) ? fs.readFileSync(path.join(dir, 'log'), 'utf8').trim().split('\n').filter(Boolean).map(JSON.parse) : [];
@@ -44,6 +44,10 @@ const rec = (name, episode, env) => new Promise(res => {
   // 3. Running it again reuses every finished voice: no new Google requests.
   const a2 = await rec('a2', ep('CUTSHORT'), { STUDIO_CACHE: path.join(tmp, 'cache-a') });
   ok(a2.code === 0 && a2.log.length === 0 && /11 voices reused/.test(a2.out), 'a rerun reuses the finished voices (' + a2.log.length + ' new requests; ' + (/\d+ voices reused/.exec(a2.out) || ['none'])[0] + ')');
+  ok(a.log.length && a.log.every(r => !r.vertex && /texttospeech\.googleapis\.com\/v1\/text:synthesize$/.test(r.url)), 'the studio still uses the 2.5 voices until the 3.8 ones are switched on');
+  // 3b. The Gemini 3.8 route (Vertex AI) records too: same retries, retakes and mixing, Vertex's reply shape.
+  const v = await rec('v', ep('CUTSHORT'), { FAKE_MS_PER_CHAR: '1' }, 'pro38');
+  ok(v.code === 0 && v.log.length && v.log.every(r => r.vertex && /aiplatform\.googleapis\.com\/v1\/projects\/[^/]+\/locations\/global\/publishers\/google\/models\/gemini-3\.8-flash-tts:generateContent$/.test(r.url)) && JSON.parse(fs.readFileSync(path.join(v.dir, 'out.mp3.json'), 'utf8')).durs.length === 11, 'the Gemini 3.8 route (Vertex AI) records the episode too');
   // 4. A real error (a bad request) still fails cleanly, with Google's reason.
   const c = await rec('c', ep('BADREQ'), {});
   ok(c.code === 1 && /FAILED: Google: 400 Invalid request/.test(c.out), 'a real error still stops with Google\'s reason');

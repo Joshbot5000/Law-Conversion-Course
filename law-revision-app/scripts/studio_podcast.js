@@ -1,20 +1,36 @@
 // Ratio FM studio: records a podcast episode with Google's Gemini dialogue voices (Cloud Text-to-Speech) and mixes it
 // with the app's own sound desk (src/js_pcaudio.js, run in headless Chromium) into one MP3.
 //
-//   node scripts/studio_podcast.js <episode.json> <out.mp3> [--model pro|flash]
+//   node scripts/studio_podcast.js <episode.json> <out.mp3> [--model pro|flash|pro38|flash38]   (pro38/flash38 = Google's Gemini 3.8 voices: see ENGINES)
 //
 // episode.json is a podcast document as the app stores it ({title, segs: [{kind, title, lines: [{who, text, pause, roar}]}]}).
 // Writes <out.mp3>, <out.mp3>.mp4 (the same audio as AAC in an MP4: the artifact's asset store takes video/mp4 but not MP3)
 // and <out.mp3>.json ({durs, times, model, seconds, chars}) for the app's chapters and transcript.
 // Google is reached with curl through this environment's proxy, which adds the login (a service account set up as a
-// network secret for texttospeech.googleapis.com). Nothing here holds a key.
+// network secret for texttospeech.googleapis.com, and for aiplatform.googleapis.com for the 3.8 voices). Nothing here holds a key.
 const fs = require('fs'), path = require('path'), os = require('os');
 const { execFile } = require('child_process');
 const { chromium } = require('playwright');
 
 const ROOT = path.join(__dirname, '..');
 const SR = 24000;
-const MODELS = { pro: 'gemini-2.5-pro-tts', flash: 'gemini-2.5-flash-tts' };
+// GOOGLE IS RETIRING THESE VOICES: gemini-2.5-pro-tts / gemini-2.5-flash-tts stop on 15 June 2027 (and from 28 Jan 2027 are
+// blocked for projects unused for 90 days, so keep the studio in use). Their replacements, the Gemini 3.8 voices (pro38 =
+// gemini-3.8-flash-tts, flash38 = gemini-3.8-flash-lite-tts), are only served by Vertex AI (aiplatform.googleapis.com,
+// generateContent; the environment's JWT secret covers that host since 10 Dec 2026). NOT SWITCHED YET (10 Dec 2026):
+//  1. Google refuses them (403 "Access requires an eligible paid billing account") while the project is on the free trial;
+//     the owner has to upgrade the billing account first.
+//  2. In the one test that got through, gemini-3.8-flash-tts READ THE DIRECTOR'S NOTES ALOUD with the request below
+//     (4 min of audio for a 1-min script): the prompt layout in request() must be fixed and checked (seconds of audio vs
+//     words) before 'pro'/'flash' are pointed at the 3.8 voices.
+const PROJECT = process.env.STUDIO_PROJECT || 'gen-lang-client-0689305156';
+const ENGINES = {
+  pro: { id: 'gemini-2.5-pro-tts', api: 'tts' },
+  flash: { id: 'gemini-2.5-flash-tts', api: 'tts' },
+  pro38: { id: 'gemini-3.8-flash-tts', api: 'vertex' },
+  flash38: { id: 'gemini-3.8-flash-lite-tts', api: 'vertex' }
+};
+const MODELS = Object.fromEntries(Object.entries(ENGINES).map(([k, e]) => [k, e.id]));
 // The cast's studio voices (Gemini prebuilt voices) and how each one should sound.
 const CAST = {
   jess: { name: 'Jess', voice: 'Kore', kind: 'studio' },
@@ -83,9 +99,11 @@ function pcSayWords(t) { return String(t).replace(/\[[a-z ]{2,24}\]/gi, ' ').spl
 const ENDCUE = [' [short pause]', ' [medium pause]', ' [long pause]'];
 // A commentary line's intensity (hype 1-3 from the script) as a delivery cue Google performs: building, then the climax.
 const hyped = l => (l.hype >= 3 ? '[shouting] ' : l.hype ? '[excited] ' : '') + l.text;
-// What Google charges (Cloud Text-to-Speech, Gemini-TTS, US dollars per million tokens; audio = 25 tokens a second; text ≈ 4
-// characters a token). Every answered request counts, retakes included. Check https://cloud.google.com/text-to-speech/pricing.
+// What Google charges (Gemini-TTS, US dollars per million tokens; audio = 25 tokens a second; text ≈ 4 characters a token).
+// Every answered request counts, retakes included. Check https://cloud.google.com/text-to-speech/pricing. The 3.8 voices
+// (preview) cost about half until 31 Dec 2026 and double from 1 Jan 2027.
 const PRICE = { pro: { in: 1.0, out: 20.0 }, flash: { in: 0.5, out: 10.0 } };
+Object.assign(PRICE, Date.now() < Date.UTC(2027, 0, 1) ? { pro38: { in: 0.5, out: 9.0 }, flash38: { in: 0.5, out: 6.0 } } : { pro38: { in: 1.0, out: 18.0 }, flash38: { in: 1.0, out: 12.0 } });
 const BILL = { inChars: 0, audioSecs: 0, requests: 0 };
 function request(block, model, again) {
   const sp = [...new Set(block.lines.map(l => l.who))];
@@ -93,6 +111,18 @@ function request(block, model, again) {
   const alias = w => (w === 'caller' ? (block.callerName || 'Caller') : CAST[w].name).replace(/[^A-Za-z]/g, '') || 'Caller';
   const BUILD = block.lines.some(l => l.hype) ? ' Like real live commentators, the reporter\'s energy follows the action: calm when setting the scene, then, as the big moment builds, faster, louder and more breathless line by line, rising to a full-throated, near-shouting climax on the biggest moment, then settling back down. Lines marked [excited] are building; lines marked [shouting] are the climax.' : '';
   const prompt = BASE + PACE + BUILD + block.kinds.map(k => STYLE[k]).join(' ') + (block.kind === 'mixed' ? ' The host is in the studio; the other speaker is on a live line from elsewhere, and each keeps exactly the same voice, accent and energy on every turn.' : '') + ' ' + (KIND_MOOD[block.segKind] || '') + sp.map(w => WHO[w]).join(' ');
+  if (ENGINES[model].api === 'vertex') {
+    // Vertex generateContent: the director's notes and the script go in ONE text; the voices in speechConfig.
+    const say = (l, i) => hyped(l) + (i === block.lines.length - 1 ? ENDCUE[again] : '');
+    const script = sp.length === 2 ? block.lines.map((l, i) => alias(l.who) + ': ' + say(l, i)).join('\n') : block.lines.map(say).join(' ');
+    const text = 'DIRECTOR\'S NOTES (how to perform it; never read these notes aloud): ' + prompt +
+      '\n\nRead aloud ONLY the transcript below, word for word' + (sp.length === 2 ? ', each line in the named speaker\'s voice (do not say the speaker names)' : '') +
+      '. Words in square brackets are delivery cues to perform, not words to say.\n\nTRANSCRIPT:\n' + script;
+    const speechConfig = { languageCode: 'en-GB' };
+    if (sp.length === 2) speechConfig.multiSpeakerVoiceConfig = { speakerVoiceConfigs: sp.map(w => ({ speaker: alias(w), voiceConfig: { prebuiltVoiceConfig: { voiceName: voiceOf(w) } } })) };
+    else speechConfig.voiceConfig = { prebuiltVoiceConfig: { voiceName: voiceOf(sp[0]) } };
+    return { contents: [{ role: 'user', parts: [{ text }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig } };
+  }
   const voice = { languageCode: 'en-GB', modelName: MODELS[model] };
   const input = { prompt };
   if (sp.length === 2) {
@@ -106,19 +136,32 @@ function request(block, model, again) {
 }
 // One take of a block. Temporary trouble (busy 429, any 5xx, no reply, a reply without audio) waits 3, 6, 12, 20, 20, 20, 20 s
 // (plus a little jitter) and asks again; anything else (a bad request) is a real failure. Returns {pcm, short}.
+function endpoint(model) {
+  const e = ENGINES[model];
+  return e.api === 'vertex' ? (process.env.STUDIO_VERTEX || 'https://aiplatform.googleapis.com') + '/v1/projects/' + PROJECT + '/locations/global/publishers/google/models/' + e.id + ':generateContent'
+    : 'https://texttospeech.googleapis.com/v1/text:synthesize';
+}
+// The audio in either reply shape (Cloud TTS: audioContent; Vertex: the first inlineData part). Both are 24 kHz 16-bit mono WAV.
+function audioOf(r) {
+  if (r.audioContent) return r.audioContent;
+  const parts = r.candidates && r.candidates[0] && r.candidates[0].content && r.candidates[0].content.parts || [];
+  const p = parts.find(x => x.inlineData && x.inlineData.data);
+  return p ? p.inlineData.data : '';
+}
 async function take(block, model, again) {
   const body = request(block, model, again);
+  if (process.env.STUDIO_DUMP) fs.writeFileSync(path.join(process.env.STUDIO_DUMP, block.lines.length + '-' + again + '-' + Math.random().toString(36).slice(2, 6) + '.json'), JSON.stringify(body));
   let r;
   for (let tries = 0; ; tries++) {
-    r = await curlJSON('https://texttospeech.googleapis.com/v1/text:synthesize', body);
-    if (!r.error && r.audioContent) break;
+    r = await curlJSON(endpoint(model), body);
+    if (!r.error && audioOf(r)) break;
     const code = r.error ? r.error.code : 597, msg = r.error ? r.error.message : 'no audio in the reply';
     if (!(code === 429 || code >= 500) || tries >= 7) throw new Error('Google: ' + code + ' ' + msg);
     STATS.hiccups++;
     await sleep(Math.min(20000, 3000 * Math.pow(2, tries)) * (+process.env.STUDIO_WAIT_SCALE || 1) + Math.random() * 1000);
   }
-  const input = body.input;
-  const buf = Buffer.from(r.audioContent, 'base64');
+  const input = body.input || body.contents;
+  const buf = Buffer.from(audioOf(r), 'base64');
   BILL.requests++; BILL.inChars += JSON.stringify(input).length;
   let at = 12; // skip the WAV header to the "data" chunk
   while (at < buf.length - 8 && buf.toString('ascii', at, at + 4) !== 'data') at += 8 + buf.readUInt32LE(at + 4);
@@ -235,7 +278,7 @@ function splitAt(pcm, lines, cuts) {
 }
 (async () => {
   const [inFile, outFile] = process.argv.slice(2);
-  const model = arg('--model', 'pro') === 'flash' ? 'flash' : 'pro';
+  const model = ENGINES[arg('--model', 'pro')] ? arg('--model', 'pro') : 'pro';
   if (!inFile || !outFile) { console.error('usage: node scripts/studio_podcast.js episode.json out.mp3 [--model pro|flash]'); process.exit(2); }
   let ep = JSON.parse(fs.readFileSync(inFile, 'utf8'));
   if (!ep.segs && ep.data && ep.data.segs) ep = ep.data;   // a database read saved with its envelope
@@ -266,7 +309,7 @@ function splitAt(pcm, lines, cuts) {
   const MAX_TAKES = 3, SPARE_MIN = +process.env.STUDIO_SPARE_MIN || 700, CACHE = process.env.STUDIO_CACHE || path.join(os.tmpdir(), 'studio-cache');
   try { fs.mkdirSync(CACHE, { recursive: true }); } catch (e) { /* no cache, then */ }
   const crypto = require('crypto');
-  const keyOf = bk => crypto.createHash('sha1').update('v1|' + model + '|' + theme + '|' + JSON.stringify(request(bk, model, 0))).digest('hex');
+  const keyOf = bk => crypto.createHash('sha1').update('v1|' + MODELS[model] + '|' + theme + '|' + JSON.stringify(request(bk, model, 0))).digest('hex');
   all.forEach(bk => { bk.takes = 0; bk.live = 0; bk.got = false; bk.shortTake = null; bk.size = bk.lines.reduce((n, l) => n + l.text.length, 0); });
   let waiters = [];
   const changed = () => { const w = waiters; waiters = []; w.forEach(f => f()); };

@@ -200,7 +200,13 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   `scripts/studio_podcast.js` (curl to Google through the cloud environment's proxy → each segment mixed with js_pcaudio.js in headless
   Chromium → MP3 96 kbps + `<mp3>.json` {durs, times}). Auth: the `law-conversion-course` cloud environment has an OAuth 2.0 JWT bearer
   network secret (service account claude-podcast@gen-lang-client-0689305156, scope cloud-platform, roles Service Usage Consumer +
-  Vertex AI User) for texttospeech.googleapis.com; billing = Google Cloud free trial. (The free AI Studio key route is impossible:
+  Vertex AI User) for texttospeech.googleapis.com; billing = Google Cloud free trial.
+  GOOGLE RETIREMENT (email, Dec 2026): the 2.5 voices stop on 15 June 2027 (from 28 Jan 2027 blocked for projects unused 90
+  days). Replacements gemini-3.8-flash-tts / -lite-tts are on Vertex AI only (aiplatform.googleapis.com generateContent; a second
+  JWT secret for that host was added 10 Dec 2026). The recorder has the route (`ENGINES` pro38/flash38, `--model pro38`; tests/
+  studio.js covers it with the stand-in) but 'pro'/'flash' STAY on 2.5 until: (1) the owner upgrades from the free trial — Google
+  refuses 3.8 with 403 "eligible paid billing account"; (2) the prompt layout is fixed: in the one real test 3.8 read the
+  director's notes aloud. Check seconds of audio against the words before switching, then compare by ear with 2.5 pro. (The free AI Studio key route is impossible:
   network secrets can't send x-goog-api-key and the Gemini API refuses service accounts.)
   Flow: owner's app (`pcStudioOn`: main edition + cloud db only) queues new episodes as `studio: {status: 'queued', model}`
   (`pc.studioModel`, prefs `studio`: pro default / flash / off) and fires the scheduled task "Ratio FM studio"
