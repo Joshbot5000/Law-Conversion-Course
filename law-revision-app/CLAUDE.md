@@ -206,7 +206,9 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   JWT secret for that host was added 10 Dec 2026). The recorder has the route (`ENGINES` pro38/flash38, `--model pro38`; tests/
   studio.js covers it with the stand-in) but 'pro'/'flash' STAY on 2.5 until: (1) the owner upgrades from the free trial — Google
   refuses 3.8 with 403 "eligible paid billing account"; (2) the prompt layout is fixed: in the one real test 3.8 read the
-  director's notes aloud. Check seconds of audio against the words before switching, then compare by ear with 2.5 pro. (The free AI Studio key route is impossible:
+  director's notes aloud. Check seconds of audio against the words before switching. NEVER record a whole episode twice to
+  compare models (owner: it doubles the cost); at most a very short clip, and only if the owner agrees. Google has no 3.x Pro TTS
+  (checked 10 Dec 2026: 3.8/3.5/3.1/3 pro-tts all 404); the owner wants Pro, so keep 2.5 pro until 15 June 2027 unless they decide. (The free AI Studio key route is impossible:
   network secrets can't send x-goog-api-key and the Gemini API refuses service accounts.)
   Flow: owner's app (`pcStudioOn`: main edition + cloud db only) queues new episodes as `studio: {status: 'queued', model}`
   (`pc.studioModel`, prefs `studio`: pro default / flash / off) and fires the scheduled task "Ratio FM studio"
