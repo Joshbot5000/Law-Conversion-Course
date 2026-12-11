@@ -312,6 +312,18 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   The owner's 27/30 tort exam of 8 Dec 2026 was saved before this existed: its record (`partial: true`, with a `note`) holds
   the mark, topics and the 3 wrong questions recovered from `mistakes/`; the 27 right ones were never stored.
   Tests: tests/quizlog.js, and the end of tests/quiztest.js.
+- SORT IT (`src/js_sort.js`, MAIN edition only — owner asked, not in the friends' version; `sortOn`): quick-fire categorising
+  game (owner: "difficult to identify what term/principle is applicable to a certain situation … like a sorting game … all of my
+  modules"). Toolbar "🗂 Sort it" → module + topics + optional distinction ("pure v consequential economic loss") + items 10-25 +
+  clock (fast 8 s / steady 14 s / none). "SORTING GAME" (default tier, ≤45 cards via entryNotes, typed-distinction cards first)
+  writes 1-3 sorts {title, question, cats 2-4} the CARDS define + items {sort, text ≤22 words, cat, why ≤25 words, cards};
+  "SORTING GAME CHECK" (separate strict pass) lists bad items → dropped (and any with no real card id); <4 left = no game.
+  Play: tap or keys 1-4, right → auto-next 1.1 s, wrong/timeout → right category + why + card tags, Enter/Next. Each answer →
+  `memoryFlash(card, 1|0)`; a round → memorySession('flash'). Results: score, best run, misses ("Replay the N I missed"),
+  "Play this set again". Sets saved as `sortset/<id>` {title, module, topics, focus, sorts, items, dropped, createdAt, plays[≤20]}
+  (or localStorage `lawRevisionApp.v1.sortsets`); replaying is free. Not in backups. Test: tests/sort.js.
+- TIMED SBAQ PAUSE (owner): "⏸ Pause" by the clock (`qz.paused`): the clock stops, the scenario/question/options are NOT in the
+  page until "▶ Resume" (answers, keys and Next/Submit do nothing while paused). Test: tests/quizlog.js.
 - Modules: Constitutional / Administrative ('public') was merged into English Legal System ('els') at the owner's request
   (it is one module). `MODULE_ALIAS`/`modId` in `src/data.js` read anything still stored as 'public' as 'els' (cards, sources,
   notes, posters, videos, quiz levels `public|topic`, exam dates). The live library was migrated too. Don't re-add 'public'.

@@ -93,6 +93,7 @@
         <button class="btn btn-ask" id="askBtn" type="button" title="Ask about anything you don't understand">? <span class="btn-label">Ask</span></button>
         <button class="btn" id="quizBtn" type="button" title="Single best answer questions from your cards">☑ <span class="btn-label">Quiz</span></button>
         <button class="btn btn-flash" id="flashBtn" type="button" title="Generate a random principle, case or statute to test yourself">⚡ <span class="btn-label">Quick test</span></button>
+        <button class="btn btn-sort" id="sortBtn" type="button" hidden title="Sort it: quick-fire rounds sorting situations into the right category">🗂 <span class="btn-label">Sort it</span></button>
         <button class="btn btn-exam" id="mockBtn" type="button">✎ <span class="btn-label">Mock exam</span></button>
       </div>
     </header>
@@ -484,6 +485,20 @@
     </div>
     <div class="modal-body" id="clBody"></div>
     <div class="modal-foot" id="clFoot"></div>
+  </div>
+</div>
+
+<!-- ================================================================
+     MODAL: SORT IT (quick-fire categorising game; main edition only)
+     ================================================================ -->
+<div class="modal" id="sortModal" hidden role="dialog" aria-modal="true" aria-labelledby="sortTitleH">
+  <div class="modal-box modal-wide">
+    <div class="modal-head">
+      <h2 id="sortTitleH">🗂 Sort it</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body" id="sortBody"></div>
+    <div class="modal-foot" id="sortFoot"></div>
   </div>
 </div>
 

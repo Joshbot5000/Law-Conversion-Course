@@ -28,6 +28,19 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
     await page.click('[data-qz="next"]');
   }
   await page.waitForSelector('.quiz-opt', { timeout: 15000 });
+  // Pause (owner: the clock stops and the question and scenario are hidden until you carry on).
+  const clk = () => page.textContent('#qzClock');
+  await page.click('[data-qz="pause"]');
+  const t1 = await clk();
+  ok(!(await page.$('.quiz-stem')) && !(await page.$('.quiz-q')) && !(await page.$('.quiz-opt')) && /Exam paused/.test(await page.textContent('#quizBody')), 'Pause hides the scenario, the question and the options');
+  await page.keyboard.press('1'); await page.keyboard.press('Enter');
+  await page.waitForTimeout(2600);
+  ok((await clk()) === t1 && /⏸/.test(t1), 'the clock stops while paused (' + t1.trim() + ')');
+  ok(await page.evaluate(() => !document.querySelector('.quiz-opt')), 'keys do nothing while paused');
+  await page.click('#quizFoot [data-qz="resume"]');
+  ok(await page.isVisible('.quiz-stem') && await page.locator('.quiz-opt').count() === 5, 'Resume shows the question again');
+  await page.waitForTimeout(2300);
+  ok((await clk()) !== t1.replace('⏸', '⏱'), 'and the clock runs again');
   await page.click('[data-qz="submit"]');
   await page.click('#dialogButtons .btn-primary');
   await page.waitForSelector('.qz-results', { timeout: 10000 });

@@ -171,6 +171,7 @@
     startVideoCloud(db);
     startPodcastCloud(db);
     startChecklistCloud(db);
+    startSortCloud(db);
     startQuizlogCloud(db);
     db.collection('src').onSnapshot(function (snap) {
       state.sources = snap.docs.map(function (d) { return sanitizeSourceMeta(d.data()); }).filter(Boolean)

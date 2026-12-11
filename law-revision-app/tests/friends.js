@@ -40,6 +40,7 @@ fs.writeFileSync(page1, '<!doctype html><html><head><meta charset=utf8><meta nam
   ok(true, 'friend starts with the whole starter library (' + entries.length + ' cards), downloaded from ' + served + ' starter file(s) next to the page');
   ok(fs.statSync(built).size < 1500000, 'the page itself is small (' + Math.round(fs.statSync(built).size / 1024) + ' KB): the library is not built into it');
   ok(await page.textContent('#sourceCount') === String(meta.length), 'and all ' + meta.length + ' sources');
+  ok(!(await page.isVisible('#sortBtn')) && !(await page.isVisible('#clBtn')), 'Sort it and Revision checklists are not in the friends\' version (owner\'s only)');
   ok((await page.textContent('#syncText')).trim() === 'Saved in this browser', 'sync line: ' + await page.textContent('#syncText'));
   await page.waitForSelector('.toast >> text=Welcome!');
   ok(true, 'welcome message shown');

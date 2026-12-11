@@ -1,0 +1,75 @@
+// Sort it: the quick-fire categorising game (main edition only). Claude writes the set from the chosen cards, a second strict
+// pass checks every item and anything flagged is dropped; then quick-fire play (keys, clock, auto-advance), results, misses
+// replay, saved sets replay without Claude. Also: the timed SBAQ exam's Pause hides the question and stops the clock.
+const { chromium } = require('playwright');
+const path = require('path');
+const T = __dirname;
+const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process.exitCode = 1; };
+(async () => {
+  const b = await chromium.launch();
+  const ctx = await b.newContext({ viewport: { width: 1360, height: 900 } });
+  await ctx.addInitScript({ path: path.join(T, 'sample_seed.js') });
+  await ctx.addInitScript({ path: path.join(T, 'mockclaude.js') });
+  await ctx.addInitScript(() => { window.__soExpose = true; });
+  const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message));
+  await page.goto('file://' + path.join(T, 'online_wrapped.html'));
+  await page.waitForFunction(() => /\d/.test(document.querySelector('#statTotal').textContent), null, { timeout: 15000 });
+  ok(await page.isVisible('#sortBtn'), 'the 🗂 Sort it button is in the toolbar');
+  await page.click('#sortBtn');
+  await page.selectOption('#soModule', 'tort');
+  ok(await page.locator('[data-sotopic]').count() >= 3, 'it lists the module\'s topics to choose from');
+  await page.check('[data-sotopic="tort|Sample Topic – Nuisance"]');
+  await page.fill('#soFocus', 'private v public nuisance');
+  await page.selectOption('#soN', '10');
+  await page.selectOption('#soPace', 'fast');
+  await page.click('[data-so="make"]');
+  await page.waitForSelector('.so-item', { timeout: 10000 });
+  const asked = await page.evaluate(() => window.__mock.sortgame);
+  ok(/private v public nuisance/.test(asked) && /Write 10 items/.test(asked) && /Use ONLY the law stated on the cards/.test(asked), 'Claude is asked for 10 items on the distinction you typed, from your cards only');
+  const ids = (asked.match(/^\[[^\]]+\]$/gm) || []).length;
+  ok(ids === 6, 'only the chosen topic\'s cards are sent (' + ids + ')');
+  ok(/SORTING GAME CHECK/.test(await page.evaluate(() => window.__mock.sortcheck)), 'every item is checked against the cards in a separate pass');
+  ok(/of 9 ·/.test(await page.textContent('.review-progress')), 'the item the check flagged is dropped (9 of 10 left)');
+  ok(await page.locator('.so-cat').count() >= 2 && await page.isVisible('#soClock'), 'it shows one item, the category buttons and a clock');
+  // Answer: right with a key (moves on by itself), wrong (shows the answer and why, waits for Next).
+  const correct = () => page.evaluate(() => { const r = window.__so.run, it = window.__so.set.items[r.order[r.idx]]; return it.cat; });
+  const c0 = await correct();
+  await page.keyboard.press(String(c0 + 1));
+  ok(/✓ Right/.test(await page.textContent('.so-why')) && await page.locator('.so-item.right').count() === 1, 'a right answer (keys 1-4) shows ✓');
+  await page.waitForFunction(() => window.__so.run.idx === 1, null, { timeout: 3000 }).then(() => ok(true, '…and moves on by itself'), () => ok(false, '…and moves on by itself'));
+  const c1 = await correct();
+  await page.click('.so-cat[data-i="' + (c1 === 0 ? 1 : 0) + '"]');
+  ok(/✗ It's/.test(await page.textContent('.so-why')) && /Rule \d+ from the card/.test(await page.textContent('.so-why')) && await page.locator('.so-why .tag').count() >= 1, 'a wrong answer shows the right category, the rule and the card');
+  await page.waitForTimeout(1500);
+  ok(await page.evaluate(() => window.__so.run.idx === 1), 'a wrong answer waits for you');
+  await page.keyboard.press('Enter');
+  ok(await page.evaluate(() => window.__so.run.idx === 2), 'Enter goes to the next one');
+  // Out of time.
+  await page.waitForFunction(() => /Out of time/.test((document.querySelector('.so-why') || {}).textContent || ''), null, { timeout: 11000 }).then(() => ok(true, 'the clock runs out after 8 s and counts it as missed'), () => ok(false, 'the clock runs out after 8 s and counts it as missed'));
+  await page.click('[data-so="next"]');
+  await page.click('[data-so="quit"]');
+  await page.waitForSelector('.rv-done');
+  ok(/1 \/ 3/.test(await page.textContent('.rv-done')) && await page.locator('.so-miss').count() === 2, 'End round shows the score and the 2 to go over');
+  ok(/didn't pass the accuracy check/.test(await page.textContent('#sortBody')), 'it says how many items were left out by the check');
+  const saved = await page.evaluate(() => Object.keys(window.__mock.store).filter(k => /^sortset\//.test(k)).map(k => window.__mock.store[k]));
+  ok(saved.length === 1 && saved[0].items.length === 9 && saved[0].plays.length === 1 && saved[0].items.every(it => !it.cards.includes('not-a-card')), 'the set is saved with this play (and no made-up card ids)');
+  await page.waitForTimeout(1500);
+  ok(await page.evaluate(() => { const p = window.__mock.store['memory/perf']; return !!(p && p.c && Object.values(p.c).some(a => a[2] > 0)); }), 'each answer counts in your study memory, like a quick-test card');
+  await page.click('[data-so="misses"]');
+  ok(/of 2 ·/.test(await page.textContent('.review-progress')), '"Replay the 2 I missed" plays just those');
+  await page.click('[data-so="quit"]');
+  ok(await page.isVisible('[data-so="make"]'), 'ending a round before answering goes back to the start');
+  const calls = await page.evaluate(() => window.__mock.calls.length);
+  await page.click('[data-so="replay"]');
+  await page.waitForSelector('.so-item');
+  ok(await page.evaluate(n => window.__mock.calls.length === n, calls) && /of 9 ·/.test(await page.textContent('.review-progress')), 'a saved set replays for free (no Claude request)');
+  await page.click('[data-so="quit"]');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.click('[data-so="replay"]'); await page.waitForSelector('.so-item');
+  ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth + 1), 'fits a phone screen');
+  await page.screenshot({ path: process.env.SORT_SHOT || '/dev/null' }).catch(() => {});
+  await page.setViewportSize({ width: 1360, height: 900 });
+  await page.click('#sortModal [data-close]');
+  ok(errs.length === 0, 'no page errors ' + errs.join(' | '));
+  await b.close();
+})();

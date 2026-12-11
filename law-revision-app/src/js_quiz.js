@@ -156,8 +156,18 @@
   function renderExamQuestion(body, foot) {
     var letters = 'ABCDE', q = qz.questions[qz.idx], chosen = qz.answers[qz.idx];
     var done = qz.answers.filter(function (a) { return a != null; }).length;
+    // PAUSED (owner: "pause the timer … the question and scenario all needs to be hidden until I start it again").
+    if (qz.paused) {
+      body.innerHTML = '<div class="review-progress"><div class="bar"><i style="width:' + Math.round(done / qz.total * 100) + '%"></i></div><span>Question ' + (qz.idx + 1) + ' of ' + qz.total + ' · ' + done + ' answered</span>' +
+          '<span class="qz-clock" id="qzClock" title="Time left">⏸ ' + fmtClock(qz.timeLeft) + '</span></div>' +
+        '<div class="qz-pausebox"><div class="qz-pause-icon">⏸</div><h3>Exam paused</h3><p>The clock has stopped at <b>' + fmtClock(qz.timeLeft) + '</b> left. The question is hidden until you carry on.</p>' +
+        '<button type="button" class="btn btn-primary" data-qz="resume">▶ Resume exam</button></div>';
+      foot.innerHTML = '<span class="foot-note spacer">Paused. Your answers so far are saved.</span><button type="button" class="btn btn-primary" data-qz="resume">▶ Resume</button>';
+      return;
+    }
     body.innerHTML = '<div class="review-progress"><div class="bar"><i style="width:' + Math.round(done / qz.total * 100) + '%"></i></div><span>Question ' + (qz.idx + 1) + ' of ' + qz.total + ' · ' + done + ' answered</span>' +
-        '<span class="qz-clock' + (qz.timeLeft <= 60 ? ' low' : '') + '" id="qzClock" title="Time left">⏱ ' + fmtClock(qz.timeLeft) + '</span></div>' +
+        '<span class="qz-clock' + (qz.timeLeft <= 60 ? ' low' : '') + '" id="qzClock" title="Time left">⏱ ' + fmtClock(qz.timeLeft) + '</span>' +
+        '<button type="button" class="btn btn-sm qz-pausebtn" data-qz="pause" title="Pause the clock (the question is hidden while paused)">⏸ Pause</button></div>' +
       '<div class="qz-meta"><span class="chip">' + esc(topicLabel(q.topic)) + '</span><span class="chip qz-exam-chip">Timed exam</span></div>' +
       '<div class="quiz-stem">' + esc(q.stem) + '</div><p class="quiz-q">' + esc(q.question) + '</p>' +
       '<div class="quiz-opts">' + q.options.map(function (o, i) {
@@ -175,7 +185,7 @@
     qzClock = setInterval(function () {
       // Stop for good only once the exam is over; while the first questions are being written it just waits.
       if (!qz || !qz.timed || qz.step === 'done' || qz.step === 'setup') { clearInterval(qzClock); return; }
-      if (qz.step !== 'play' || $('#quizModal').hidden || qz.idx >= qz.questions.length) return;
+      if (qz.step !== 'play' || qz.paused || $('#quizModal').hidden || qz.idx >= qz.questions.length) return;
       qz.timeLeft--;
       var c = $('#qzClock');
       if (c) { c.textContent = '⏱ ' + fmtClock(qz.timeLeft); c.classList.toggle('low', qz.timeLeft <= 60); }
@@ -183,7 +193,7 @@
     }, 1000);
   }
   function submitExam() {
-    clearInterval(qzClock);
+    clearInterval(qzClock); qz.paused = false;
     if (qz.ctl) qz.ctl.abort();
     qz.writing = false;
     qz.score = 0;
@@ -563,6 +573,8 @@
     else if (a === 'cancel') { if (qz.ctl) qz.ctl.abort(); qz.step = 'setup'; qz.writing = false; renderQuiz(); }
     else if (a === 'all-topics') { qz.topics = quizTopicList(qz.module).map(function (t) { return t.key; }); renderQuiz(); }
     else if (a === 'no-topics') { qz.topics = []; renderQuiz(); }
+    else if (qz.timed && qz.step === 'play' && (a === 'pause' || a === 'resume')) { qz.paused = a === 'pause'; renderQuiz(); }
+    else if (qz.timed && qz.step === 'play' && qz.paused) { /* nothing else works while paused */ }
     else if (qz.timed && qz.step === 'play' && (a === 'next' || a === 'back' || a === 'submit' || a === 'finish')) {
       if (a === 'back') { qz.idx = Math.max(0, qz.idx - 1); renderQuiz(); }
       else if (a === 'next') { qz.idx++; renderQuiz(); maybeRequestMore(); }
@@ -621,7 +633,7 @@
   }
   function answerQuiz(i) {
     var q = qz.questions[qz.idx];
-    if (q && qz.timed && qz.step === 'play') { qz.answers[qz.idx] = i; renderQuiz(); quizlogSave(); return; }
+    if (q && qz.timed && qz.step === 'play') { if (qz.paused) return; qz.answers[qz.idx] = i; renderQuiz(); quizlogSave(); return; }
     if (!q || qz.answers[qz.idx] != null) return;
     qz.answers[qz.idx] = i;
     var right = i === q.answer;
