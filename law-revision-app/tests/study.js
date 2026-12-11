@@ -36,7 +36,7 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
   ok(done.includes('3 / 5'), 'quiz scored 3/5');
   ok((await page.$$('#quizBody .qr-item.is-wrong')).length === 2 && (await page.$$('#quizBody .qr-item[open]')).length === 2, 'both wrong questions shown, opened, at the end');
   const item = await page.textContent('#quizBody .qr-item.is-wrong');
-  ok(/Your answer/.test(item) && /Best answer/.test(item) && /Why:/.test(item), 'each shows your answer, the best answer and why');
+  ok(/Your answer/.test(item) && /Best answer/.test(item) && /Key point:/.test(item) && /✗ Wrong/.test(item), 'each shows your answer, the best answer and why');
   await page.click('[data-qz="show-all"]');
   ok((await page.$$('#quizBody .qr-item')).length === 5, '"All" shows every question to go over');
   let s = await store();

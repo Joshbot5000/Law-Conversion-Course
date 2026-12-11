@@ -322,6 +322,13 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   `memoryFlash(card, 1|0)`; a round → memorySession('flash'). Results: score, best run, misses ("Replay the N I missed"),
   "Play this set again". Sets saved as `sortset/<id>` {title, module, topics, focus, sorts, items, dropped, createdAt, plays[≤20]}
   (or localStorage `lawRevisionApp.v1.sortsets`); replaying is free. Not in backups. Test: tests/sort.js.
+- SBAQ FEEDBACK (owner, 11 Dec: feedback said "option 0-4" and mixed them up — the options are SHUFFLED after writing, so
+  Claude's numbers pointed at the wrong ones): the prompt forbids letters/numbers for options and asks for "explanation" (key point,
+  40-80 words) + "why" (5 beginner-level reasons in options order: why the best is right, why each wrong one is wrong + the trap).
+  `cleanQuestion` keeps `why` and `qzNameOptions` turns any leftover "Option 1"/"answer B" into the option's own words;
+  `shuffleOptions` moves `why` with the options. Practice feedback (`qzWhyHTML`) lists A-E with ✓/✗ and "your answer";
+  `reviewItemHTML` (timed results, Past quizzes, mistakes) shows each reason under its option. Saved in quizlog + mistakes.
+  Older questions have no `why` and keep their single explanation. Test: tests/quiztest.js.
 - TIMED SBAQ PAUSE (owner): "⏸ Pause" by the clock (`qz.paused`): the clock stops, the scenario/question/options are NOT in the
   page until "▶ Resume" (answers, keys and Next/Submit do nothing while paused). Test: tests/quizlog.js.
 - Modules: Constitutional / Administrative ('public') was merged into English Legal System ('els') at the owner's request

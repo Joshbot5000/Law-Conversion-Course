@@ -46,7 +46,8 @@
       topic: cleanString(m.topic, 220),
       cards: Array.isArray(m.cards) ? m.cards.filter(function (x) { return typeof x === 'string'; }).slice(0, 6) : [],
       stem: cleanString(m.stem, 2000), question: cleanString(m.question, 600), options: opts, answer: ans, chosen: ch,
-      explanation: cleanString(m.explanation, 1500), level: Math.max(1, Math.min(5, Math.round(num(m.level, 3)))),
+      explanation: cleanString(m.explanation, 1500), why: Array.isArray(m.why) && m.why.length === 5 ? m.why.map(function (w) { return cleanString(w, 600); }) : null,
+      level: Math.max(1, Math.min(5, Math.round(num(m.level, 3)))),
       tries: Math.max(0, Math.round(num(m.tries, 0))), wins: Math.max(0, Math.round(num(m.wins, 0))),
       resolved: m.resolved === true, resolvedAt: Math.max(0, num(m.resolvedAt, 0))
     };
@@ -149,7 +150,7 @@
     if (!right) {
       var mis = sanitizeMistake({
         id: uid('m'), at: now, topic: q.topic, cards: q.cards, stem: q.stem, question: q.question,
-        options: q.options, answer: q.answer, chosen: chosen, explanation: q.explanation, level: q.level
+        options: q.options, answer: q.answer, chosen: chosen, explanation: q.explanation, why: q.why, level: q.level
       });
       if (mis) { state.mistakes.push(mis); q.mistakeId = mis.id; persistMistake(mis); pruneMistakes(); }
     }

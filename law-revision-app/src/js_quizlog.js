@@ -25,6 +25,7 @@
     if (opts.length < 2 || ans < 0 || ans >= opts.length || (ch !== null && (ch < 0 || ch >= opts.length))) return null;
     return { topic: cleanString(q.topic, 220), level: Math.max(1, Math.min(5, Math.round(num(q.level, 3)))), stem: cleanString(q.stem, 3000), question: cleanString(q.question, 800),
       options: opts, answer: ans, chosen: ch, explanation: cleanString(q.explanation, 2500),
+      why: Array.isArray(q.why) && q.why.length === opts.length ? q.why.map(function (w) { return cleanString(w, 600); }) : null,
       cards: Array.isArray(q.cards) ? q.cards.filter(function (x) { return typeof x === 'string'; }).slice(0, 8) : [], mistakeId: typeof q.mistakeId === 'string' ? q.mistakeId.slice(0, 60) : '' };
   }
   function sanitizeQuizlog(r) {
@@ -96,7 +97,7 @@
     qz.questions.forEach(function (q, i) {
       var a = qz.answers[i];
       if (a == null && !(qz.timed && qz.finished)) return;   // a practice quiz keeps what you've answered; a submitted exam keeps every question
-      var it = sanitizeQlItem({ topic: q.topic, level: q.level, stem: q.stem, question: q.question, options: q.options, answer: q.answer, chosen: a == null ? null : a, explanation: q.explanation, cards: q.cards, mistakeId: q.mistakeId });
+      var it = sanitizeQlItem({ topic: q.topic, level: q.level, stem: q.stem, question: q.question, options: q.options, answer: q.answer, chosen: a == null ? null : a, explanation: q.explanation, why: q.why, cards: q.cards, mistakeId: q.mistakeId });
       if (!it) return;
       items.push(it); topics[q.topic] = true;
       if (a != null) { answered++; if (a === q.answer) score++; }

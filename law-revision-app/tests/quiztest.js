@@ -50,6 +50,23 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
     const right = info.opts.findIndex(o => o.includes('Right answer'));
     const pick = i < 12 ? right : (right + 1) % 5; // right for 12, then wrong for 8
     await page.keyboard.press(String(pick + 1));
+    if (i === 0 || i === 12) {
+      // Feedback goes through every option A-E, each lined up with its own (shuffled) option.
+      const fb = await page.evaluate(() => {
+        const li = [...document.querySelectorAll('.qz-why li')];
+        return { n: li.length, text: document.querySelector('#quizBody').textContent,
+          rows: li.map(l => ({ t: l.textContent, right: /Best answer/.test(l.textContent), yours: /your answer/.test(l.textContent) })) };
+      });
+      const label = i === 0 ? 'right answer' : 'wrong answer';
+      ok(fb.n === 5, label + ': feedback lists all 5 options (' + fb.n + ')');
+      ok(fb.rows.every((r, j) => r.t.trim().startsWith('ABCDE'[j])), label + ': options lettered A-E in the order shown');
+      ok(fb.rows.every((r, j) => (j === right) === r.right) && fb.rows[right].t.includes('Right because'), label + ': ✓ Best answer is on the right letter with why it is right');
+      ok(fb.rows.every((r, j) => { const w = info.opts[j].match(/Wrong answer (\w+)/); return !w || r.t.includes('Wrong ' + w[1] + ' because'); }), label + ': each wrong option has its own reason, after the shuffle');
+      ok(fb.rows.filter(r => r.yours).length === 1 && fb.rows[pick].yours, label + ': "your answer" marks the option you chose');
+      ok(!/\b(option|answer|choice)\s*\(?[0-4A-E]\)?(?![\w'])/i.test(fb.text.replace(/best answer is [A-E]|You chose [A-E]|Correct: [A-E]/g, '')), label + ': no "option 1" / "answer B" style references left');
+      ok(/The option “Wrong answer one”/.test(fb.text), label + ': a numbered reference is turned into the option\'s own words');
+      if (i === 12) ok(new RegExp('You chose ' + 'ABCDE'[pick] + '\\. The best answer is ' + 'ABCDE'[right]).test(fb.text), 'wrong answer: says which you chose and which was best, by letter');
+    }
     if (await page.$('.qz-lvchange')) lvChanges++;
     await page.keyboard.press('Enter');
   }
@@ -130,7 +147,8 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
   ok(items.length === 2 && /0\/10/.test(items[0]) && /12\/20/.test(items[1]) && /10 questions to go over/.test(items[0]), 'the list shows each quiz, newest first, with its mark and how many to go over');
   await page.click('.ql-item:nth-child(2) [data-qz="log-open"]');
   ok((await page.textContent('#quizBody')).includes('12 / 20') && (await page.$$('.qr-item')).length === 20 && (await page.$$('.qr-item[open]')).length === 8 && (await page.$$('.ql-grp-right .qr-item')).length === 12, 'opening one shows all 20 questions: the 8 you got wrong first, open to read, then the 12 you got right grouped below');
-  ok(/Why:/.test(await page.textContent('.qr-item')) && /You chose [A-E] · best answer [A-E]/.test(await page.textContent('.qr-item summary')), 'each shows your answer, the best answer and the explanation');
+  ok(await page.$$eval('.qr-item', x => x.every(e => e.querySelectorAll('.qr-why').length === 5)), 'past quizzes show why each option is right or wrong');
+  ok(/Key point:/.test(await page.textContent('.qr-item')) && /You chose [A-E] · best answer [A-E]/.test(await page.textContent('.qr-item summary')), 'each shows your answer, the best answer and the explanation');
   ok(!(await page.$eval('.ql-grp-right', d => d.open)) && /Got right \(12\)/.test(await page.textContent('.ql-grp-right summary')), 'the right ones are grouped under "Got right (12)", tucked away until you open them');
   await page.click('.ql-grp-right summary');
   ok(await page.$eval('.ql-grp-right .qr-item', e => e.offsetHeight > 0 && /You answered [A-E] — correct/.test(e.textContent)), 'opening the group shows each right answer with its explanation');

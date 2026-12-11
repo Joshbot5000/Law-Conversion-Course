@@ -137,7 +137,7 @@
           var cls = chosen == null ? '' : i === q.answer ? ' right' : i === chosen ? ' wrong' : '';
           return '<button type="button" class="quiz-opt' + cls + '" data-opt="' + i + '"' + (chosen == null ? '' : ' disabled') + '><span class="letter">' + letters[i] + '</span><span>' + esc(o) + '</span></button>';
         }).join('') + '</div>' +
-        (chosen != null ? '<div class="quiz-expl"><b>' + (chosen === q.answer ? '✓ Correct.' : '✗ The best answer is ' + letters[q.answer] + '.') + '</b> ' + esc(q.explanation) +
+        (chosen != null ? '<div class="quiz-expl"><b>' + (chosen === q.answer ? '✓ Correct: ' + letters[q.answer] + '.' : '✗ You chose ' + letters[chosen] + '. The best answer is ' + letters[q.answer] + '.') + '</b>' + qzWhyHTML(q, chosen) +
           (q.lvChange ? '<div class="qz-lvchange">' + esc(q.lvChange) + '</div>' : '') +
           (q.mastered ? '<div class="qz-lvchange">★ Mastered: you\'ve now got this point right twice, so it\'s marked as sorted in your mistakes log.</div>' : '') +
           (chosen !== q.answer ? '<div class="qz-saved">Saved to your mistakes log — you can go over it again at the end, or any time from My progress.</div>' : '') +
@@ -248,6 +248,16 @@
     foot.innerHTML = (missed.length ? '<button type="button" class="btn" data-qz="due">Add missed cards to today\'s review</button>' : '') + '<button type="button" class="btn spacer" data-qz="log">📚 Past quizzes</button>' +
       '<button type="button" class="btn" data-qz="again">New quiz</button><button type="button" class="btn btn-primary" data-close>Done</button>';
   }
+  // Feedback straight after answering: the key point, then every option A-E with why it's right or wrong.
+  // (Questions written before Dec 2026 have only one explanation, written before the options were shuffled.)
+  function qzWhyHTML(q, chosen) {
+    var letters = 'ABCDE';
+    if (!q.why) return ' ' + esc(q.explanation);
+    return '<p class="qz-key"><b>Key point:</b> ' + esc(q.explanation) + '</p><ol class="qz-why">' + q.options.map(function (o, k) {
+      var cls = k === q.answer ? 'right' : k === chosen ? 'chosen' : '';
+      return '<li class="' + cls + '"><span class="letter">' + letters[k] + '</span><div><span class="qz-why-tag">' + (k === q.answer ? '✓ Best answer' : '✗ Wrong') + (k === chosen ? ' · your answer' : '') + '</span>' + esc(q.why[k]) + '</div></li>';
+    }).join('') + '</ol>';
+  }
   // One answered question, laid out for going over afterwards (also used by the mistakes log).
   // `num` numbers the question without offering "Practise similar" (Past quizzes); chosen null = not answered.
   function reviewItemHTML(q, chosen, i, open, num) {
@@ -258,10 +268,11 @@
       '<div class="qr-body"><div class="quiz-stem">' + esc(q.stem) + '</div><p class="quiz-q">' + esc(q.question) + '</p>' +
       '<ol class="qr-opts">' + q.options.map(function (o, k) {
         var cls = k === q.answer ? 'right' : k === chosen ? 'chosen' : '';
-        return '<li class="' + cls + '"><span class="letter">' + letters[k] + '</span><span>' + esc(o) + '</span>' +
+        return '<li class="' + cls + '"><span class="letter">' + letters[k] + '</span><span>' + esc(o) +
+          (q.why && q.why[k] ? '<small class="qr-why">' + (k === q.answer ? '✓ ' : '✗ ') + esc(q.why[k]) + '</small>' : '') + '</span>' +
           (k === q.answer ? '<em>Best answer</em>' : k === chosen ? '<em>Your answer</em>' : '') + '</li>';
       }).join('') + '</ol>' +
-      '<div class="quiz-expl"><b>Why:</b> ' + esc(q.explanation) + '<div class="quiz-cards">' +
+      '<div class="quiz-expl"><b>' + (q.why ? 'Key point:' : 'Why:') + '</b> ' + esc(q.explanation) + '<div class="quiz-cards">' +
         q.cards.map(function (id) { var c = byId(id); return c ? '<button type="button" class="tag" data-peek="' + esc(id) + '">' + esc(c.name) + '</button>' : ''; }).join('') + '</div></div>' +
       (!right && i != null && q.mistakeId ? '<div class="qr-actions"><button type="button" class="btn btn-sm" data-qz="practise-one" data-i="' + i + '">✦ Practise similar questions</button></div>' : '') +
       '</div></details>';
@@ -395,10 +406,12 @@
       '- Exactly 5 options, and exactly one is the best answer according to the cards. The other four must be genuinely tempting: the right rule wrongly applied, the right outcome for the wrong reason, a neighbouring rule that does not apply, an exception whose conditions are not met, or a common misconception.',
       '- THE RIGHT ANSWER MUST NOT STAND OUT. All five options must be about the same length (within a few words of each other), use the same grammatical structure, give the same level of detail and the same kind of brief reason, and use similar hedging ("likely", "unless", etc.). Do not make the right answer the longest, the most qualified, the most precise, or the only one that repeats words from the scenario. No "all/none of the above", no absurd options, no options that are obviously the odd one out.',
       '- Before replying, check each question: could a student who does not know the law pick the answer from length, detail, tone or wording alone? If so, rewrite the options.',
-      '- explanation (up to 130 words): why the best answer is right and, briefly, why each of the two most tempting wrong options is wrong (name the trap, e.g. "right outcome, wrong reason"), naming the card(s) relied on. UK spelling.',
+      '- FEEDBACK, for a beginner revising for exams: plain English, short sentences, any legal term explained in a few words, UK spelling. The options are SHUFFLED before the student sees them, so NEVER refer to an option by letter (A-E) or number (0-4, "option 3", "the second option") anywhere; if you must point to another option, quote a few of its words.',
+      '  · "explanation" (40-80 words): the key rule the question turns on and the one fact in the scenario that decides it, naming the card(s) relied on.',
+      '  · "why": exactly 5 strings, in the SAME ORDER as "options", one for each option (at most 45 words each). For the best answer: why it is right, linking the rule to the facts. For each wrong option: exactly why it is wrong here, naming the trap (e.g. "right outcome, wrong reason", "this exception needs X, which is missing") and what a student who picked it has probably misunderstood.',
       '- cards: the ids of the cards each question relies on.',
       qz.srcText ? '- STAY WITHIN THE CHOSEN SOURCES: test only points that are on the card and supported by its SOURCE EXTRACT below (where one is given). Do not test anything those sources do not cover.' : '',
-      'Reply with ONLY a JSON array: [{"stem": string, "question": string, "options": [5 strings], "answer": index 0-4, "explanation": string, "cards": [id strings]}]',
+      'Reply with ONLY a JSON array: [{"stem": string, "question": string, "options": [5 strings], "answer": position of the best answer in "options" (0 = first), "explanation": string, "why": [5 strings, same order as options], "cards": [id strings]}]',
       '',
       'CARDS:',
       Object.keys(cards).map(function (id) { return '[' + id + ']\n' + entryNotes(cards[id]); }).join('\n\n'),
@@ -435,16 +448,30 @@
       stem: cleanString(q.stem, 2000), question: cleanString(q.question, 600),
       options: q.options.map(function (o) { return cleanString(o, 400).trim(); }), answer: ans,
       explanation: cleanString(q.explanation, 1500),
+      why: Array.isArray(q.why) && q.why.length === 5 ? q.why.map(function (w) { return cleanString(w, 600).trim(); }) : null,
       cards: (Array.isArray(q.cards) ? q.cards : []).map(String).filter(function (id) { return byId(id); }),
       topic: slot.topic, level: slot.level, target: slot.target ? slot.target.id : null
     };
     if (!out.stem || !out.question || out.options.some(function (o) { return !o; })) return null;
+    if (out.why && out.why.some(function (w) { return !w; })) out.why = null;
     if (!out.cards.length) out.cards = [slot.main.id];
+    // The options are shuffled next, so a letter or number in the feedback would point at the wrong one: name the option instead.
+    out.explanation = qzNameOptions(out.explanation, out.options);
+    if (out.why) out.why = out.why.map(function (w) { return qzNameOptions(w, out.options); });
     return out;
+  }
+  function qzNameOptions(text, options) {
+    return String(text || '').replace(/\b(?:[Oo]ptions?|[Aa]nswer|[Cc]hoice)\s*\(?([0-4A-E])\)?(?![\w'])/g, function (m, k) {
+      var i = /[0-4]/.test(k) ? +k : 'ABCDE'.indexOf(k.toUpperCase());
+      var o = options[i]; if (!o) return m;
+      var words = o.split(/\s+/), short = words.slice(0, 7).join(' ') + (words.length > 7 ? '…' : '');
+      return (/^[A-Z]/.test(m) ? 'The' : 'the') + ' option “' + short.replace(/[.,;:]$/, '') + '”';
+    });
   }
   function shuffleOptions(q) {
     var order = shuffle([0, 1, 2, 3, 4]);
     q.options = order.map(function (i) { return q.options[i]; });
+    if (q.why) q.why = order.map(function (i) { return q.why[i]; });   // each option keeps its own explanation
     q.answer = order.indexOf(q.answer);
     return q;
   }

@@ -265,7 +265,7 @@
         var opts = ['Right answer here', 'Wrong answer one', 'Wrong answer two', 'Wrong answer three', 'Wrong answer four'];
         // Every third question (when asked) gives itself away by length, to test the checks.
         if (window.__giveaways && k % 3 === 0) opts[0] = 'Right answer here because the rule on the card applies to these exact facts in full detail';
-        qs.push({ stem: 'Scenario ' + k + ': Ann and Bob make a deal.', question: 'What is the best advice?', options: opts, answer: 0, explanation: 'Because of the card.', cards: [ids[i % ids.length]] });
+        qs.push({ stem: 'Scenario ' + k + ': Ann and Bob make a deal.', question: 'What is the best advice?', options: opts, answer: 0, explanation: 'Option 1 is a trap. Because of the card.', why: ['Right because the card rule fits.', 'Wrong one because it misreads the rule.', 'Wrong two because the exception is missing.', 'Wrong three because answer B is not it.', 'Wrong four because of the wrong reason.'], cards: [ids[i % ids.length]] });
       }
       return JSON.stringify(qs);
     }
