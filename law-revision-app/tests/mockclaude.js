@@ -99,7 +99,7 @@
     if (text.indexOf('SORTING GAME CHECK') !== -1) { window.__mock.sortcheck = text; return JSON.stringify({ bad: [{ i: 1, reason: 'Arguable either way on these facts.' }] }); }
     if (text.indexOf('SORTING GAME') !== -1) {
       window.__mock.sortgame = text;
-      var sids = [], sre = /^\[([^\]]+)\]$/gm, sx; while ((sx = sre.exec(text))) sids.push(sx[1]);
+      var sids = [], sre = /^\[([^\]]+)\](?: \(topic: [^)\n]*\))?$/gm, sx; window.__mock.sortgames = (window.__mock.sortgames || []).concat([text]); while ((sx = sre.exec(text))) sids.push(sx[1]);
       var n = +(/Write (\d+) items/.exec(text) || [0, 10])[1], sitems = [];
       for (var k = 0; k < n; k++) sitems.push({ sort: k % 2 ? 1 : 0, text: 'Made-up situation number ' + (k + 1) + ' to sort.', cat: k % 3 === 2 ? 1 : 0, why: 'Rule ' + (k + 1) + ' from the card decides it.', cards: [sids[k % sids.length], 'not-a-card'] });
       return JSON.stringify({ title: 'Nuisance: which kind?', sorts: [{ title: 'Kind of nuisance', question: 'Private or public nuisance?', cats: ['Private nuisance', 'Public nuisance'] }, { title: 'Interference', question: 'Which interference?', cats: ['Encroachment', 'Physical damage', 'Loss of enjoyment'] }], items: sitems });

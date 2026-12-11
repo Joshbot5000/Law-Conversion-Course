@@ -322,6 +322,17 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   `memoryFlash(card, 1|0)`; a round → memorySession('flash'). Results: score, best run, misses ("Replay the N I missed"),
   "Play this set again". Sets saved as `sortset/<id>` {title, module, topics, focus, sorts, items, dropped, createdAt, plays[≤20]}
   (or localStorage `lawRevisionApp.v1.sortsets`); replaying is free. Not in backups. Test: tests/sort.js.
+  V2 (owner, 11 Dec: rounds ignored the ticked topics and always said "from 45 cards" — the cap took the first 45 cards in
+  library order, and a typed focus padded with unrelated cards; wants "endless possibilities" and umbrella topics):
+  `sortTopicGroups` groups topics by the part before " – " (apostrophes normalised): tick a whole AREA (`data-sogroup`, e.g.
+  Theft = all 6 parts) or open "Pick parts". `sortCards(cfg)`: ONLY the chosen topics, ≤40 cards spread round-robin across
+  them, random each round, least-used cards first (`soUsage` over saved sets); nothing ticked + typed focus → the topics whose
+  NAMES match most of the words ("s20" → s 20 topic, "dishonesty in theft" → Theft – Dishonesty), else matching cards only.
+  "Kind of round" (`so.style`, SO_STYLES: which one / does it count / what's missing / liable or not / defence or remedy /
+  which case is it like; default 🎲 mix = 2-3 at random), 2-5 categories, random scene settings, earlier items on those cards
+  listed as "do not repeat", prompt + check both name the chosen topics and reject off-topic items; cards are sent as
+  `[id] (topic: …)`. ENDLESS: halfway through a fresh round `sortPrefetch` writes the next one (same `set.cfg`), and
+  "✦ Next round" plays it at once (or writes one). Saved rounds are under a collapsed "Your earlier rounds".
 - SBAQ FEEDBACK (owner, 11 Dec: feedback said "option 0-4" and mixed them up — the options are SHUFFLED after writing, so
   Claude's numbers pointed at the wrong ones): the prompt forbids letters/numbers for options and asks for "explanation" (key point,
   40-80 words) + "why" (5 beginner-level reasons in options order: why the best is right, why each wrong one is wrong + the trap).
