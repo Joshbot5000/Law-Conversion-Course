@@ -334,7 +334,7 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   `[id] (topic: …)`. ENDLESS: halfway through a fresh round `sortPrefetch` writes the next one (same `set.cfg`), and
   "✦ Next round" plays it at once (or writes one). Saved rounds are under a collapsed "Your earlier rounds".
   V3 (owner, 12 Dec: asked for 25 and got 4 — the check dropped 20 and nothing topped it up; wants up to 40 items, to press
-  Next himself even when right, and EVERY card of a topic used — Product Liability has 62): items 10-40; no auto-advance
+  Next themselves even when right, and EVERY card of a topic used — Product Liability has 62): items 10-40; no auto-advance
   (✓ shows why + card tags, Next/Enter). `sortCards` returns ALL chosen cards, least-tested first; `sortWrite` splits them
   into parts of ≤30 (`SO_PART`; tests shrink it with window.__soPart), as many parts as the items allow (≥4 each), ≤3
   written at once (`soWritePart` = write + check), each asked for ~1.3× its share; then up to 4 top-ups from cards with no
