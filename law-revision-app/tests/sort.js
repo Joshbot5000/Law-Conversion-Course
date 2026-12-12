@@ -25,19 +25,22 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
   await page.click('[data-so="make"]');
   await page.waitForSelector('.so-item', { timeout: 10000 });
   const asked = await page.evaluate(() => window.__mock.sortgame);
-  ok(/private v public nuisance/.test(asked) && /Write 10 items/.test(asked) && /Use ONLY the law stated on the cards/.test(asked), 'Claude is asked for 10 items on the distinction you typed, from your cards only');
-  const ids = (asked.match(/^\[[^\]]+\] \(topic: [^)]+\)$/gm) || []).length;
+  ok(/private v public nuisance/.test(asked) && /Write 14 items/.test(asked) && /Use ONLY the law stated on the cards/.test(asked), 'Claude is asked for 10 items (+ a few spare, in case the check drops some) on the distinction you typed, from your cards only');
+  const ids = (asked.match(/^\[[^\]]+\] \(topic: [^)]+\)(?: ★)?$/gm) || []).length;
   ok(ids === 6, 'only the chosen topic\'s cards are sent (' + ids + ')');
   ok(/TOPICS CHOSEN \(Tort\): Sample Topic – Nuisance\./.test(asked) && /must test the law of THESE topics only/.test(asked), 'Claude is told the chosen topic and to stay on it');
   ok(/SORTING GAME CHECK/.test(await page.evaluate(() => window.__mock.sortcheck)), 'every item is checked against the cards in a separate pass');
-  ok(/of 9 ·/.test(await page.textContent('.review-progress')), 'the item the check flagged is dropped (9 of 10 left)');
+  ok(/of 10 ·/.test(await page.textContent('.review-progress')), 'the item the check flagged is dropped and you still get all 10 you asked for');
   ok(await page.locator('.so-cat').count() >= 2 && await page.isVisible('#soClock'), 'it shows one item, the category buttons and a clock');
   // Answer: right with a key (moves on by itself), wrong (shows the answer and why, waits for Next).
   const correct = () => page.evaluate(() => { const r = window.__so.run, it = window.__so.set.items[r.order[r.idx]]; return it.cat; });
   const c0 = await correct();
   await page.keyboard.press(String(c0 + 1));
   ok(/✓ Right/.test(await page.textContent('.so-why')) && await page.locator('.so-item.right').count() === 1, 'a right answer (keys 1-4) shows ✓');
-  await page.waitForFunction(() => window.__so.run.idx === 1, null, { timeout: 3000 }).then(() => ok(true, '…and moves on by itself'), () => ok(false, '…and moves on by itself'));
+  ok(/Rule \d+ from the card/.test(await page.textContent('.so-why')) && await page.locator('.so-why .tag').count() >= 1, '…with why it is right and the card');
+  await page.waitForTimeout(1600);
+  ok(await page.evaluate(() => window.__so.run.idx === 0) && await page.isVisible('[data-so="next"]'), '…and waits for you to press Next (no auto-advance)');
+  await page.click('[data-so="next"]');
   const c1 = await correct();
   await page.click('.so-cat[data-i="' + (c1 === 0 ? 1 : 0) + '"]');
   ok(/✗ It's/.test(await page.textContent('.so-why')) && /Rule \d+ from the card/.test(await page.textContent('.so-why')) && await page.locator('.so-why .tag').count() >= 1, 'a wrong answer shows the right category, the rule and the card');
@@ -53,7 +56,7 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
   ok(/1 \/ 3/.test(await page.textContent('.rv-done')) && await page.locator('.so-miss').count() === 2, 'End round shows the score and the 2 to go over');
   ok(/didn't pass the accuracy check/.test(await page.textContent('#sortBody')), 'it says how many items were left out by the check');
   const saved = await page.evaluate(() => Object.keys(window.__mock.store).filter(k => /^sortset\//.test(k)).map(k => window.__mock.store[k]));
-  ok(saved.length === 1 && saved[0].items.length === 9 && saved[0].plays.length === 1 && saved[0].items.every(it => !it.cards.includes('not-a-card')), 'the set is saved with this play (and no made-up card ids)');
+  ok(saved.length === 1 && saved[0].items.length === 10 && saved[0].plays.length === 1 && saved[0].items.every(it => !it.cards.includes('not-a-card')), 'the set is saved with this play (and no made-up card ids)');
   await page.waitForTimeout(1500);
   ok(await page.evaluate(() => { const p = window.__mock.store['memory/perf']; return !!(p && p.c && Object.values(p.c).some(a => a[2] > 0)); }), 'each answer counts in your study memory, like a quick-test card');
   await page.click('[data-so="misses"]');
@@ -63,7 +66,7 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
   const calls = await page.evaluate(() => window.__mock.calls.length);
   await page.click('.so-saved summary'); await page.click('[data-so="replay"]');
   await page.waitForSelector('.so-item');
-  ok(await page.evaluate(n => window.__mock.calls.length === n, calls) && /of 9 ·/.test(await page.textContent('.review-progress')), 'a saved set replays for free (no Claude request)');
+  ok(await page.evaluate(n => window.__mock.calls.length === n, calls) && /of 10 ·/.test(await page.textContent('.review-progress')), 'a saved set replays for free (no Claude request)');
   await page.click('[data-so="quit"]');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.click('.so-saved summary'); await page.click('[data-so="replay"]'); await page.waitForSelector('.so-item');
@@ -90,12 +93,12 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
   await page.click('[data-so="make"]');
   await page.waitForSelector('.so-item', { timeout: 10000 });
   const g2 = await page.evaluate(() => window.__mock.sortgames[window.__mock.sortgames.length - 1]);
-  const tops = (g2.match(/^\[[^\]]+\] \(topic: ([^)]+)\)$/gm) || []).map(l => l.replace(/^.*topic: |\)$/g, ''));
+  const tops = (g2.match(/^\[[^\]]+\] \(topic: ([^)]+)\)(?: ★)?$/gm) || []).map(l => l.replace(/^.*topic: |\)( ★)?$/g, ''));
   ok(tops.length === 5 && tops.every(t => t === 'Negligence – Duty of Care' || t === 'Negligence – Breach of Duty'), 'only the 2 parts still ticked are sent (' + tops.length + ' cards)');
   ok(/WHAT'S MISSING/.test(g2) && !/DOES IT COUNT/.test(g2), 'the kind of round you chose ("What\'s missing?") is what Claude is asked for');
   ok(/Settings to draw on this round: /.test(g2), 'each round gets fresh settings to keep items varied');
   // Endless: halfway through, the next round is written in the background; "Next round" then starts at once.
-  for (let i = 0; i < 5; i++) { const c = await correct(); await page.keyboard.press(String(c + 1)); await page.waitForFunction(n => window.__so.run && (window.__so.run.idx > n || window.__so.step === 'done'), i, { timeout: 3000 }).catch(() => {}); }
+  for (let i = 0; i < 5; i++) { const c = await correct(); await page.keyboard.press(String(c + 1)); await page.keyboard.press('Enter'); await page.waitForFunction(n => window.__so.run && (window.__so.run.idx > n || window.__so.step === 'done'), i, { timeout: 3000 }).catch(() => {}); }
   await page.waitForFunction(b => window.__mock.sortgames.length === b + 2, before, { timeout: 8000 }).then(() => ok(true, 'halfway through, the next round is written in the background'), () => ok(false, 'halfway through, the next round is written in the background'));
   const g3 = await page.evaluate(() => window.__mock.sortgames[window.__mock.sortgames.length - 1]);
   ok(/already had the items below/.test(g3) && /Made-up situation number 1 to sort/.test(g3), 'the new round is told not to repeat earlier items');
@@ -115,9 +118,35 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
   await page.click('[data-so="make"]');
   await page.waitForSelector('.so-item', { timeout: 10000 });
   const g4 = await page.evaluate(() => window.__mock.sortgames[window.__mock.sortgames.length - 1]);
-  const t4 = (g4.match(/^\[[^\]]+\] \(topic: ([^)]+)\)$/gm) || []).map(l => l.replace(/^.*topic: |\)$/g, ''));
+  const t4 = (g4.match(/^\[[^\]]+\] \(topic: ([^)]+)\)(?: ★)?$/gm) || []).map(l => l.replace(/^.*topic: |\)( ★)?$/g, ''));
   ok(t4.length >= 2 && t4.every(t => /Recklessness|Mens Rea/.test(t)), 'typing "recklessness" with nothing ticked sends only the matching cards: ' + [...new Set(t4)].join(', '));
   await page.click('[data-so="quit"]');
+  // Up to 40 items, EVERY card of the topics (split between several writing calls), and top-ups when the check drops a lot.
+  ok(await page.$$eval('#soN option', o => o.map(x => +x.value).includes(40)), 'you can ask for up to 40 items');
+  await page.evaluate(() => { window.__soPart = 3; });
+  await page.fill('#soFocus', '');
+  await page.selectOption('#soModule', 'tort');
+  await page.check('[data-sogroup="Negligence"]');
+  await page.selectOption('#soN', '40');
+  const b5 = await page.evaluate(() => window.__mock.sortgames.length);
+  await page.click('[data-so="make"]');
+  await page.waitForSelector('.so-item', { timeout: 15000 });
+  const parts = await page.evaluate(b => window.__mock.sortgames.slice(b), b5);
+  const sent = new Set(); parts.forEach(g => (g.match(/^\[([^\]]+)\] \(topic/gm) || []).forEach(l => sent.add(l)));
+  ok(parts.length >= 3 && sent.size === 8, 'every one of the 8 Negligence cards is used, split between ' + parts.length + ' writing calls');
+  ok(/of 40 ·/.test(await page.textContent('.review-progress')), 'a round of 40 has 40 items');
+  await page.click('[data-so="quit"]');
+  await page.evaluate(() => { window.__sortBadMany = true; });
+  await page.selectOption('#soN', '20');
+  const b6 = await page.evaluate(() => window.__mock.sortgames.length);
+  await page.click('[data-so="make"]');
+  await page.waitForSelector('.so-item', { timeout: 15000 });
+  const g6 = await page.evaluate(b => window.__mock.sortgames.slice(b), b6);
+  ok(g6.some(g => /already had the items below/.test(g)) && /of 20 ·/.test(await page.textContent('.review-progress')), 'when the check drops most items, more are written so you still get 20 (' + g6.length + ' writing calls)');
+  await page.evaluate(() => { window.__sortBadMany = false; window.__soPart = 0; });
+  for (let i = 0; i < 20; i++) { const c = await correct(); await page.keyboard.press(String(c + 1)); await page.keyboard.press('Enter'); }
+  await page.waitForSelector('.so-cover');
+  ok(/Cards covered in these topics:<\/b> \d+ of 8/.test(await page.innerHTML('.so-cover')), 'results show how many of the topics\' cards you have now been tested on');
   await page.click('#sortModal [data-close]');
   ok(errs.length === 0, 'no page errors ' + errs.join(' | '));
   await b.close();

@@ -23,7 +23,7 @@
       if (!x || typeof x !== 'object') return null;
       var cats = arr(x.cats, 5, 80);
       return cats.length >= 2 ? { title: s_(x.title, 120), question: s_(x.question, 160) || 'Which is it?', cats: cats } : null;
-    }).filter(Boolean).slice(0, 3);
+    }).filter(Boolean).slice(0, 12);
     if (!sorts.length) return null;
     var items = d.items.map(function (it) {
       if (!it || typeof it !== 'object') return null;
@@ -31,11 +31,11 @@
       if (!(si >= 0 && si < sorts.length) || !(ci >= 0 && ci < sorts[si].cats.length)) return null;
       var text = s_(it.text, 300); if (!text) return null;
       return { sort: si, cat: ci, text: text, why: s_(it.why, 400), cards: arr(it.cards, 6, 120) };
-    }).filter(Boolean).slice(0, 40);
+    }).filter(Boolean).slice(0, 60);
     if (!items.length) return null;
     var plays = (Array.isArray(d.plays) ? d.plays : []).map(function (p) { return p && typeof p === 'object' ? { at: s_(p.at, 40), n: +p.n || 0, r: +p.r || 0 } : null; }).filter(Boolean).slice(-20);
     return { id: d.id.replace(/[^A-Za-z0-9_\-]/g, '-').slice(0, 80), title: s_(d.title, 160) || sorts[0].title || 'Sorting set', module: MODULE_LABEL[modId(d.module)] ? modId(d.module) : '',
-      topics: arr(d.topics, 80, 200), focus: s_(d.focus, 200), style: SO_STYLES[d.style] ? d.style : '', n: +d.n || 0, sorts: sorts, items: items, dropped: +d.dropped || 0, createdAt: s_(d.createdAt, 40), plays: plays };
+      topics: arr(d.topics, 80, 200), focus: s_(d.focus, 200), style: SO_STYLES[d.style] ? d.style : '', n: +d.n || 0, sorts: sorts, items: items, dropped: +d.dropped || 0, reasons: arr(d.reasons, 40, 300), createdAt: s_(d.createdAt, 40), plays: plays };
   }
   function sortCloud() { return store.mode === 'cloud' && claudeCaps.db; }
   function startSortCloud(db) {
@@ -124,16 +124,20 @@
         }
       }
     }
-    var used = soUsage(), byTopic = {}, keys = [];
-    pool.forEach(function (e) { var k = topicKey(e); if (!byTopic[k]) { byTopic[k] = []; keys.push(k); } byTopic[k].push({ e: e, w: (words.length ? score(e) * 3 : 0) - (used[e.id] || 0) + Math.random() * 2 }); });
-    keys = sortShuffle(keys);
-    keys.forEach(function (k) { byTopic[k].sort(function (a, b) { return b.w - a.w; }); });
-    var out = [], more = true;
-    for (var i = 0; more && out.length < SORT_MAX_CARDS; i++) {
-      more = false;
-      for (var j = 0; j < keys.length && out.length < SORT_MAX_CARDS; j++) { var x = byTopic[keys[j]][i]; if (x) { out.push(x.e); more = true; } }
-    }
-    return out;
+    // EVERY card in the chosen topics (owner, 12 Dec: Product Liability has 60-odd cards and only 40 were used), the ones
+    // tested least so far first; sortWrite splits them between several writing calls.
+    var used = soUsage();
+    return pool.map(function (e) { return { e: e, w: (words.length ? score(e) * 3 : 0) - (used[e.id] || 0) * 2 + Math.random() }; })
+      .sort(function (a, b) { return b.w - a.w; }).map(function (x) { return x.e; });
+  }
+  // Cards the owner has actually played an item on (rounds played at least once).
+  function soTested() {
+    var t = {}; state.sortsets.forEach(function (s) { if (s.plays && s.plays.length) s.items.forEach(function (it) { it.cards.forEach(function (id) { t[id] = true; }); }); });
+    return t;
+  }
+  function soCoverage(cfg) {
+    var cards = sortCards(cfg), t = soTested();
+    return { total: cards.length, tested: cards.filter(function (e) { return t[e.id]; }).length };
   }
 
   /* ---- Claude: write the set, then check it ---- */
@@ -159,8 +163,8 @@
     return out.slice(0, 60);
   }
   function soTopicNames(cards) { var t = {}; cards.forEach(function (e) { t[e.topic] = (t[e.topic] || 0) + 1; }); return Object.keys(t); }
-  function sortPrompt(cfg, cards) {
-    var styles = soPickStyles(cfg.style), topics = soTopicNames(cards), earlier = soEarlierItems(cfg, cards);
+  function sortPrompt(cfg, cards, count, avoid) {
+    var styles = soPickStyles(cfg.style), topics = soTopicNames(cards), earlier = soEarlierItems(cfg, cards).concat(avoid || []), tested = soTested();
     var scenes = sortShuffle(SO_SCENES).slice(0, 8);
     return ['SORTING GAME',
       'A law student finds it hard to tell WHICH legal category, offence, rule or principle applies to a situation. Write one quick-fire round of a sorting game from their revision cards below.',
@@ -170,16 +174,17 @@
       'Step 1. Write 1 to 3 classifications: a question with 2 to 5 categories. Make them of these kinds this round:',
       styles.map(function (k) { return '  · ' + SO_STYLES[k].text; }).join('\n'),
       '  The categories must be defined by the rules on the cards (the cards decide which category a situation falls in).',
-      'Step 2. Write ' + cfg.n + ' items in total across your classifications. Each item is ONE short sentence (at most 25 words): a fresh, concrete mini-situation with people described by role (D, V, C, the shopkeeper…), like "D spits at V in the street" or "Factory owner loses profits while the cut power cable is repaired". Rules:',
+      'Step 2. Write ' + count + ' items in total across your classifications. Each item is ONE short sentence (at most 25 words): a fresh, concrete mini-situation with people described by role (D, V, C, the shopkeeper…), like "D spits at V in the street" or "Factory owner loses profits while the cut power cable is repaired". Rules:',
       '- Each item falls CLEARLY into exactly one category under the rules on the cards. No item that the cards leave uncertain, that depends on facts not given, or that could fairly be argued either way.',
       '- Use ONLY the law stated on the cards. Never use or name any case, statute or rule not on the cards. Make the student apply the rule, never just recall it. Include near-misses that test the exact boundary, and spread the right answers across all categories.',
       '- Be inventive and varied: different people, settings and ways of meeting (or just missing) each rule. Settings to draw on this round: ' + scenes.join(', ') + '.',
       earlier.length ? '- The student has already had the items below. Do NOT repeat them or write close copies; find new situations:\n' + earlier.map(function (t) { return '    × ' + t; }).join('\n') : '',
       '- "why": at most 30 words, in plain English for a beginner: the rule from the cards that decides it and the fact that triggers it (e.g. "Loss flowing directly from physical damage to the claimant\'s property is consequential, so recoverable."). UK spelling.',
-      '- "cards": the ids of the card(s) whose rule decides it.',
+      '- "cards": the ids of the card(s) whose rule decides it, copied exactly.',
+      '- COVER THE CARDS: base the items on as many DIFFERENT cards as you can (ideally a different card for each item), starting with the cards marked ★ (not tested yet).',
       'If the cards do not support a fair game of that kind, use another kind from the list above; only if none works reply {"sorts": [], "items": [], "reason": "a short explanation"}.',
       'Reply with ONLY JSON: {"title": "short name for this round", "sorts": [{"title": "short name", "question": "the question asked for each item", "cats": ["category", "..."]}], "items": [{"sort": index into sorts, "text": "...", "cat": index into that sort\'s cats, "why": "...", "cards": ["ids"]}]}',
-      '', 'CARDS:', cards.map(function (e) { return '[' + e.id + '] (topic: ' + e.topic + ')\n' + entryNotes(e); }).join('\n\n')].filter(function (x) { return x !== ''; }).join('\n');
+      '', 'CARDS:', cards.map(function (e) { return '[' + e.id + '] (topic: ' + e.topic + ')' + (tested[e.id] ? '' : ' ★') + '\n' + entryNotes(e); }).join('\n\n')].filter(function (x) { return x !== ''; }).join('\n');
   }
   function sortCheckPrompt(set, cards) {
     return ['SORTING GAME CHECK',
@@ -188,42 +193,90 @@
       '- Is the given category correct under the cards\' rules?',
       '- Does it fall clearly into that ONE category (not arguable either way, and not dependent on facts that aren\'t given)?',
       '- Is the "why" accurate and supported by the cards, naming nothing that isn\'t on them?',
-      'Be strict: if in doubt, mark it bad. List every item that fails, with the item number and a short reason.',
-      'Reply with ONLY JSON: {"bad": [{"i": item number, "reason": "..."}]}',
+      'List an item as bad if the category is wrong, it is genuinely arguable, it is off the chosen topics, or it relies on law that is not on the cards. Do NOT fail an item for style or because it could be worded better.',
+      'If the item and its category are right and only the "why" is inaccurate or unclear, do not fail it: give a corrected "why" (at most 30 words, plain English, only law on the cards) in "fix" instead.',
+      'Reply with ONLY JSON: {"bad": [{"i": item number, "reason": "..."}], "fix": [{"i": item number, "why": "corrected why"}]}',
       '', 'CLASSIFICATIONS:', set.sorts.map(function (s, i) { return 'S' + i + ': ' + s.question + ' — ' + s.cats.map(function (c, j) { return j + ' = ' + c; }).join('; '); }).join('\n'),
       '', 'ITEMS:', set.items.map(function (it, i) { return i + '. [S' + it.sort + '] "' + it.text + '" → ' + set.sorts[it.sort].cats[it.cat] + '. Why: ' + it.why; }).join('\n'),
       '', 'CARDS:', cards.map(function (e) { return '[' + e.id + '] (topic: ' + e.topic + ')\n' + entryNotes(e); }).join('\n\n')].join('\n');
   }
   function soCfg() { return { module: so.module, topics: so.topics.slice(), focus: so.focus.trim(), n: so.n, style: so.style }; }
   function soCfgKey(c) { return [c.module, c.topics.slice().sort().join(','), c.focus, c.n, c.style].join('§'); }
-  // Writes and checks one round. Resolves with the set (not saved yet), or rejects {mine: message}.
-  function sortWrite(cfg, onStage) {
-    var cards = sortCards(cfg);
-    if (cards.length < 2) return Promise.reject({ mine: 'There aren\'t enough cards in that choice yet. Pick more topics or another module.' });
-    var topicsN = soTopicNames(cards).length;
-    onStage('Writing a fresh round on ' + plural(topicsN, 'topic') + ' from ' + cardsWord(cards.length) + '…');
-    var have = {}; cards.forEach(function (e) { have[e.id] = true; });
-    var set;
-    return claudeCaps.sample.json(sortPrompt(cfg, cards), { cache: false }).then(function (r) {
+  // One writing call + its check over some cards. Resolves {sorts, items, dropped, reasons} (items already checked).
+  var SO_PART = 30;
+  function soPart() { return window.__soPart || SO_PART; }   // tests can make parts smaller
+  function soWritePart(cfg, cards, count, avoid) {
+    var have = {}, low = {}; cards.forEach(function (e) { have[e.id] = true; low[e.id.toLowerCase()] = e.id; });
+    var idOf = function (x) { x = String(x || '').replace(/^\[|\]$/g, '').trim(); return have[x] ? x : low[x.toLowerCase()] || null; };
+    var part;
+    return claudeCaps.sample.json(sortPrompt(cfg, cards, count, avoid), { cache: false }).then(function (r) {
       if (r && Array.isArray(r.sorts) && !r.sorts.length) throw { mine: 'These cards don\'t set out a clear distinction to sort' + (r.reason ? ': ' + s_(r.reason, 200) : '.') + ' Try other topics, or type the distinction you want.' };
-      set = sanitizeSortSet({ id: uid('so'), title: r && r.title, module: cfg.module, topics: cfg.topics, focus: cfg.focus, style: cfg.style, n: cfg.n, sorts: r && r.sorts, items: r && r.items, createdAt: nowISO() });
-      if (!set) throw { mine: 'Claude\'s answer couldn\'t be used. Try again.' };
+      part = sanitizeSortSet({ id: 'part', title: r && r.title, sorts: r && r.sorts, items: r && r.items });
+      if (!part) throw { mine: 'Claude\'s answer couldn\'t be used. Try again.' };
       // Only cards that were sent (so only the chosen topics) can back an item.
-      set.items.forEach(function (it) { it.cards = it.cards.filter(function (id) { return have[id]; }); });
-      onStage('Checking every item against your cards…');
-      return claudeCaps.sample.json(sortCheckPrompt(set, cards), { cache: false });
+      part.items.forEach(function (it) { it.cards = it.cards.map(idOf).filter(Boolean).filter(function (id, i, a) { return a.indexOf(id) === i; }); });
+      return claudeCaps.sample.json(sortCheckPrompt(part, cards), { cache: false });
     }).then(function (chk) {
       if (!chk || !Array.isArray(chk.bad)) throw { mine: 'The accuracy check didn\'t come back, so nothing is shown. Try again.' };
-      var bad = {}; chk.bad.forEach(function (b) { if (b && b.i != null) bad[+b.i] = true; });
-      var before = set.items.length;
-      set.items = set.items.filter(function (it, i) { return !bad[i] && it.cards.length; });
-      set.dropped = before - set.items.length;
-      // A classification left with nothing to sort goes too.
-      var used = set.sorts.map(function (s, i) { return set.items.some(function (it) { return it.sort === i; }); });
-      var map = []; var k = 0; set.sorts = set.sorts.filter(function (s, i) { map[i] = used[i] ? k++ : -1; return used[i]; });
-      set.items.forEach(function (it) { it.sort = map[it.sort]; });
-      if (set.items.length < 4) throw { mine: 'Too few items passed the accuracy check (' + set.items.length + '). Try again, or pick a different set of topics.' };
-      return set;
+      var bad = {}, reasons = [];
+      chk.bad.forEach(function (b) { if (b && b.i != null && part.items[+b.i]) { bad[+b.i] = true; reasons.push('“' + part.items[+b.i].text + '”: ' + s_(b.reason, 200)); } });
+      (Array.isArray(chk.fix) ? chk.fix : []).forEach(function (f) { var it = f && part.items[+f.i]; if (it && !bad[+f.i] && s_(f.why, 400)) it.why = s_(f.why, 400); });
+      var before = part.items.length;
+      part.items.forEach(function (it, i) { if (!bad[i] && !it.cards.length) reasons.push('“' + it.text + '”: not linked to one of your cards'); });
+      part.items = part.items.filter(function (it, i) { return !bad[i] && it.cards.length; });
+      return { title: part.title, sorts: part.sorts, items: part.items, dropped: before - part.items.length, reasons: reasons };
+    });
+  }
+  // Writes and checks one round. Resolves with the set (not saved yet), or rejects {mine: message}.
+  // Owner (12 Dec): up to 40 items, and use EVERY card of the topic. The cards (least tested first) are split into parts of
+  // ≤30 — as many parts as the items allow (≥4 items each) — written at the same time; anything the check drops is topped up.
+  function sortWrite(cfg, onStage) {
+    var all = sortCards(cfg);
+    if (all.length < 2) return Promise.reject({ mine: 'There aren\'t enough cards in that choice yet. Pick more topics or another module.' });
+    var nParts = Math.max(1, Math.min(Math.ceil(all.length / soPart()), Math.floor(cfg.n / 4)));
+    var use = all.slice(0, nParts * soPart());
+    var tIdx = {}; use.forEach(function (e, i) { if (tIdx[e.topic] == null) tIdx[e.topic] = i; });
+    use = use.slice().sort(function (a, b) { return tIdx[a.topic] - tIdx[b.topic]; });   // keep each topic together
+    var parts = [], per = Math.ceil(use.length / nParts);
+    for (var i = 0; i < use.length; i += per) parts.push(use.slice(i, i + per));
+    var shares = parts.map(function (p) { return Math.max(3, Math.round(cfg.n * p.length / use.length)); });
+    var topicsN = soTopicNames(use).length, done = 0;
+    var msg = function () { return 'Writing a fresh round of ' + cfg.n + ' on ' + plural(topicsN, 'topic') + ' from ' + cardsWord(use.length) + (all.length > use.length ? ' (of ' + all.length + ')' : '') + (parts.length > 1 ? ' · part ' + Math.min(done + 1, parts.length) + ' of ' + parts.length : '') + '…'; };
+    onStage(msg());
+    var set = { id: uid('so'), title: '', module: cfg.module, topics: cfg.topics, focus: cfg.focus, style: cfg.style, n: cfg.n, sorts: [], items: [], dropped: 0, reasons: [], createdAt: nowISO() };
+    var add = function (r, keep) {
+      if (!set.title) set.title = r.title;
+      var used = r.sorts.map(function (s, k) { return r.items.some(function (it) { return it.sort === k; }); });
+      var map = []; r.sorts.forEach(function (s, k) { if (used[k] && set.sorts.length < 12) { map[k] = set.sorts.length; set.sorts.push(s); } });
+      var kept = r.items.filter(function (it) { return map[it.sort] != null; }).slice(0, keep);
+      kept.forEach(function (it) { it.sort = map[it.sort]; set.items.push(it); });
+      set.dropped += r.dropped; set.reasons = set.reasons.concat(r.reasons).slice(0, 40);
+    };
+    var firstErr = null;
+    var one = function (k) {
+      return soWritePart(cfg, parts[k], Math.min(30, Math.ceil(shares[k] * 1.3) + 1), []).then(function (r) { done++; onStage(msg()); return r; }, function (err) { done++; firstErr = firstErr || err; return null; });
+    };
+    // Up to 3 parts at a time.
+    var results = [], next = 0;
+    var lane = function () { if (next >= parts.length) return Promise.resolve(); var k = next++; return one(k).then(function (r) { results[k] = r; return lane(); }); };
+    var lanes = []; for (var l = 0; l < Math.min(3, parts.length); l++) lanes.push(lane());
+    return Promise.all(lanes).then(function () {
+      results.forEach(function (r, k) { if (r) add(r, shares[k]); });
+      // Top up what the check dropped (up to 4 more calls), from the cards with no item yet.
+      var topUp = function (tries) {
+        var short = cfg.n - set.items.length;
+        if (short <= 0 || tries >= 4) return Promise.resolve();
+        var covered = {}; set.items.forEach(function (it) { it.cards.forEach(function (id) { covered[id] = true; }); });
+        var pool = use.filter(function (e) { return !covered[e.id]; }).concat(use.filter(function (e) { return covered[e.id]; })).slice(0, soPart());
+        onStage('Topping up: writing ' + plural(short, 'more item') + '…');
+        return soWritePart(cfg, pool, Math.min(30, Math.ceil(short * 1.6) + 1), set.items.map(function (it) { return it.text; })).then(function (r) { add(r, short); return r.items.length ? topUp(tries + 1) : null; }, function (err) { firstErr = firstErr || err; });
+      };
+      return topUp(0);
+    }).then(function () {
+      if (set.items.length < Math.min(4, cfg.n)) throw (firstErr && firstErr.mine ? firstErr : { mine: firstErr ? sampleErrorText(firstErr) : 'Too few items passed the accuracy check (' + set.items.length + '). Try again, or pick a different set of topics.' });
+      set.items = set.items.slice(0, cfg.n);
+      set.title = set.title || 'Sorting round';
+      return sanitizeSortSet(set);
     });
   }
   function sortMake(cfg) {
@@ -287,7 +340,6 @@
     it.cards.forEach(function (id) { if (byId(id)) memoryFlash(id, right ? 1 : 0); });
     r.shown = true; renderSort();
     if (!r.only && r.picks.length === Math.ceil(r.order.length / 2)) sortPrefetch();
-    if (right) setTimeout(function () { if (so.run === r && r.shown) sortNext(); }, 1100);
   }
   function sortNext() {
     var r = so.run; if (!r || !r.shown) return;
@@ -311,7 +363,8 @@
     var groups = so.module ? sortTopicGroups(so.module) : [], sel = {}, n = 0, cards = 0;
     so.topics.forEach(function (k) { sel[k] = true; });
     groups.forEach(function (g) { g.topics.forEach(function (t) { if (sel[t.key]) { n++; cards += t.count; } }); });
-    return so.topics.length ? n + ' selected · ' + cardsWord(cards) : 'none ticked = the whole module';
+    var cv = so.module ? soCoverage(soCfg()) : null;
+    return (so.topics.length ? n + ' selected · ' + cardsWord(cards) : 'none ticked = the whole module') + (cv && cv.total ? ' · tested on ' + cv.tested + ' of ' + cv.total + ' so far' : '');
   }
   function sortSetupHTML() {
     var mods = sortModules();
@@ -322,7 +375,7 @@
     if (!mods.length) return h + '<p class="warn">Add some cards with topics first.</p>';
     h += '<div class="so-grid"><div><label class="lbl" for="soModule">Module</label><select id="soModule" class="input">' + mods.map(function (m) { return '<option value="' + m + '"' + (m === so.module ? ' selected' : '') + '>' + esc(MODULE_LABEL[m]) + '</option>'; }).join('') + '</select></div>' +
       '<div><label class="lbl" for="soStyle">Kind of round</label><select id="soStyle" class="input"><option value=""' + (!so.style ? ' selected' : '') + '>🎲 Mix it up</option>' + SO_STYLE_KEYS.map(function (k) { return '<option value="' + k + '"' + (so.style === k ? ' selected' : '') + '>' + esc(SO_STYLES[k].label + ' (' + SO_STYLES[k].eg + ')') + '</option>'; }).join('') + '</select></div>' +
-      '<div><label class="lbl" for="soN">Items</label><select id="soN" class="input">' + [10, 15, 20, 25].map(function (n) { return '<option' + (n === so.n ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></div>' +
+      '<div><label class="lbl" for="soN">Items</label><select id="soN" class="input">' + [10, 15, 20, 25, 30, 35, 40].map(function (n) { return '<option' + (n === so.n ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></div>' +
       '<div><label class="lbl" for="soPace">Clock</label><select id="soPace" class="input"><option value="fast"' + (so.pace === 'fast' ? ' selected' : '') + '>Fast: 8 s an item</option><option value="steady"' + (so.pace === 'steady' ? ' selected' : '') + '>Steady: 14 s an item</option><option value="none"' + (so.pace === 'none' ? ' selected' : '') + '>No clock</option></select></div></div>' +
       '<label class="lbl" for="soFocus">Anything specific? <span class="muted">(optional)</span></label><input id="soFocus" class="input" maxlength="200" placeholder="e.g. s 20 v s 18 · when is it an attempt · pure v consequential economic loss" value="' + esc(so.focus) + '">' +
       '<div class="qz-topics-head"><b>Topics</b> <span class="muted so-selinfo">(' + esc(soSelInfo()) + ')</span>' + (so.topics.length ? ' <button type="button" class="btn btn-sm btn-ghost" data-so="clear">Clear</button>' : '') + '</div>' +
@@ -358,7 +411,7 @@
         return '<button type="button" class="so-cat' + cls + '" data-so="pick" data-i="' + i + '"' + (last ? ' disabled' : '') + '><kbd>' + (i + 1) + '</kbd>' + esc(c) + '</button>';
       }).join('') + '</div>';
     if (last) h += '<div class="so-why"><b>' + (last.right ? '✓ Right.' : last.pick === -1 ? '⏱ Out of time: it\'s ' + esc(sort.cats[it.cat]) + '.' : '✗ It\'s ' + esc(sort.cats[it.cat]) + '.') + '</b> ' + esc(it.why) +
-      (last.right ? '' : '<div class="quiz-cards">' + it.cards.map(function (id) { var c = byId(id); return c ? '<button type="button" class="tag" data-peek="' + esc(id) + '">' + esc(c.name) + '</button>' : ''; }).join('') + '</div>') + '</div>';
+      ('<div class="quiz-cards">' + it.cards.map(function (id) { var c = byId(id); return c ? '<button type="button" class="tag" data-peek="' + esc(id) + '">' + esc(c.name) + '</button>' : ''; }).join('') + '</div>') + '</div>';
     return h;
   }
   function sortDoneHTML() {
@@ -371,7 +424,8 @@
         '<div class="quiz-cards">' + it.cards.map(function (id) { var c = byId(id); return c ? '<button type="button" class="tag" data-peek="' + esc(id) + '">' + esc(c.name) + '</button>' : ''; }).join('') + '</div></div>';
     }).join('');
     else h += '<p class="so-perfect">🎯 A clean sweep.</p>';
-    if (so.set.dropped) h += '<p class="muted so-note">' + plural(so.set.dropped, 'item') + ' Claude wrote didn\'t pass the accuracy check against your cards, so ' + (so.set.dropped === 1 ? 'it was' : 'they were') + ' left out.</p>';
+    if (so.set.cfg) { var cv = soCoverage(so.set.cfg); if (cv.total) h += '<p class="so-cover"><b>Cards covered in these topics:</b> ' + cv.tested + ' of ' + cv.total + (cv.tested >= cv.total ? ' — every one ✓' : ' · keep going: new rounds start with the ones you haven\'t had') + '</p><div class="so-clock"><i style="width:' + Math.round(cv.tested / cv.total * 100) + '%"></i></div>'; }
+    if (so.set.dropped) h += '<details class="muted so-note"><summary>' + plural(so.set.dropped, 'item') + ' Claude wrote didn\'t pass the accuracy check against your cards, so ' + (so.set.dropped === 1 ? 'it was' : 'they were') + ' left out' + (so.set.items.length < (so.set.n || 0) ? ' (this round has ' + so.set.items.length + ' of the ' + so.set.n + ' you asked for)' : '') + '.</summary>' + (so.set.reasons || []).map(function (x) { return '<div>· ' + esc(x) + '</div>'; }).join('') + '</details>';
     return h;
   }
   function renderSort() {
@@ -379,8 +433,8 @@
     if (so.step === 'play' && so.run) {
       body.innerHTML = sortPlayHTML();
       var last = so.run.shown && so.run.picks[so.run.picks.length - 1];
-      foot.innerHTML = '<button type="button" class="btn" data-so="quit">End round</button><span class="foot-note spacer">Keys 1-' + so.set.sorts[sortItem().sort].cats.length + ' to answer' + (last && !last.right ? ', Enter for the next one' : '') + '.</span>' +
-        (last && !last.right ? '<button type="button" class="btn btn-primary" data-so="next">Next →</button>' : '');
+      foot.innerHTML = '<button type="button" class="btn" data-so="quit">End round</button><span class="foot-note spacer">' + (last ? 'Enter for the next one.' : 'Keys 1-' + so.set.sorts[sortItem().sort].cats.length + ' to answer.') + '</span>' +
+        (last ? '<button type="button" class="btn btn-primary" data-so="next">' + (so.run.idx + 1 >= so.run.order.length ? 'See results →' : 'Next →') + '</button>' : '');
       return;
     }
     if (so.step === 'done' && so.run) {

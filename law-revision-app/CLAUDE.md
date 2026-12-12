@@ -314,7 +314,7 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   Tests: tests/quizlog.js, and the end of tests/quiztest.js.
 - SORT IT (`src/js_sort.js`, MAIN edition only — owner asked, not in the friends' version; `sortOn`): quick-fire categorising
   game (owner: "difficult to identify what term/principle is applicable to a certain situation … like a sorting game … all of my
-  modules"). Toolbar "🗂 Sort it" → module + topics + optional distinction ("pure v consequential economic loss") + items 10-25 +
+  modules"). Toolbar "🗂 Sort it" → module + topics + optional distinction ("pure v consequential economic loss") + items 10-40 +
   clock (fast 8 s / steady 14 s / none). "SORTING GAME" (default tier, ≤45 cards via entryNotes, typed-distinction cards first)
   writes 1-3 sorts {title, question, cats 2-4} the CARDS define + items {sort, text ≤22 words, cat, why ≤25 words, cards};
   "SORTING GAME CHECK" (separate strict pass) lists bad items → dropped (and any with no real card id); <4 left = no game.
@@ -333,6 +333,15 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   listed as "do not repeat", prompt + check both name the chosen topics and reject off-topic items; cards are sent as
   `[id] (topic: …)`. ENDLESS: halfway through a fresh round `sortPrefetch` writes the next one (same `set.cfg`), and
   "✦ Next round" plays it at once (or writes one). Saved rounds are under a collapsed "Your earlier rounds".
+  V3 (owner, 12 Dec: asked for 25 and got 4 — the check dropped 20 and nothing topped it up; wants up to 40 items, to press
+  Next himself even when right, and EVERY card of a topic used — Product Liability has 62): items 10-40; no auto-advance
+  (✓ shows why + card tags, Next/Enter). `sortCards` returns ALL chosen cards, least-tested first; `sortWrite` splits them
+  into parts of ≤30 (`SO_PART`; tests shrink it with window.__soPart), as many parts as the items allow (≥4 each), ≤3
+  written at once (`soWritePart` = write + check), each asked for ~1.3× its share; then up to 4 top-ups from cards with no
+  item yet (earlier items listed to avoid) until the round has n. Check is calibrated (fail only wrong/arguable/off-topic/
+  law not on cards) and can FIX a bad "why" instead of dropping; card ids are matched case-insensitively. Untested cards are
+  marked ★ in the prompt. Drop reasons are kept (`reasons`) and listed under the results. Coverage: "tested on X of Y"
+  (setup) and a bar on the results (`soCoverage`: cards in rounds that were played).
 - SBAQ FEEDBACK (owner, 11 Dec: feedback said "option 0-4" and mixed them up — the options are SHUFFLED after writing, so
   Claude's numbers pointed at the wrong ones): the prompt forbids letters/numbers for options and asks for "explanation" (key point,
   40-80 words) + "why" (5 beginner-level reasons in options order: why the best is right, why each wrong one is wrong + the trap).
