@@ -102,7 +102,9 @@
       var sids = [], sre = /^\[([^\]]+)\](?: \(topic: [^)\n]*\))?(?: ★)?$/gm, sx; window.__mock.sortgames = (window.__mock.sortgames || []).concat([text]); while ((sx = sre.exec(text))) sids.push(sx[1]);
       var n = +(/Write (\d+) items/.exec(text) || [0, 10])[1], sitems = [];
       for (var k = 0; k < n; k++) sitems.push({ sort: k % 2 ? 1 : 0, text: 'Made-up situation number ' + (k + 1) + ' to sort.', cat: k % 3 === 2 ? 1 : 0, why: 'Rule ' + (k + 1) + ' from the card decides it.', cards: [sids[k % sids.length], 'not-a-card'] });
-      return JSON.stringify({ title: 'Nuisance: which kind?', sorts: [{ title: 'Kind of nuisance', question: 'Private or public nuisance?', cats: ['Private nuisance', 'Public nuisance'] }, { title: 'Interference', question: 'Which interference?', cats: ['Encroachment', 'Physical damage', 'Loss of enjoyment'] }], items: sitems });
+      var ssorts = [{ title: 'Kind of nuisance', question: 'Private or public nuisance?', cats: ['Private nuisance', 'Public nuisance'] }, { title: 'Interference', question: 'Which interference?', cats: ['Encroachment', 'Physical damage', 'Loss of enjoyment'] }];
+      if (window.__sortCaseSort) { ssorts.push({ title: 'Which case?', question: 'Which case is this like?', cats: ['Carlill v Carbolic Smoke Ball Co', 'Fisher v Bell'] }); for (var q2 = 0; q2 < 3; q2++) sitems.push({ sort: 2, text: 'Case-matching item ' + (q2 + 1) + '.', cat: q2 % 2, why: 'Like the case.', cards: [sids[0]] }); }
+      return JSON.stringify({ title: 'Nuisance: which kind?', sorts: ssorts, items: sitems });
     }
     if (text.indexOf('POSTER CARD PICK') !== -1) {
       window.__mock.pspick = text;

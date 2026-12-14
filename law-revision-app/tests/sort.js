@@ -147,6 +147,41 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
   for (let i = 0; i < 20; i++) { const c = await correct(); await page.keyboard.press(String(c + 1)); await page.keyboard.press('Enter'); }
   await page.waitForSelector('.so-cover');
   ok(/Cards covered in these topics:<\/b> \d+ of 8/.test(await page.innerHTML('.so-cover')), 'results show how many of the topics\' cards you have now been tested on');
+  // Owner (14 Dec): no "which case is it?" questions for Contract or ELS; much rarer for Criminal and Tort.
+  await page.click('[data-so="setup"]').catch(() => {});
+  await page.waitForSelector('#soModule');
+  await page.selectOption('#soModule', 'contract');
+  ok(!(await page.$$eval('#soStyle option', o => o.map(x => x.value))).includes('caselike'), 'Contract: "Which case is it like?" is not offered');
+  await page.selectOption('#soModule', 'els');
+  ok(!(await page.$$eval('#soStyle option', o => o.map(x => x.value))).includes('caselike'), 'English Legal System: "Which case is it like?" is not offered');
+  await page.selectOption('#soModule', 'criminal');
+  ok((await page.$$eval('#soStyle option', o => o.map(x => x.value))).includes('caselike'), 'Criminal: you can still choose it yourself');
+  const roundWith = async (mod, topic, rnd) => {
+    await page.evaluate(r => { window.__soCaseRnd = r; }, rnd);
+    await page.selectOption('#soModule', mod);
+    await page.check('[data-sotopic="' + mod + '|' + topic + '"]');
+    await page.selectOption('#soStyle', '');
+    await page.selectOption('#soN', '10');
+    const bb = await page.evaluate(() => window.__mock.sortgames.length);
+    await page.click('[data-so="make"]');
+    await page.waitForSelector('.so-item', { timeout: 15000 });
+    const g = await page.evaluate(b => window.__mock.sortgames[b], bb);
+    const txt = await page.evaluate(() => document.querySelector('#sortModal').innerText);
+    await page.click('[data-so="quit"]').catch(() => {});
+    await page.click('[data-so="setup"]').catch(() => {});
+    await page.waitForSelector('#soModule');
+    return { g, txt };
+  };
+  let r1 = await roundWith('contract', 'Consideration', 0);
+  ok(/NO CASE-MATCHING/.test(r1.g) && !/WHICH CASE IS IT LIKE/.test(r1.g), 'Contract: never asked to write case-matching questions, even on the roll that would allow them');
+  r1 = await roundWith('criminal', 'Causation', 0.5);
+  ok(/NO CASE-MATCHING/.test(r1.g) && !/WHICH CASE IS IT LIKE/.test(r1.g), 'Criminal: most rounds have no case-matching');
+  r1 = await roundWith('criminal', 'Causation', 0.05);
+  ok(/WHICH CASE IS IT LIKE/.test(r1.g) && !/NO CASE-MATCHING/.test(r1.g), 'Criminal: an occasional round still has one');
+  await page.evaluate(() => { window.__sortCaseSort = true; });
+  r1 = await roundWith('contract', 'Misrepresentation', 0);
+  ok(!/Case-matching item/.test(r1.g + r1.txt) && !/Carlill v Carbolic/.test(r1.txt), 'Contract: if Claude writes case-matching questions anyway, they are removed');
+  await page.evaluate(() => { window.__sortCaseSort = false; window.__soCaseRnd = null; });
   await page.click('#sortModal [data-close]');
   ok(errs.length === 0, 'no page errors ' + errs.join(' | '));
   await b.close();

@@ -342,6 +342,11 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   law not on cards) and can FIX a bad "why" instead of dropping; card ids are matched case-insensitively. Untested cards are
   marked ★ in the prompt. Drop reasons are kept (`reasons`) and listed under the results. Coverage: "tested on X of Y"
   (setup) and a bar on the results (`soCoverage`: cards in rounds that were played).
+  CASE QUESTIONS (owner, 14 Dec: "stop asking which case is relevant to an issue" for Contract and ELS; much rarer for Criminal
+  and Tort): `SO_CASES` contract/els 'never' (option hidden, saved 'caselike' → mix), criminal/tort 'rare' (mix adds it only
+  `SO_CASE_RARE` 12% of calls; choosing it yourself still works); other modules as before (50%). Rounds without it tell Claude
+  "NO CASE-MATCHING", and `soDropCaseSorts` removes any classification whose categories are case names (" v ", "Re ", "R (")
+  or that asks "which case" (top-ups refill). Tests fix the roll with window.__soCaseRnd; mock flag __sortCaseSort.
 - SBAQ FEEDBACK (owner, 11 Dec: feedback said "option 0-4" and mixed them up — the options are SHUFFLED after writing, so
   Claude's numbers pointed at the wrong ones): the prompt forbids letters/numbers for options and asks for "explanation" (key point,
   40-80 words) + "why" (5 beginner-level reasons in options order: why the best is right, why each wrong one is wrong + the trap).

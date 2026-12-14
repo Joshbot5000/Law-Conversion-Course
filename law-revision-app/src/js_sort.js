@@ -151,9 +151,37 @@
   };
   var SO_STYLE_KEYS = ['which', 'yesno', 'missing', 'outcome', 'defence', 'caselike'];
   var SO_SCENES = ['a supermarket', 'a nightclub', 'a football match', 'a building site', 'a hospital ward', 'a farm', 'a school trip', 'an online marketplace', 'an airport', 'a wedding', 'an office party', 'a car park', 'a gym', 'a music festival', 'a train', 'student halls', 'a restaurant kitchen', 'a bank', 'a zoo', 'a car dealership', 'a sports club', 'a family home', 'a pub', 'a delivery van', 'a theme park', 'a recording studio', 'a fishing boat', 'a garden centre', 'a hair salon', 'a ski trip', 'a village fête', 'a tech start-up', 'a cinema', 'a taxi', 'a flat share', 'a charity shop', 'a boxing gym', 'a beach', 'a factory', 'a council office'];
-  function soPickStyles(style) {
-    if (style && SO_STYLES[style]) return [style];
-    return sortShuffle(SO_STYLE_KEYS).slice(0, 2 + (Math.random() < 0.5 ? 1 : 0));
+  // Owner (14 Dec): "which case is it?" rounds are not needed for Contract or the English Legal System (they don't memorise
+  // which case goes with which issue there), and should be much rarer for Criminal and Tort. Other modules: as before.
+  var SO_CASES = { contract: 'never', els: 'never', criminal: 'rare', tort: 'rare' }, SO_CASE_RARE = 0.12;
+  function soCasePolicy(module) { return SO_CASES[module] || 'ok'; }
+  function soStyleKeys(module) { return soCasePolicy(module) === 'never' ? SO_STYLE_KEYS.filter(function (k) { return k !== 'caselike'; }) : SO_STYLE_KEYS; }
+  function soPickStyles(style, module) {
+    var pol = soCasePolicy(module);
+    if (style && SO_STYLES[style] && !(style === 'caselike' && pol === 'never')) return [style];
+    var pool = SO_STYLE_KEYS.filter(function (k) { return k !== 'caselike'; });
+    var out = sortShuffle(pool).slice(0, 2 + (Math.random() < 0.5 ? 1 : 0));
+    var rnd = window.__soCaseRnd != null ? window.__soCaseRnd : Math.random();   // tests can fix it
+    if (pol === 'ok' ? rnd < 0.5 : pol === 'rare' && rnd < SO_CASE_RARE) out[out.length - 1] = 'caselike';
+    return out;
+  }
+  // A classification whose categories are case names ("Donoghue v Stevenson", "R v Woollin", "Re Polemis") or that asks which case applies.
+  var SO_CASE_RE = /(\s|^)v\.?\s|^Re\s|^R\s*\(/;
+  function soIsCaseSort(x) {
+    if (!x || typeof x !== 'object') return false;
+    var cats = Array.isArray(x.cats) ? x.cats : [];
+    return cats.filter(function (c) { return SO_CASE_RE.test(String(c || '').trim()); }).length >= 2 || /which case|what case|which authority/i.test(String(x.question || '') + ' ' + String(x.title || ''));
+  }
+  // Removes "which case" classifications (and their items) from Claude's answer when this round mustn't have them.
+  function soDropCaseSorts(r) {
+    if (!r || !Array.isArray(r.sorts) || !Array.isArray(r.items)) return 0;
+    var map = {}, keep = [];
+    r.sorts.forEach(function (x, i) { if (!soIsCaseSort(x)) { map[i] = keep.length; keep.push(x); } });
+    if (keep.length === r.sorts.length) return 0;
+    var before = r.items.length;
+    r.items = r.items.filter(function (it) { return it && map[+it.sort] != null; }).map(function (it) { return Object.assign({}, it, { sort: map[+it.sort] }); });
+    r.sorts = keep;
+    return before - r.items.length;
   }
   // Items written in earlier rounds on these topics, so a new round doesn't repeat them.
   function soEarlierItems(cfg, cards) {
@@ -163,8 +191,9 @@
     return out.slice(0, 60);
   }
   function soTopicNames(cards) { var t = {}; cards.forEach(function (e) { t[e.topic] = (t[e.topic] || 0) + 1; }); return Object.keys(t); }
-  function sortPrompt(cfg, cards, count, avoid) {
-    var styles = soPickStyles(cfg.style), topics = soTopicNames(cards), earlier = soEarlierItems(cfg, cards).concat(avoid || []), tested = soTested();
+  function sortPrompt(cfg, cards, count, avoid, styles) {
+    styles = styles || soPickStyles(cfg.style, cfg.module);
+    var topics = soTopicNames(cards), earlier = soEarlierItems(cfg, cards).concat(avoid || []), tested = soTested();
     var scenes = sortShuffle(SO_SCENES).slice(0, 8);
     return ['SORTING GAME',
       'A law student finds it hard to tell WHICH legal category, offence, rule or principle applies to a situation. Write one quick-fire round of a sorting game from their revision cards below.',
@@ -174,6 +203,7 @@
       'Step 1. Write 1 to 3 classifications: a question with 2 to 5 categories. Make them of these kinds this round:',
       styles.map(function (k) { return '  · ' + SO_STYLES[k].text; }).join('\n'),
       '  The categories must be defined by the rules on the cards (the cards decide which category a situation falls in).',
+      styles.indexOf('caselike') === -1 ? '  NO CASE-MATCHING this round: never make case names the categories and never ask which case a situation is like or which case is relevant to an issue. Test the rules themselves, not which case goes with which issue.' : '',
       'Step 2. Write ' + count + ' items in total across your classifications. Each item is ONE short sentence (at most 25 words): a fresh, concrete mini-situation with people described by role (D, V, C, the shopkeeper…), like "D spits at V in the street" or "Factory owner loses profits while the cut power cable is repaired". Rules:',
       '- Each item falls CLEARLY into exactly one category under the rules on the cards. No item that the cards leave uncertain, that depends on facts not given, or that could fairly be argued either way.',
       '- Use ONLY the law stated on the cards. Never use or name any case, statute or rule not on the cards. Make the student apply the rule, never just recall it. Include near-misses that test the exact boundary, and spread the right answers across all categories.',
@@ -200,7 +230,7 @@
       '', 'ITEMS:', set.items.map(function (it, i) { return i + '. [S' + it.sort + '] "' + it.text + '" → ' + set.sorts[it.sort].cats[it.cat] + '. Why: ' + it.why; }).join('\n'),
       '', 'CARDS:', cards.map(function (e) { return '[' + e.id + '] (topic: ' + e.topic + ')\n' + entryNotes(e); }).join('\n\n')].join('\n');
   }
-  function soCfg() { return { module: so.module, topics: so.topics.slice(), focus: so.focus.trim(), n: so.n, style: so.style }; }
+  function soCfg() { return { module: so.module, topics: so.topics.slice(), focus: so.focus.trim(), n: so.n, style: so.style === 'caselike' && soCasePolicy(so.module) === 'never' ? '' : so.style }; }
   function soCfgKey(c) { return [c.module, c.topics.slice().sort().join(','), c.focus, c.n, c.style].join('§'); }
   // One writing call + its check over some cards. Resolves {sorts, items, dropped, reasons} (items already checked).
   var SO_PART = 30;
@@ -208,8 +238,10 @@
   function soWritePart(cfg, cards, count, avoid) {
     var have = {}, low = {}; cards.forEach(function (e) { have[e.id] = true; low[e.id.toLowerCase()] = e.id; });
     var idOf = function (x) { x = String(x || '').replace(/^\[|\]$/g, '').trim(); return have[x] ? x : low[x.toLowerCase()] || null; };
-    var part;
-    return claudeCaps.sample.json(sortPrompt(cfg, cards, count, avoid), { cache: false }).then(function (r) {
+    var part, styles = soPickStyles(cfg.style, cfg.module), caseCut = 0;
+    return claudeCaps.sample.json(sortPrompt(cfg, cards, count, avoid, styles), { cache: false }).then(function (r) {
+      if (styles.indexOf('caselike') === -1) caseCut = soDropCaseSorts(r);
+      if (r && Array.isArray(r.sorts) && !r.sorts.length && caseCut) throw { mine: 'Claude only wrote "which case" questions, which this round leaves out. Try again.' };
       if (r && Array.isArray(r.sorts) && !r.sorts.length) throw { mine: 'These cards don\'t set out a clear distinction to sort' + (r.reason ? ': ' + s_(r.reason, 200) : '.') + ' Try other topics, or type the distinction you want.' };
       part = sanitizeSortSet({ id: 'part', title: r && r.title, sorts: r && r.sorts, items: r && r.items });
       if (!part) throw { mine: 'Claude\'s answer couldn\'t be used. Try again.' };
@@ -374,7 +406,7 @@
     var h = '<p class="muted">Quick-fire rounds: a short situation appears and you sort it, e.g. is it s 47, s 20 or s 18? is it an attempt or merely preparatory? is the employer liable? Every round is new, built only from your own cards on the topics you pick, and every item is checked against them before you see it.</p>';
     if (!mods.length) return h + '<p class="warn">Add some cards with topics first.</p>';
     h += '<div class="so-grid"><div><label class="lbl" for="soModule">Module</label><select id="soModule" class="input">' + mods.map(function (m) { return '<option value="' + m + '"' + (m === so.module ? ' selected' : '') + '>' + esc(MODULE_LABEL[m]) + '</option>'; }).join('') + '</select></div>' +
-      '<div><label class="lbl" for="soStyle">Kind of round</label><select id="soStyle" class="input"><option value=""' + (!so.style ? ' selected' : '') + '>🎲 Mix it up</option>' + SO_STYLE_KEYS.map(function (k) { return '<option value="' + k + '"' + (so.style === k ? ' selected' : '') + '>' + esc(SO_STYLES[k].label + ' (' + SO_STYLES[k].eg + ')') + '</option>'; }).join('') + '</select></div>' +
+      '<div><label class="lbl" for="soStyle">Kind of round</label><select id="soStyle" class="input"><option value=""' + (!so.style ? ' selected' : '') + '>🎲 Mix it up</option>' + soStyleKeys(so.module).map(function (k) { return '<option value="' + k + '"' + (so.style === k ? ' selected' : '') + '>' + esc(SO_STYLES[k].label + ' (' + SO_STYLES[k].eg + ')') + '</option>'; }).join('') + '</select></div>' +
       '<div><label class="lbl" for="soN">Items</label><select id="soN" class="input">' + [10, 15, 20, 25, 30, 35, 40].map(function (n) { return '<option' + (n === so.n ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></div>' +
       '<div><label class="lbl" for="soPace">Clock</label><select id="soPace" class="input"><option value="fast"' + (so.pace === 'fast' ? ' selected' : '') + '>Fast: 8 s an item</option><option value="steady"' + (so.pace === 'steady' ? ' selected' : '') + '>Steady: 14 s an item</option><option value="none"' + (so.pace === 'none' ? ' selected' : '') + '>No clock</option></select></div></div>' +
       '<label class="lbl" for="soFocus">Anything specific? <span class="muted">(optional)</span></label><input id="soFocus" class="input" maxlength="200" placeholder="e.g. s 20 v s 18 · when is it an attempt · pure v consequential economic loss" value="' + esc(so.focus) + '">' +
