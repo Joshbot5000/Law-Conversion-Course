@@ -356,6 +356,18 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   The owner's 27/30 tort exam of 8 Dec 2026 was saved before this existed: its record (`partial: true`, with a `note`) holds
   the mark, topics and the 3 wrong questions recovered from `mistakes/`; the 27 right ones were never stored.
   Tests: tests/quizlog.js, and the end of tests/quiztest.js.
+- PAST MOCK EXAMS (`src/js_mocklog.js`, both editions; owner, 15 Dec: "make sure any mock exams I do and the feedback I get
+  from them is stored … so they don't get lost", like Past quizzes). Before this, the problem-question answer lived only in
+  this browser's view settings (`settings.mock.answer`) and the marking feedback was NEVER kept. Now each attempt is
+  `mocklog/<id>` in claude.ai (friends: their private area) or `lawRevisionApp.v1.mocklog` (last 60): {title, module, topic,
+  text (question), issues, keywords, cardIds, scenarioId, answer, words, note, marks[{at, text, mark (parsed "xx/100"),
+  status done|partial|pasted}]}. `settings.mock.logId` ties the box to its record. Saved as you type (1.5 s debounce), on
+  close, before a new question replaces it (`confirmClearAnswer`), and when "Grade my answer" is pressed; the feedback is
+  added when it arrives (a stop/error keeps what came back as 'partial'). Marking again ADDS an entry, never overwrites.
+  RESCUE (`mocklogRescue`): on first load, a draft waiting in `settings.mock` with no logId is saved once with a note (this
+  is how the owner's Brannock Ltd / Priya & Tom answer got in; its earlier feedback was never stored). "📚 Past mock exams"
+  in the mock window (`#mocklogModal`): list (mark, band, words) → one attempt (question, issues, answer, every feedback)
+  with "✓ Mark it now/again", "📋 Add feedback I copied", "✎ Carry on with it", Delete. In backups (`mocklog`). Test: tests/mocklog.js.
 - SORT IT (`src/js_sort.js`, MAIN edition only — owner asked, not in the friends' version; `sortOn`): quick-fire categorising
   game (owner: "difficult to identify what term/principle is applicable to a certain situation … like a sorting game … all of my
   modules"). Toolbar "🗂 Sort it" → module + topics + optional distinction ("pure v consequential economic loss") + items 10-40 +

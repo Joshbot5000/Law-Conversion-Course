@@ -573,6 +573,7 @@
         <select id="mockModule"></select>
         <button type="button" class="btn" id="newScenarioBtn">↻ Another set question</button>
         <button type="button" class="btn btn-ask" id="aiScenarioBtn">✦ Write one from my notes</button>
+        <button type="button" class="btn" id="mocklogBtn" title="Every answer you've written, with its feedback">📚 Past mock exams (<span id="mlCount">0</span>)</button>
       </div>
       <div class="scenario-head">
         <h3 id="scenarioTitle"></h3>
@@ -599,10 +600,21 @@
       <div class="grade-note" id="gradeNote" hidden></div>
     </div>
     <div class="modal-foot">
-      <span class="foot-note spacer">Your draft is saved automatically.</span>
+      <span class="foot-note spacer">Your answer and its feedback are saved in 📚 Past mock exams.</span>
       <button type="button" class="btn" data-close>Close</button>
       <button type="button" class="btn btn-primary" id="gradeBtn">✓ Grade my answer</button>
     </div>
+  </div>
+</div>
+
+<div class="modal" id="mocklogModal" hidden role="dialog" aria-modal="true" aria-labelledby="mocklogTitle">
+  <div class="modal-box wide">
+    <div class="modal-head">
+      <h2 id="mocklogTitle">📚 Past mock exams</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body" id="mlBody"></div>
+    <div class="modal-foot" id="mlFoot"></div>
   </div>
 </div>
 

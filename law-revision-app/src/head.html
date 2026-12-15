@@ -1010,6 +1010,24 @@ body.ts-on .fab-wrap { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 .rn-note { font-size: 12.5px; margin: 10px 0 0; }
 /* Past quizzes */
 .ql-item { flex-wrap: nowrap; }
+.ml-list { display: flex; flex-direction: column; gap: 8px; }
+.ml-row { display: flex; align-items: center; gap: 12px; text-align: left; width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--card, transparent); color: var(--ink); cursor: pointer; font: inherit; }
+.ml-row:hover { border-color: var(--accent, var(--ink-2)); }
+.ml-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.ml-main small { color: var(--muted); font-size: 12.5px; }
+.ml-mark { font-weight: 700; font-size: 17px; white-space: nowrap; }
+.ml-mark small { font-weight: 400; font-size: 12px; color: var(--muted); }
+.ml-mark.none { font-weight: 400; font-size: 12.5px; color: var(--muted); }
+.ml-head h3 { margin: 12px 0 6px; }
+.ml-sub { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.ml-note { font-size: 13px; padding: 8px 12px; border-left: 3px solid var(--warn); background: var(--case-bg); margin: 8px 0 12px; }
+.ml-answer { white-space: pre-wrap; font-family: var(--serif); line-height: 1.6; }
+.ml-h { margin: 18px 0 4px; }
+.ml-fbh { font-size: 12.5px; color: var(--muted); margin-bottom: 6px; }
+.ml-warn { color: var(--warn); }
+.ml-paste textarea { width: 100%; min-height: 160px; margin-top: 6px; }
+.ml-saved { font-size: 12.5px; margin: 10px 0 0; }
+.linklike { background: none; border: 0; padding: 0; color: var(--accent, inherit); text-decoration: underline; cursor: pointer; font: inherit; }
 .ql-score { flex: 0 0 64px; display: flex; flex-direction: column; align-items: center; padding: 6px 4px; border-radius: var(--radius-sm); border: 1px solid var(--line); }
 .ql-score b { font-size: 16px; } .ql-score small { font-size: 11.5px; color: var(--muted); }
 .ql-score.good b { color: var(--good); } .ql-score.mid b { color: var(--warn); } .ql-score.low b { color: var(--danger); }

@@ -230,8 +230,12 @@
     $('#mockAnswer').addEventListener('input', function () {
       updateWordCount();
       clearTimeout(draftTimer);
-      draftTimer = setTimeout(function () { state.settings.mock.answer = $('#mockAnswer').value; saveUI(); }, 400);
+      draftTimer = setTimeout(function () { state.settings.mock.answer = $('#mockAnswer').value; saveUI(); mocklogDraft(); }, 400);
     });
+    // Past mock exams
+    $('#mocklogBtn').addEventListener('click', function () { openMocklog(); });
+    $('#gradeNote').addEventListener('click', function (ev) { var b = ev.target.closest('[data-mlopen]'); if (b) openMocklog(b.getAttribute('data-mlopen')); });
+    $('#mocklogModal').addEventListener('click', function (ev) { var b = ev.target.closest('[data-ml]'); if (b) mocklogAction(b.getAttribute('data-ml'), b.getAttribute('data-id')); });
     $('#iracTemplateBtn').addEventListener('click', function () {
       var ta = $('#mockAnswer');
       var tpl = 'ISSUE:\n\n\nRULE:\n\n\nAPPLICATION:\n\n\nCONCLUSION:\n\n';
@@ -242,7 +246,7 @@
       ta.setSelectionRange(at, at);
     });
     $('#gradeBtn').addEventListener('click', gradeAnswer);
-    $('#mockModal')._onClose = function () { state.settings.mock.answer = $('#mockAnswer').value; saveUI(); };
+    $('#mockModal')._onClose = function () { state.settings.mock.answer = $('#mockAnswer').value; saveUI(); mocklogDraft(true); };
 
     // Closing modals: ✕ / Cancel buttons and the dark backdrop
     document.querySelectorAll('.modal').forEach(function (m) {

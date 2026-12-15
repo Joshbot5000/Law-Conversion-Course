@@ -94,6 +94,7 @@
     loadLocalVideos();
     loadLocalPodcasts();
     loadLocalQuizlog();
+    loadLocalMocklog();
     state.loaded = true;
     setSync('ok');
     renderAll();
@@ -174,6 +175,7 @@
     startCheatCloud(db);
     startSortCloud(db);
     startQuizlogCloud(db);
+    startMocklogCloud(db);
     db.collection('src').onSnapshot(function (snap) {
       state.sources = snap.docs.map(function (d) { return sanitizeSourceMeta(d.data()); }).filter(Boolean)
         .sort(function (a, b) { return a.createdAt < b.createdAt ? -1 : 1; });

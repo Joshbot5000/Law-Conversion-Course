@@ -21,7 +21,7 @@
     settings: {
       view: 'card', cram: false, sort: 'module', typeFilter: 'all', statusFilter: 'all',
       lastBackup: null, changedSinceBackup: false,
-      mock: { scenarioId: null, answer: '', module: 'random', custom: null },
+      mock: { scenarioId: null, answer: '', module: 'random', custom: null, logId: null },
       direction: 'name', askMode: 'notes'
     },
     filter: 'all',                   // current module tab
@@ -198,6 +198,7 @@
       t.mock.answer = typeof s.mock.answer === 'string' ? s.mock.answer : '';
       t.mock.module = typeof s.mock.module === 'string' ? modId(s.mock.module) : 'random';
       t.mock.custom = s.mock.custom && typeof s.mock.custom === 'object' ? s.mock.custom : null;
+      t.mock.logId = typeof s.mock.logId === 'string' ? s.mock.logId : null;
     }
   }
   function saveUI() {

@@ -83,13 +83,18 @@
   function confirmClearAnswer() {
     if (!$('#mockAnswer').value.trim()) return Promise.resolve(true);
     return dialog({
-      title: 'Start a new question?', message: 'Your current answer will be cleared. (Tip: grade it first if you want feedback.)',
-      buttons: [{ label: 'Keep working', value: false }, { label: 'New question', value: true, style: 'btn-danger' }]
+      title: 'Start a new question?', message: 'Your answer to this one is kept in 📚 Past mock exams (with any feedback), and the box is cleared for the new question.',
+      buttons: [{ label: 'Keep working', value: false }, { label: 'New question', value: true, style: 'btn-primary' }]
+    }).then(function (ok) {
+      if (!ok) return ok;
+      state.settings.mock.answer = $('#mockAnswer').value;
+      return mocklogDraft(true).then(function () { return ok; }, function () { return ok; });
     });
   }
   function setScenario(s) {
     state.settings.mock.scenarioId = s.id;
     state.settings.mock.answer = '';
+    state.settings.mock.logId = null;
     $('#mockAnswer').value = '';
     updateWordCount();
     saveUI();
@@ -178,6 +183,9 @@
     if (!answer.trim()) { toast('Type your answer first, then click Grade my answer.', { type: 'error' }); $('#mockAnswer').focus(); return; }
     var prompt = buildGradingPrompt(s, answer);
     var note = $('#gradeNote');
+    state.settings.mock.answer = answer; saveUI();
+    var rec = mocklogCurrent(answer), logId = rec && rec.id, got = '';
+    if (rec) mocklogPut(rec);
     if (!claudeCaps.sample) {
       copyToClipboard(prompt).then(function (ok) {
         if (!ok) { copyOrShow(prompt); return; }
@@ -196,9 +204,14 @@
     $('#gradeStopBtn').onclick = function () { ctl.abort(); };
     $('#gradeBtn').disabled = true;
     note.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    claudeCaps.sample(prompt, { cache: false, signal: ctl.signal, modelTier: 'complex', onText: function (u) { textEl.classList.remove('thinking'); textEl.innerHTML = formatAnswer(u.text); } })
-      .then(function (res) { textEl.innerHTML = formatAnswer(res.text); }, function (err) {
+    claudeCaps.sample(prompt, { cache: false, signal: ctl.signal, modelTier: 'complex', onText: function (u) { got = u.text; textEl.classList.remove('thinking'); textEl.innerHTML = formatAnswer(u.text); } })
+      .then(function (res) {
+        textEl.innerHTML = formatAnswer(res.text);
+        if (logId) mocklogMarked(logId, res.text, 'done').then(function () { mockSavedNote(note, logId); });
+      }, function (err) {
         textEl.classList.remove('thinking');
+        var part = err && err.text && err.code !== 'refused' ? err.text : got;
+        if (logId && part) mocklogMarked(logId, part, 'partial').then(function () { mockSavedNote(note, logId); });
         textEl.innerHTML = (err && err.text && err.code !== 'refused' ? formatAnswer(err.text) : '') + '<p style="color:var(--warn)">' + esc(sampleErrorText(err)) + '</p>';
         if (err && (err.code === 'not_granted' || err.code === 'sampling_disabled')) claudeCaps.sample = null;
       }).then(function () {
@@ -206,4 +219,10 @@
         if (gradeCtl === ctl) gradeCtl = null;
         $('#gradeBtn').disabled = false;
       });
+  }
+  function mockSavedNote(note, id) {
+    if (!note || note.querySelector('.ml-saved')) return;
+    var p = document.createElement('p'); p.className = 'ml-saved muted';
+    p.innerHTML = '✓ Saved with your answer in <button type="button" class="linklike" data-mlopen="' + esc(id) + '">📚 Past mock exams</button>.';
+    note.appendChild(p);
   }
