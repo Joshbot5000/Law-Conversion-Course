@@ -27,12 +27,14 @@
   function cheatListHTML() {
     if (!chOn() || !state.cheats.length) return '';
     return '<section class="ch-sec"><h3 class="ch-h">📌 Exam cheat sheets</h3><p class="muted ch-note">Your whole module on ' +
-      'a few A4 pages: acronyms, flowcharts and the cases, fact-checked. Print them for your exam desk.</p><div class="rn-list">' +
+      'a few A4 pages: acronyms, flowcharts and the cases, fact-checked. Print them for your exam desk, or open the 🔍 Big poster ' +
+      'to explore the whole module on one zoomable poster (laptop or phone).</p><div class="rn-list">' +
       state.cheats.map(function (c) {
         return '<div class="rn-item ch-item"><div class="rn-item-text"><b>' + esc(c.title) + '</b><span>' + (c.module ? esc(MODULE_LABEL[c.module] || '') + ' · ' : '') +
           plural(c.pages, 'A4 page') + ' · landscape</span></div><div class="rn-item-tools">' +
+          '<button type="button" class="btn btn-sm btn-primary" data-rn="chbig" data-id="' + esc(c.id) + '">🔍 Big poster</button>' +
           '<button type="button" class="btn btn-sm" data-rn="chopen" data-id="' + esc(c.id) + '">View</button>' +
-          (c.pdf ? '<button type="button" class="btn btn-sm btn-primary" data-rn="chpdf" data-id="' + esc(c.id) + '">⬇ PDF</button>' : '') +
+          (c.pdf ? '<button type="button" class="btn btn-sm" data-rn="chpdf" data-id="' + esc(c.id) + '">⬇ PDF</button>' : '') +
           '<button type="button" class="btn btn-sm' + (c.pdf ? '' : ' btn-primary') + '" data-rn="chsave" data-id="' + esc(c.id) + '">⬇ ' + (c.pdf ? 'HTML' : 'Download') + '</button></div></div>';
       }).join('') + '</div></section><h3 class="ch-h">Your revision posters</h3>';
   }
@@ -50,6 +52,7 @@
     body.innerHTML = cheatViewHTML(c);
     $('#chFrame').srcdoc = cheatDoc(c);
     foot.innerHTML = '<button type="button" class="btn" data-rn="list">← All posters</button><span class="spacer"></span>' +
+      '<button type="button" class="btn" data-rn="chbig" data-id="' + esc(c.id) + '">🔍 Big poster</button>' +
       (c.pdf ? '<button type="button" class="btn" data-rn="chsave" data-id="' + esc(c.id) + '">⬇ HTML</button>' +
         '<button type="button" class="btn btn-primary" data-rn="chpdf" data-id="' + esc(c.id) + '">⬇ PDF</button>' :
         '<button type="button" class="btn" data-rn="chprint">🖨 Print</button>' +
@@ -74,6 +77,7 @@
   function cheatAction(a, el) {
     var id = el && el.getAttribute('data-id'), c = state.cheats.filter(function (x) { return x.id === id; })[0];
     if (a === 'chopen' && c) { ch.cur = c; rn.view = 'cheat'; renderRn(); }
+    else if (a === 'chbig' && c) openBigPoster(c);
     else if (a === 'chsave' && c) saveCheat(c);
     else if (a === 'chpdf' && c && c.pdf) saveCheat(c, true);
     else if (a === 'chprint') {
@@ -82,3 +86,34 @@
       toast('If no print window opens, use "⬇ Download" and print it from your browser.', { timeout: 6000 });
     }
   }
+
+  /* The big poster: the same sheets on one zoomable board (`bigPosterEngine`, src/js_bigposter.js),
+     full screen over the app, in a sandboxed frame. */
+  function bigPosterDoc(c) {
+    var mod = c.module && MODULE_LABEL[c.module] ? MODULE_LABEL[c.module] : '';
+    var cfg = { title: c.title, big: (mod || c.title.replace(/\s*cheat sheet\s*$/i, '')).toUpperCase(), lp: 52 };
+    var add = '<script>(' + bigPosterEngine.toString() + ')(' + JSON.stringify(cfg).replace(/</g, '\\u003c') + ');<\/script>';
+    return /<\/body>/i.test(c.html) ? c.html.replace(/<\/body>/i, add + '</body>') : c.html + add;
+  }
+  function openBigPoster(c) {
+    closeBigPoster();
+    var o = document.createElement('div'); o.id = 'bpOverlay'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', c.title + ' – big poster');
+    o.innerHTML = '<iframe id="bpFrame" title="' + esc(c.title) + ' – big poster" sandbox="allow-scripts"></iframe>' +
+      '<button type="button" class="bp-close" id="bpClose" aria-label="Close the big poster" title="Close (Esc)">✕</button>';
+    document.body.appendChild(o);
+    document.documentElement.classList.add('bp-lock');
+    var f = $('#bpFrame'); f.srcdoc = bigPosterDoc(c);
+    f.addEventListener('load', function () { try { f.focus(); } catch (e) { /* fine */ } });
+    $('#bpClose').addEventListener('click', closeBigPoster);
+  }
+  function closeBigPoster() {
+    var o = $('#bpOverlay'); if (!o) return;
+    o.remove(); document.documentElement.classList.remove('bp-lock');
+  }
+  window.addEventListener('message', function (e) {
+    var f = $('#bpFrame');
+    if (f && e.source === f.contentWindow && e.data && e.data.bp === 'close') closeBigPoster();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && $('#bpOverlay')) { e.preventDefault(); e.stopImmediatePropagation(); closeBigPoster(); }
+  }, true);

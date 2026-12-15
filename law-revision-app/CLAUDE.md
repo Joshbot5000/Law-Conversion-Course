@@ -138,7 +138,20 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   pages), uploaded as an artifact ASSET and stored as `pdf: "/_blob/<id>"` on the doc (only that shape is accepted); "⬇ PDF"
   fetches it and saves it with downloads.save. To update a sheet: edit the HTML, check every sheet fits (no overflow, nothing
   under 9pt) and every point is verified online, then MAKE A NEW PDF, upload it, write html + pdf to the db doc (delete the old
-  PDF asset). Test: tests/cheat.js.
+  PDF asset). Test: tests/cheat.js. Sheets so far: cs-tort, cs-contract, cs-criminal (15 Dec; criminal verified on
+  legislation.gov.uk: CJA 2009 ss 54-55, HA 1957 s 2, CAA 1981 s 1, TA 1968, CDA 1971, FA 2006, TA 1978 s 3, CJIA 2008 s 76, AAA 1861 s 8).
+  BIG POSTER (owner, 15 Dec: "a massive interactive digital poster … combines all of the separate posters … zoom in on certain
+  principles … exact same design … seamlessly on both my laptop and phone … one big thing"): "🔍 Big poster" (list + sheet view,
+  `chbig`) → `openBigPoster` = full-screen `#bpOverlay` (✕ / Esc / 'bp-close' message) with a sandboxed frame (allow-scripts) whose
+  srcdoc is the STORED sheet html + `bigPosterEngine` (`src/js_bigposter.js`, stringified, uses nothing from the app). The engine
+  lifts the `.sheet`s onto one white board (grid: overview + sheets, 2×2 for 3) joined by the orange dashed road, and adds an
+  OVERVIEW panel in the same style built from the sheets themselves (module name, a card per sheet with its gates/h2s, a word bank of
+  every `.acr .w` and `.kl` acronym, the REMEMBER lines) — no new law is written, so nothing needs re-checking. Camera: drag (inertia),
+  pinch, wheel (ctrl/mouse = zoom, trackpad = pan), keys (arrows, +/−, 0, /, Esc); TAP drills in sheet → column → h3 section →
+  block (phones skip the sheet level), "◀ Out" steps back; smooth flights (log-zoom, pull-back on long hops); will-change only while
+  moving so text stays crisp. Search (marks every hit, n of m, ▲▼/Enter), ☰ Index (Sections / Acronyms / Cases, cases cycle through
+  their places), minimap. Updating a sheet updates its big poster automatically. Test hooks `window.__bp`, `__bpInstant`.
+  Test: tests/bigposter.js (laptop + phone).
 - J.U.R.I.S. KNOWLEDGE HUB (`src/js_juris.js`, MAIN edition only, `jrOn`). "Judicial Understanding & Recall Intelligence
   System": toolbar "🧠 J.U.R.I.S." opens full-screen `#jrRoot`. V1 (15 Dec) was a 2D force-graph "spider-web brain"; the owner
   hated the shaking. V2 (owner, 15 Dec: "make the bubbles planets … the most high-definition cool looking 3D graphics … realistic
