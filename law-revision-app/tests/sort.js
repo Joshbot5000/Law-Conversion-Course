@@ -202,9 +202,10 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
     const info = await page.evaluate(b => ({ calls: window.__mock.sortgames.slice(b[0]), n: window.__so.set.items.length, order: window.__so.run.order.length, prog: document.querySelector('#soProg').textContent }), bb);
     return { first, all, loading, prog, ...info };
   };
-  await page.evaluate(() => { window.__sampleDelay = 40; });
+  await page.evaluate(() => { window.__sampleDelay = 40; window.__sortStagger = 0; });
   const slow = await timeRound(100);
   await page.click('[data-so="quit"]').catch(() => {}); await page.click('[data-so="setup"]').catch(() => {}); await page.waitForSelector('#soModule');
+  await page.evaluate(() => { window.__sortStagger = 1500; window.__mock.sgN = 0; });
   const fast = await timeRound(0);
   console.log('   one big batch: first question after ' + slow.first + ' ms · batches: first question after ' + fast.first + ' ms, whole round ' + fast.all + ' ms (' + fast.calls.length + ' batches)');
   ok(fast.calls.length >= 4 && fast.calls.every(g => +(/Write (\d+) items/.exec(g) || [0, 99])[1] <= 12), 'a round of 30 is written as ' + fast.calls.length + ' small batches at once');
@@ -216,7 +217,7 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
   ok(new Set(texts).size === texts.length, 'no item appears twice');
   // Reach the end of what has arrived before the rest: it waits, then carries on.
   await page.click('[data-so="quit"]').catch(() => {}); await page.click('[data-so="setup"]').catch(() => {}); await page.waitForSelector('#soModule');
-  await page.evaluate(() => { window.__sampleDelay = 90; window.__soPer = 0; });
+  await page.evaluate(() => { window.__sampleDelay = 60; window.__sortStagger = 2500; window.__mock.sgN = 0; window.__soPer = 0; });
   await page.selectOption('#soModule', 'tort'); await page.check('[data-sogroup="Negligence"]'); await page.selectOption('#soN', '30');
   await page.click('[data-so="make"]');
   await page.waitForSelector('.so-item', { timeout: 30000 });
@@ -227,7 +228,7 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
   }
   await page.waitForSelector('.rv-done', { timeout: 30000 }).catch(() => {});
   ok(await page.isVisible('.rv-done') && /30 \/ 30/.test(await page.textContent('.rv-done')), 'playing faster than it loads: ' + (waited ? 'it waited for the next batch, then ' : '') + 'all 30 were played');
-  await page.evaluate(() => { window.__sampleDelay = 0; window.__soPer = 100; });
+  await page.evaluate(() => { window.__sampleDelay = 0; window.__sortStagger = 0; window.__soPer = 100; });
   await page.click('#sortModal [data-close]');
   ok(errs.length === 0, 'no page errors ' + errs.join(' | '));
   await b.close();

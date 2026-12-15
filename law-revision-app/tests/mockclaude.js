@@ -293,14 +293,18 @@
     var txt = typeof input === 'string' ? input : JSON.stringify(input);
     if (window.__promptMax && txt.length > window.__promptMax) { window.__mock.tooLarge = (window.__mock.tooLarge || 0) + 1; return Promise.reject({ code: 'prompt_too_large' }); }
     var full = answerFor(input);
+    // __sortStagger: later sorting batches take longer to come back (as real replies do), to test starting on the first one.
+    var lag = window.__sortStagger && txt.indexOf('SORTING GAME') !== -1 && txt.indexOf('SORTING GAME CHECK') === -1 ? (((window.__mock.sgN = (window.__mock.sgN || 0) + 1) - 1) % 6) * window.__sortStagger : 0;
     return new Promise(function (res, rej) {
       var i = 0;
+      setTimeout(function () {
       var t = setInterval(function () {
         if (opts.signal && opts.signal.aborted) { clearInterval(t); rej({ code: 'cancelled', text: full.slice(0, i) || undefined }); return; }
         i = Math.min(full.length, i + 60);
         if (opts.onText) opts.onText({ text: full.slice(0, i), delta: '' });
         if (i >= full.length) { clearInterval(t); res({ text: full, truncated: false, modelTierApplied: opts.modelTier || 'default' }); }
       }, window.__sampleDelay || 25);
+      }, lag);
     });
   }
   sample.json = function (input, opts) { return sample(input, Object.assign({}, opts, { onText: null })).then(function (r) { return JSON.parse(r.text); }); };
