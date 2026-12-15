@@ -22,8 +22,8 @@
   var JR_HUE = { contract: '#36e0ff', tort: '#ffb02e', els: '#b58cff', criminal: '#ff5c7a', land: '#5cff9d', trusts: '#3ef0d0', eu: '#6c9bff' };
   var jr = { open: false, cam: { x: 0, y: 0, k: 0.3 }, to: { x: 0, y: 0, k: 0.3 }, w: 0, h: 0, dpr: 1, gdpr: 1, raf: 0, last: 0, t0: 0, gq: 1, ft: null, fn: 0, lastT: 0,
     sys: [], planets: [], moons: [], lanes: [], ships: [], hover: null, focus: null, view: 'galaxy', mod: null, card: null, drag: null, pan: null, pts: {},
-    fxLast: [], fxBusy: false, scan: false, voice: false, tts: null, whisperAt: 0, idleAt: 0, eye: { x: 0, y: 0, blink: 0 }, speak: 0,
-    quiz: false, full: false, attract: null, names: {}, namesAsked: false, briefs: {}, briefBusy: {}, mapOpen: false, filter: '' };
+    tw: null, scan: false, voice: false, tts: null, whisperAt: 0, idleAt: 0, eye: { x: 0, y: 0, blink: 0 }, speak: 0,
+    quiz: false, full: false, attract: null, briefs: {}, briefBusy: {}, mapOpen: false, filter: '' };
   function jrOn() { return EDITION !== 'friends'; }
   function jrReduced() { return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
   function jrArea(topic) { return String(topic || 'General').replace(/[’‘]/g, "'").split(' – ')[0].split(' / ')[0].trim() || 'General'; }
@@ -77,13 +77,13 @@
     [/defen[cs]e|self-defen|insanity|automatism|intoxication|necessity|consent/, 'ice', 'Bastion']
   ];
   function jrLook(A) {
-    var h = jrHash(A.key), r = jrRnd(h || 7), nm = jrNorm(A.name), th = null, g = jr.names[A.key];
+    var h = jrHash(A.key), r = jrRnd(h || 7), nm = jrNorm(A.name), th = null;
     for (var i = 0; i < JR_THEMES.length; i++) if (JR_THEMES[i][0].test(nm)) { th = JR_THEMES[i]; break; }
-    var biome = g && JR_BIOMES.indexOf(g.biome) !== -1 ? g.biome : th ? th[1] : JR_BIOMES[h % 9];
-    var pal = JR_PAL[biome].slice(), cols = g && g.colours && g.colours.length >= 3 ? g.colours : null;
-    var name = g && g.name ? g.name : th ? th[2] : (function () { var w = A.name.replace(/[^A-Za-z ]/g, '').split(' ').filter(Boolean)[0] || 'Nova'; return w.slice(0, 5).replace(/^./, function (c) { return c.toUpperCase(); }) + ['ara', 'ion', 'is', 'os', 'ia', 'eon', 'ux', 'ar'][h % 8]; })();
-    return { name: name, vibe: g && g.vibe ? g.vibe : '', biome: biome, c1: jrHex(cols ? cols[0] : pal[0]), c2: jrHex(cols ? cols[1] : pal[1]), c3: jrHex(cols ? cols[2] : pal[2]),
-      atm: jrHex(pal[3]), ring: g && typeof g.ring === 'boolean' ? g.ring : biome === 'gas' ? r() < 0.75 : r() < 0.14, seed: (h % 997) / 13.7, tilt: (r() - 0.5) * 0.9,
+    var biome = th ? th[1] : JR_BIOMES[h % 9];
+    var pal = JR_PAL[biome].slice(), cols = null;
+    var name = A.name;
+    return { name: name, biome: biome, c1: jrHex(cols ? cols[0] : pal[0]), c2: jrHex(cols ? cols[1] : pal[1]), c3: jrHex(cols ? cols[2] : pal[2]),
+      atm: jrHex(pal[3]), ring: biome === 'gas' ? r() < 0.75 : r() < 0.14, seed: (h % 997) / 13.7, tilt: (r() - 0.5) * 0.9,
       spin: (0.04 + r() * 0.06) * (r() < 0.2 ? -1 : 1), rn: [(r() - 0.5) * 0.8, 0.9 + r() * 0.5, (r() - 0.3) * 1.2] };
   }
   // Deterministic layout: nothing drifts. Systems on a ring round the core; planets on orbits round their sun.
@@ -95,16 +95,15 @@
       var S = { kind: 'sun', m: m, x: 0, y: 0, r: 70, col: jrHex(JR_HUE[m] || '#36e0ff'), label: MODULE_LABEL[m], n: jr.ix.mods[m].n, areas: keys, seed: si * 3.1 + 1, orbits: [] };
       var ring = 0, onRing = 0, R = 250, cap = 0, ang0 = (jrHash(m) % 628) / 100;
       keys.forEach(function (k, i) {
-        if (onRing >= cap) { R = ring ? R + 150 : 250; cap = Math.max(5, Math.floor(2 * Math.PI * R / 175)); onRing = 0; ring++; S.orbits.push(R); ang0 += 0.9; }
+        if (onRing >= cap) { R = ring ? R + 230 : 340; cap = Math.max(4, Math.floor(2 * Math.PI * R / 270)); onRing = 0; ring++; S.orbits.push(R); ang0 += 0.9; }
         var left = keys.length - i, n = Math.min(cap, left + onRing), A = jr.ix.areas[k], look = jrLook(A);
-        var base = look.name; if (used[base]) look.name = base + ' ' + ['II', 'III', 'IV', 'V', 'VI', 'VII'][Math.min(5, used[base] - 1)]; used[base] = (used[base] || 0) + 1;
         var a = ang0 + onRing / n * 2 * Math.PI + (ring % 2) * 0.35;
-        planets.push({ kind: 'planet', key: k, m: m, sys: S, A: A, look: look, orbit: R, ang: a, bx: Math.cos(a) * R, by: Math.sin(a) * R * 0.86, r: Math.min(62, 24 + Math.sqrt(A.n) * 5.2), ox: 0, oy: 0, vx: 0, vy: 0 });
+        planets.push({ kind: 'planet', key: k, m: m, sys: S, A: A, look: look, orbit: R, ang: a, bx: Math.cos(a) * R, by: Math.sin(a) * R * 0.92, r: Math.min(62, 24 + Math.sqrt(A.n) * 5.2), ox: 0, oy: 0, vx: 0, vy: 0 });
         onRing++;
       });
-      S.R = (S.orbits[S.orbits.length - 1] || 250) + 80; maxR = Math.max(maxR, S.R); sys.push(S);
+      S.R = (S.orbits[S.orbits.length - 1] || 340) + 130; maxR = Math.max(maxR, S.R); sys.push(S);
     });
-    var M = sys.length, RM = M < 2 ? 0 : Math.max(900, (2 * maxR + 260) / (2 * Math.sin(Math.PI / M)));
+    var M = sys.length, RM = M < 2 ? 0 : Math.max(1100, (2 * maxR + 320) / (2 * Math.sin(Math.PI / M)));
     sys.forEach(function (S, i) { var a = i / M * 2 * Math.PI - Math.PI / 2; S.x = Math.cos(a) * RM; S.y = Math.sin(a) * RM; });
     planets.forEach(function (p) { p.bx += p.sys.x; p.by += p.sys.y; p.x = p.bx; p.y = p.by; });
     jr.core = { kind: 'core', x: 0, y: 0, r: 120, label: 'J.U.R.I.S.' };
@@ -160,6 +159,7 @@
     var m = jrRoom(), k = Math.min((m.R - m.L) / Math.max(1, x1 - x0), (m.B - m.T) / Math.max(1, y1 - y0));
     k = Math.max(0.05, Math.min(kMax || 2.5, k));
     jr.to.k = k; jr.to.x = (x0 + x1) / 2 - ((m.L + m.R) / 2 - jr.w / 2) / k; jr.to.y = (y0 + y1) / 2 - ((m.T + m.B) / 2 - jr.h / 2) / k;
+    jrFlyStart();
   }
   function jrFrameAll() { var x0 = -200, y0 = -200, x1 = 200, y1 = 200; jr.sys.forEach(function (S) { x0 = Math.min(x0, S.x - S.R); x1 = Math.max(x1, S.x + S.R); y0 = Math.min(y0, S.y - S.R); y1 = Math.max(y1, S.y + S.R); }); jrFrameBox(x0, y0, x1, y1); }
   function jrFrameSys(S) { jrFrameBox(S.x - S.R, S.y - S.R * 0.9, S.x + S.R, S.y + S.R * 0.9); }
@@ -329,6 +329,12 @@
   }
 
   /* ---- the overlay: hyperlanes, ships, labels, the core's HUD ---- */
+  function jrWrap(g, text, max) { // at most 2 lines; a longer name ends with …
+    var w = String(text).split(' '), out = [''];
+    w.forEach(function (x) { var cur = out[out.length - 1], t = cur ? cur + ' ' + x : x; if (!cur || g.measureText(t).width <= max) out[out.length - 1] = t; else out.push(x); });
+    if (out.length > 2) { var l2 = out.slice(1).join(' '); while (l2.length > 3 && g.measureText(l2 + '…').width > max) l2 = l2.slice(0, -1); out = [out[0], l2.trim() + '…']; }
+    return out;
+  }
   function jrBodies(now) { var b = [jr.core].concat(jr.sys, jr.planets, jr.moons); return b; }
   function jrLanePt(L, t) { // a gentle curve between two bodies
     var a = L.a, b = L.b, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, dx = b.x - a.x, dy = b.y - a.y, c = L.kind === 'syn' ? 0.22 : 0.08;
@@ -366,16 +372,19 @@
     jr.sys.forEach(function (S) { var s = jrW2S(S.x, S.y), r = Math.max(6, S.r * k); g.font = '700 ' + Math.round(Math.max(13, Math.min(22, 12 + k * 14))) + 'px ui-monospace, Menlo, monospace'; g.fillStyle = jrRgb(S.col, 0.95); g.shadowColor = jrRgb(S.col, 0.8); g.shadowBlur = 10; g.fillText(S.label.toUpperCase(), s.x, s.y + r + 10); g.shadowBlur = 0; g.font = '11px ui-monospace, Menlo, monospace'; g.fillStyle = 'rgba(170,200,220,.8)'; g.fillText(plural(S.areas.length, 'planet') + ' · ' + plural(S.n, 'card'), s.x, s.y + r + 34); });
     // labels never pile up: system names first, then the planet under the pointer, then bigger planets; one that would overlap is left out
     var boxes = [], free = function (x, y, w, h) { for (var i = 0; i < boxes.length; i++) { var b = boxes[i]; if (x < b[0] + b[2] && x + w > b[0] && y < b[1] + b[3] && y + h > b[1]) return false; } boxes.push([x, y, w, h]); return true; };
-    jr.sys.forEach(function (S) { var s = jrW2S(S.x, S.y), r = Math.max(6, S.r * k); boxes.push([s.x - 90, s.y + r + 8, 180, 40]); });
+    jr.sys.forEach(function (S) { var s = jrW2S(S.x, S.y), r = Math.max(6, S.r * k); boxes.push([s.x - 100, s.y + r + 6, 200, 46]); });
     jr.planets.slice().sort(function (a, b) { var ha = (jr.hover === a || jr.focus === a) ? 1 : 0, hb = (jr.hover === b || jr.focus === b) ? 1 : 0; return hb - ha || b.r - a.r; }).forEach(function (p) {
       var s = jrW2S(p.x, p.y), r = p.r * k, hot = jr.hover === p || jr.focus === p;
       if (!hot && (r < 7 || (jr.focus && jr.focus !== p && r > 60))) return;
       if (s.x < -100 || s.x > jr.w + 100 || s.y < -60 || s.y > jr.h + 60) return;
-      var y = s.y + r * (p.look.ring ? 1.05 : 1) + 8;
-      g.font = '11.5px system-ui, -apple-system, "Segoe UI", sans-serif'; var lw = Math.max(g.measureText(p.A.name + ' · ' + p.A.n).width, p.look.name.length * 8) + 8;
-      if (!free(s.x - lw / 2, y - 2, lw, 34) && !hot) return;
-      g.font = '700 ' + (hot ? 14 : 12.5) + 'px system-ui, -apple-system, "Segoe UI", sans-serif'; g.fillStyle = hot ? '#ffffff' : 'rgba(235,248,255,.92)'; g.shadowColor = 'rgba(0,0,0,.9)'; g.shadowBlur = 6;
-      g.fillText(p.look.name, s.x, y); g.font = '11.5px system-ui, -apple-system, "Segoe UI", sans-serif'; g.fillStyle = jrRgb(p.sys.col, 0.95); g.fillText(p.A.name + ' · ' + p.A.n, s.x, y + 17); g.shadowBlur = 0;
+      var y = s.y + r * (p.look.ring ? 1.12 : 1) + 10, fs = hot ? 15 : 13.5;
+      g.font = '650 ' + fs + 'px system-ui, -apple-system, "Segoe UI", sans-serif';
+      var lines = jrWrap(g, p.A.name, Math.max(150, Math.min(220, r * 3.2))), lw = Math.max.apply(null, lines.map(function (l) { return g.measureText(l).width; })) + 12, lh = fs + 4, h = lines.length * lh + 18;
+      if (!free(s.x - lw / 2, y - 3, lw, h) && !hot) return;
+      g.fillStyle = hot ? '#ffffff' : 'rgba(238,249,255,.95)'; g.shadowColor = 'rgba(0,0,0,.95)'; g.shadowBlur = 7;
+      lines.forEach(function (l, i) { g.fillText(l, s.x, y + i * lh); });
+      g.font = '500 11.5px system-ui, -apple-system, "Segoe UI", sans-serif'; g.fillStyle = jrRgb(p.sys.col, 0.95);
+      g.fillText(plural(p.A.n, 'card'), s.x, y + lines.length * lh + 2); g.shadowBlur = 0;
     });
     if (jr.focus) {
       var F = jr.focus, fs = jrW2S(F.x, F.y), fr = F.r * k * 1.28 + 10, a0 = now / 4000;
@@ -442,8 +451,8 @@
     // a slow graphics chip draws the 3D at a lower resolution rather than stutter (only ever steps down, so it can't flicker)
     if (jr.G && jr.last) { var ms = Math.min(1000, now - (jr.lastT || now)); jr.ft = jr.ft == null ? ms : jr.ft * 0.9 + ms * 0.1; if (++jr.fn % 10 === 0 && jr.ft > 42 && (jr.gq || 1) > 0.4) { jr.gq = Math.max(0.4, (jr.gq || 1) * 0.72); jrResize(); } }
     jr.lastT = now;
-    var c = jr.cam, to = jr.to, f = 1 - Math.pow(0.9, dt);
-    c.x += (to.x - c.x) * f; c.y += (to.y - c.y) * f; c.k *= Math.pow(to.k / c.k, f);
+    var c = jr.cam, to = jr.to, f = 1 - Math.pow(0.82, dt);
+    if (!jrFlyStep(now)) { c.x += (to.x - c.x) * f; c.y += (to.y - c.y) * f; c.k *= Math.pow(to.k / c.k, f); }
     if (Math.abs(to.k - c.k) < 1e-4 * to.k && Math.abs(to.x - c.x) < 0.05 && Math.abs(to.y - c.y) < 0.05) { c.x = to.x; c.y = to.y; c.k = to.k; }
     jrPhys(dt);
     if (!jrReduced()) jr.ships.forEach(function (s) { s.t += s.sp * dt; if (s.t > 1) { s.t = 0; s.dir = Math.random() < 0.5 ? 1 : -1; } });
@@ -470,7 +479,7 @@
     var roll = Math.random();
     if (roll < 0.4) {
       var w = jrWeakTopics()[0];
-      if (w) { var P = jr.pmap[jr.ix.topics[w.key].a]; return jrSay('Sensors show "' + w.name + '" running weakest' + (P ? ', on ' + P.look.name : '') + '. Want to go in?', '', { label: 'Take me there', go: function () { jrGoTopic(w.key, null); } }); }
+      if (w) { var P = jr.pmap[jr.ix.topics[w.key].a]; return jrSay('Sensors show "' + w.name + '" running weakest' + (P ? ', in ' + P.A.name : '') + '. Want to go in?', '', { label: 'Take me there', go: function () { jrGoTopic(w.key, null); } }); }
     }
     if (roll < 0.7) {
       var never = ents.filter(function (e) { return !state.perf.c[e.id] && !state.progress[e.id]; });
@@ -484,192 +493,26 @@
     state.entries.forEach(function (e) { var k = e.module + '|' + (e.topic || 'General'); var o = t[k] = t[k] || { key: k, name: e.topic || 'General', n: 0, w: 0 }; o.n++; o.w += cardWeakness(e); });
     return Object.keys(t).map(function (k) { var o = t[k]; o.avg = o.w / o.n; return o; }).filter(function (o) { return o.avg > 0.2; }).sort(function (a, b) { return b.avg - a.avg; });
   }
-  /* ---- transitions: a random one every time ---- */
-  function jrAnim(ms, step, done) { var t0 = performance.now(); (function f(now) { var t = Math.min(1, (now - t0) / ms); step(t); if (t < 1) requestAnimationFrame(f); else if (done) done(); })(t0); }
-  function jrFxClear() { var g = jr.fxc.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, jr.fxc.width, jr.fxc.height); g.setTransform(jr.dpr, 0, 0, jr.dpr, 0, 0); return g; }
-  function jrStageAnim(frames, ms, origin) {
-    var st = $('#jrStage'); st.style.transformOrigin = origin || '50% 50%';
-    return st.animate(frames, { duration: ms, easing: 'cubic-bezier(.6,.05,.25,1)' });
+  /* ---- flights: one smooth camera move (ease in-out; long hops pull back to show both ends, then glide in) ---- */
+  function jrEase(u) { return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; }
+  function jrFlyStart() {
+    var c = jr.cam, to = jr.to; if (jrReduced() || !jr.w) { jr.tw = null; c.x = to.x; c.y = to.y; c.k = to.k; return; }
+    var d = Math.hypot(to.x - c.x, to.y - c.y), lk0 = Math.log(c.k), lk1 = Math.log(to.k);
+    var see = Math.log(Math.max(0.02, Math.min(jr.w, jr.h) / (d * 1.25 + 1))), arc = Math.max(0, Math.min(lk0, lk1) - see);
+    var dur = Math.min(1500, 650 + Math.abs(lk1 - lk0) * 160 + arc * 260 + Math.min(300, d * c.k * 0.15));
+    jr.tw = { x0: c.x, y0: c.y, lk0: lk0, x1: to.x, y1: to.y, lk1: lk1, arc: arc, t0: performance.now(), dur: dur };
   }
-  var JR_FX = {
-    warp: function (x, y, swap, done) { // hyperspace jump
-      var stars = []; for (var i = 0; i < 260; i++) stars.push({ a: Math.random() * 6.283, d: Math.random() * 40, v: 4 + Math.random() * 18, h: Math.random() < 0.2 ? '#ffb02e' : '#bff6ff' });
-      jrStageAnim([{ transform: 'scale(1)', filter: 'blur(0)' }, { transform: 'scale(2.8)', filter: 'blur(7px) brightness(2)', offset: 0.48 }, { transform: 'scale(.3)', filter: 'blur(5px) brightness(1.6)', offset: 0.52 }, { transform: 'scale(1)', filter: 'blur(0)' }], 1100, x + 'px ' + y + 'px');
-      var swapped = false;
-      jrAnim(1100, function (t) {
-        var g = jrFxClear(), sp = t < 0.5 ? t * 2 : (1 - t) * 2;
-        stars.forEach(function (s) { s.d += s.v * (0.3 + sp * 3); var x1 = x + Math.cos(s.a) * s.d, y1 = y + Math.sin(s.a) * s.d, L = 4 + sp * 90; g.strokeStyle = s.h; g.globalAlpha = Math.min(1, sp * 1.6); g.lineWidth = 1.2; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x1 + Math.cos(s.a) * L, y1 + Math.sin(s.a) * L); g.stroke(); });
-        g.globalAlpha = Math.max(0, 1 - Math.abs(t - 0.5) * 9); g.fillStyle = '#e8fdff'; g.fillRect(0, 0, jr.w, jr.h); g.globalAlpha = 1;
-        if (!swapped && t >= 0.5) { swapped = true; swap(); }
-      }, function () { jrFxClear(); done(); });
-    },
-    tunnel: function (x, y, swap, done) { // time machine
-      jrStageAnim([{ transform: 'none', filter: 'none' }, { transform: 'rotate(-14deg) scale(1.9)', filter: 'sepia(1) hue-rotate(-10deg) brightness(1.3)', offset: 0.5 }, { transform: 'rotate(10deg) scale(.6)', filter: 'sepia(.8)', offset: 0.52 }, { transform: 'none', filter: 'none' }], 1300, x + 'px ' + y + 'px');
-      var sw = false, nums = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
-      jrAnim(1300, function (t) {
-        var g = jrFxClear(), e = t < 0.5 ? t * 2 : (1 - t) * 2;
-        for (var i = 0; i < 9; i++) {
-          var r = ((i / 9 + t * 1.8) % 1); r = r * r * Math.max(jr.w, jr.h) * 1.1;
-          g.strokeStyle = 'rgba(255,176,46,' + (0.65 * e) + ')'; g.lineWidth = 2 + r / 90; g.beginPath(); g.ellipse(x, y, r, r * 0.92, t * 3 + i, 0, 6.283); g.stroke();
-          if (i % 3 === 0) { g.fillStyle = 'rgba(255,220,160,' + 0.8 * e + ')'; g.font = (10 + r / 18) + 'px Georgia, serif'; g.textAlign = 'center'; for (var h = 0; h < 12; h += 2) { var a = h / 12 * 6.283 + t * (i % 2 ? 6 : -6); g.fillText(nums[h], x + Math.cos(a) * r, y + Math.sin(a) * r); } }
-        }
-        if (!sw && t >= 0.5) { sw = true; swap(); }
-      }, function () { jrFxClear(); done(); });
-    },
-    stretch: function (x, y, swap, done) { // pulled like elastic
-      var dir = Math.random() < 0.5 ? 1 : -1;
-      jrStageAnim([{ transform: 'none' }, { transform: 'scale(1.9,.45) skewX(' + (-18 * dir) + 'deg)', offset: 0.42 }, { transform: 'scale(.55,1.5) skewX(' + (10 * dir) + 'deg)', offset: 0.62 }, { transform: 'scale(1.12,.92)', offset: 0.8 }, { transform: 'scale(.97,1.03)', offset: 0.9 }, { transform: 'none' }], 1050, x + 'px ' + y + 'px');
-      var sw = false;
-      jrAnim(1050, function (t) {
-        var g = jrFxClear(), e = Math.sin(t * 3.14);
-        g.strokeStyle = 'rgba(54,224,255,' + 0.5 * e + ')'; for (var i = 0; i < 26; i++) { var yy = (i / 26) * jr.h + Math.sin(i * 7) * 9; g.lineWidth = 1 + (i % 3); g.beginPath(); g.moveTo(x - dir * e * 600, yy); g.lineTo(x + dir * e * 220, yy); g.stroke(); }
-        if (!sw && t >= 0.42) { sw = true; swap(); }
-      }, function () { jrFxClear(); done(); });
-    },
-    boomerang: function (x, y, swap, done) { // thrown out and caught again
-      var el = document.createElement('div'); el.className = 'jr-boom'; el.innerHTML = '<svg viewBox="0 0 64 64" width="64" height="64"><path d="M6 50 C 14 18, 30 8, 58 6 C 38 16, 24 28, 18 56 Z" fill="none" stroke="#ffb02e" stroke-width="4" stroke-linejoin="round"/><path d="M6 50 C 14 18, 30 8, 58 6" fill="none" stroke="#fff3d6" stroke-width="1.5"/></svg>';
-      $('#jrRoot').appendChild(el);
-      var dir = x > jr.w / 2 ? -1 : 1, RX = Math.max(260, jr.w * 0.42), RY = Math.max(140, jr.h * 0.3), sw = false, trail = [];
-      var node = jr.hover && jr.hover.p; if (node) { node.vx += dir * 40; node.vy -= 20; jrWake(); }
-      jrAnim(1250, function (t) {
-        var a = t * 6.283, px = x + dir * RX * (1 - Math.cos(a)) / 2 * 1.6, py = y - RY * Math.sin(a) * 0.9 + (t * (1 - t)) * 60;
-        el.style.transform = 'translate(' + (px - 32) + 'px,' + (py - 32) + 'px) rotate(' + (t * 1800 * dir) + 'deg) scale(' + (1 + Math.sin(t * 3.14) * 0.8) + ')';
-        trail.push([px, py]); if (trail.length > 22) trail.shift();
-        var g = jrFxClear(); trail.forEach(function (p, i) { g.fillStyle = 'rgba(255,176,46,' + (i / trail.length * 0.5) + ')'; g.beginPath(); g.arc(p[0], p[1], 2 + i * 0.5, 0, 6.283); g.fill(); });
-        if (!sw && t >= 0.5) { sw = true; swap(); }
-      }, function () { el.remove(); var g = jrFxClear(); jrAnim(260, function (t) { g = jrFxClear(); g.strokeStyle = 'rgba(255,176,46,' + (1 - t) + ')'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, 10 + t * 90, 0, 6.283); g.stroke(); }, function () { jrFxClear(); done(); }); });
-    },
-    iris: function (x, y, swap, done) { // a portal opens on the click
-      var cov = $('#jrCover'), R = Math.hypot(Math.max(x, jr.w - x), Math.max(y, jr.h - y)) + 40;
-      cov.style.display = 'block';
-      var a = cov.animate([{ clipPath: 'circle(0px at ' + x + 'px ' + y + 'px)' }, { clipPath: 'circle(' + R + 'px at ' + x + 'px ' + y + 'px)' }], { duration: 520, easing: 'cubic-bezier(.7,0,.3,1)', fill: 'forwards' });
-      jrAnim(1100, function (t) { var g = jrFxClear(); for (var i = 0; i < 3; i++) { var r = (t * 1.4 - i * 0.12) * R; if (r <= 0) continue; g.strokeStyle = 'rgba(127,243,255,' + Math.max(0, 0.8 - t) + ')'; g.lineWidth = 3 - i; g.beginPath(); g.arc(x, y, r, 0, 6.283); g.stroke(); } }, null);
-      a.onfinish = function () { swap(); var b = cov.animate([{ clipPath: 'circle(' + R + 'px at 50% 50%)' }, { clipPath: 'circle(0px at 50% 50%)' }], { duration: 560, easing: 'cubic-bezier(.7,0,.3,1)', fill: 'forwards' }); b.onfinish = function () { cov.style.display = 'none'; a.cancel(); b.cancel(); jrFxClear(); done(); }; };
-    },
-    glitch: function (x, y, swap, done) { // signal corruption
-      var src = jrSnap(), sw = false;
-      jrStageAnim([{ filter: 'none' }, { filter: 'hue-rotate(90deg) saturate(3)', offset: 0.2 }, { filter: 'hue-rotate(-60deg) contrast(2)', offset: 0.45 }, { filter: 'invert(1) hue-rotate(180deg)', offset: 0.5 }, { filter: 'hue-rotate(40deg)', offset: 0.7 }, { filter: 'none' }], 780);
-      jrAnim(780, function (t) {
-        var g = jrFxClear(), e = Math.sin(t * 3.14);
-        g.setTransform(1, 0, 0, 1, 0, 0);
-        for (var i = 0; i < 14; i++) { var h = Math.random() * 40 + 4, yy = Math.random() * src.height, off = (Math.random() - 0.5) * 120 * e * jr.dpr; g.globalAlpha = 0.9; g.drawImage(src, 0, yy, src.width, h, off, yy, src.width, h); g.globalCompositeOperation = 'lighter'; g.fillStyle = i % 2 ? 'rgba(255,0,80,0.25)' : 'rgba(0,255,255,0.22)'; g.fillRect(0, yy, src.width, h); g.globalCompositeOperation = 'source-over'; }
-        g.globalAlpha = 1;
-        if (!sw && t >= 0.5) { sw = true; swap(); }
-      }, function () { jrFxClear(); done(); });
-    },
-    blackhole: function (x, y, swap, done) { // everything is pulled in, then explodes back out
-      var wpt = jrS2W(x, y); jr.attract = { x: wpt.x, y: wpt.y, pull: 3.2, swirl: 2.4, until: performance.now() + 620 };
-      var sw = false;
-      jrAnim(1200, function (t) {
-        var g = jrFxClear(), grow = t < 0.55 ? t / 0.55 : Math.max(0, 1 - (t - 0.55) / 0.2), R = 10 + grow * 70;
-        var gr = g.createRadialGradient(x, y, R * 0.2, x, y, R * 2.2); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.45, 'rgba(0,0,0,0.95)'); gr.addColorStop(0.55, 'rgba(255,176,46,0.7)'); gr.addColorStop(0.7, 'rgba(181,140,255,0.35)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-        g.fillStyle = gr; g.beginPath(); g.arc(x, y, R * 2.2, 0, 6.283); g.fill();
-        g.strokeStyle = 'rgba(255,220,170,' + grow * 0.8 + ')'; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, R * 1.6, R * 0.45, t * 9, 0, 6.283); g.stroke();
-        if (!sw && t >= 0.55) { sw = true; jrImpulse(wpt.x, wpt.y, 9); swap(); }
-        if (t > 0.55 && t < 0.75) { g.globalAlpha = 1 - (t - 0.55) / 0.2; g.fillStyle = '#fff6e0'; g.beginPath(); g.arc(x, y, (t - 0.55) * 2400, 0, 6.283); g.fill(); g.globalAlpha = 1; }
-      }, function () { jrFxClear(); done(); });
-    },
-    shockwave: function (x, y, swap, done) { // a ground-shaking pulse
-      var wpt = jrS2W(x, y); jrImpulse(wpt.x, wpt.y, 7);
-      jrStageAnim([{ transform: 'none' }, { transform: 'translate(9px,-6px)' }, { transform: 'translate(-8px,7px)' }, { transform: 'translate(6px,4px)' }, { transform: 'translate(-4px,-3px)' }, { transform: 'none' }], 520);
-      var sw = false;
-      jrAnim(900, function (t) {
-        var g = jrFxClear();
-        for (var i = 0; i < 4; i++) { var r = Math.max(0, t - i * 0.08) * Math.max(jr.w, jr.h) * 1.1; g.strokeStyle = 'rgba(127,243,255,' + Math.max(0, 0.9 - t - i * 0.1) + ')'; g.lineWidth = 8 - i * 2; g.beginPath(); g.arc(x, y, r, 0, 6.283); g.stroke(); }
-        if (!sw && t >= 0.3) { sw = true; swap(); }
-      }, function () { jrFxClear(); done(); });
-    },
-    flip: function (x, y, swap, done) { // the world turns over like a page
-      var ax = Math.random() < 0.5 ? 'Y' : 'X', sgn = Math.random() < 0.5 ? 1 : -1, a = jrStageAnim([{ transform: 'perspective(900px) rotate' + ax + '(0deg)' }, { transform: 'perspective(900px) rotate' + ax + '(' + 90 * sgn + 'deg) scale(.8)' }], 420);
-      a.onfinish = function () { swap(); var b = jrStageAnim([{ transform: 'perspective(900px) rotate' + ax + '(' + -90 * sgn + 'deg) scale(.8)' }, { transform: 'perspective(900px) rotate' + ax + '(' + 8 * sgn + 'deg)', offset: 0.8 }, { transform: 'perspective(900px) rotate' + ax + '(0deg)' }], 520); b.onfinish = done; };
-    },
-    rain: function (x, y, swap, done) { // a downpour of legal glyphs
-      var cols = Math.ceil(jr.w / 16), drops = [], glyph = '§¶⚖∴v.RJ01ΣΩ';
-      for (var i = 0; i < cols; i++) drops.push({ y: -Math.random() * jr.h, v: 9 + Math.random() * 14 });
-      var sw = false;
-      jrAnim(1150, function (t) {
-        var g = jrFxClear(), e = Math.sin(t * 3.14);
-        g.fillStyle = 'rgba(2,8,18,' + 0.75 * e + ')'; g.fillRect(0, 0, jr.w, jr.h);
-        g.font = '15px ui-monospace, Menlo, monospace';
-        drops.forEach(function (d, i) { d.y += d.v; for (var k = 0; k < 9; k++) { g.fillStyle = k === 0 ? 'rgba(220,255,255,' + e + ')' : 'rgba(54,224,255,' + e * (1 - k / 9) + ')'; g.fillText(glyph[(i * 7 + k + ((d.y / 16) | 0)) % glyph.length], i * 16, d.y - k * 16); } });
-        if (!sw && t >= 0.5) { sw = true; swap(); }
-      }, function () { jrFxClear(); done(); });
-    },
-    shatter: function (x, y, swap, done) { // the old view breaks into shards
-      var src = jrSnap();
-      var shards = [], cw = jr.w / 7, chh = jr.h / 5;
-      for (var i = 0; i < 7; i++) for (var j = 0; j < 5; j++) [0, 1].forEach(function (h) {
-        var p = h ? [[i, j], [i + 1, j], [i + 1, j + 1]] : [[i, j], [i, j + 1], [i + 1, j + 1]], pts = p.map(function (q) { return [q[0] * cw, q[1] * chh]; });
-        var cx = (pts[0][0] + pts[1][0] + pts[2][0]) / 3, cy = (pts[0][1] + pts[1][1] + pts[2][1]) / 3, dx = cx - x, dy = cy - y, d = Math.hypot(dx, dy) + 1;
-        shards.push({ pts: pts, cx: cx, cy: cy, vx: dx / d * (6 + Math.random() * 10), vy: dy / d * (6 + Math.random() * 10) - 4, rot: (Math.random() - 0.5) * 0.3, delay: d / 2200 });
-      });
-      swap();
-      jrAnim(1000, function (t) {
-        var g = jrFxClear();
-        shards.forEach(function (s) {
-          var tt = Math.max(0, t - s.delay); if (tt >= 1) return;
-          var k = tt * 60, ox = s.vx * k, oy = s.vy * k + 0.5 * 0.9 * k * k * 0.25, r = s.rot * k;
-          g.save(); g.globalAlpha = 1 - tt; g.translate(s.cx + ox, s.cy + oy); g.rotate(r); g.translate(-s.cx, -s.cy);
-          g.beginPath(); g.moveTo(s.pts[0][0], s.pts[0][1]); g.lineTo(s.pts[1][0], s.pts[1][1]); g.lineTo(s.pts[2][0], s.pts[2][1]); g.closePath(); g.clip();
-          g.drawImage(src, 0, 0, src.width, src.height, 0, 0, jr.w, jr.h); g.strokeStyle = 'rgba(127,243,255,.7)'; g.stroke(); g.restore();
-        });
-      }, function () { jrFxClear(); done(); });
-    },
-    crt: function (x, y, swap, done) { // old-TV switch off, then back on
-      var a = jrStageAnim([{ transform: 'none', filter: 'none' }, { transform: 'scale(1.04,.006)', filter: 'brightness(4)', offset: 0.55 }, { transform: 'scale(0,.006)', filter: 'brightness(6)' }], 460);
-      a.onfinish = function () { swap(); var b = jrStageAnim([{ transform: 'scale(0,.006)', filter: 'brightness(6)' }, { transform: 'scale(1.04,.006)', filter: 'brightness(4)', offset: 0.45 }, { transform: 'none', filter: 'none' }], 520); b.onfinish = done; };
-    }
-  };
-  var JR_FX_NAMES = Object.keys(JR_FX);
-  function jrFx(x, y, swap, then) {
-    if (jrReduced() || jr.fxBusy) { swap(); if (then) then(); return; }
-    var pool = JR_FX_NAMES.filter(function (n) { return jr.fxLast.indexOf(n) === -1; }), name = window.__jrForceFx || pool[(Math.random() * pool.length) | 0];
-    jr.fxLast.push(name); if (jr.fxLast.length > 3) jr.fxLast.shift();
-    jr.fxBusy = true; $('#jrRoot').setAttribute('data-fx', name);
-    var finished = false, fin = function () { if (finished) return; finished = true; jr.fxBusy = false; $('#jrStage').getAnimations().forEach(function (a) { a.cancel(); }); if (then) then(); };
-    try { JR_FX[name](x, y, swap, fin); } catch (e) { swap(); fin(); }
-    setTimeout(fin, 2600); // never stuck
+  function jrFlyStep(now) { // returns true while flying
+    var w = jr.tw; if (!w) return false;
+    var u = Math.min(1, (now - w.t0) / w.dur), e = jrEase(u), c = jr.cam;
+    if (w.x1 !== jr.to.x || w.y1 !== jr.to.y || Math.log(jr.to.k) !== w.lk1) { jr.tw = null; return false; } // the target changed: follow it normally
+    c.x = w.x0 + (w.x1 - w.x0) * e; c.y = w.y0 + (w.y1 - w.y0) * e; c.k = Math.exp(w.lk0 + (w.lk1 - w.lk0) * e - w.arc * Math.sin(Math.PI * e));
+    if (u >= 1) { c.x = w.x1; c.y = w.y1; c.k = Math.exp(w.lk1); jr.tw = null; }
+    return true;
   }
 
-  /* ---- planet names from Claude (fiction only; stored so they stay the same) ---- */
-  var JR_NAMES_KEY = 'lawRevisionApp.v1.jrplanets', JR_BRIEF_KEY = 'lawRevisionApp.v1.jrbriefs';
+  var JR_BRIEF_KEY = 'lawRevisionApp.v1.jrbriefs';
   function jrCloud() { return store.mode === 'cloud' && claudeCaps.db; }
-  function jrNamesClean(o) {
-    if (!o || typeof o.key !== 'string') return null;
-    var name = String(o.name || '').replace(/[^A-Za-z' \-]/g, '').trim();
-    if (!/^[A-Za-z][A-Za-z' \-]{1,20}$/.test(name)) return null;
-    var cols = Array.isArray(o.colours) ? o.colours.filter(function (c) { return /^#[0-9a-f]{6}$/i.test(c); }).slice(0, 3) : [];
-    return { key: o.key.slice(0, 200), name: name, vibe: String(o.vibe || '').replace(/\s+/g, ' ').trim().slice(0, 70), biome: JR_BIOMES.indexOf(o.biome) !== -1 ? o.biome : '', colours: cols.length === 3 ? cols : null, ring: o.ring === true };
-  }
-  function jrNamesLoad() {
-    var got = function (list) { (list || []).map(jrNamesClean).filter(Boolean).forEach(function (o) { jr.names[o.key] = o; }); };
-    var p = jrCloud() ? claudeCaps.db.collection('jrmeta').doc('planets').get().then(function (d) { got(d.exists && d.data().list); }, function () {}) :
-      Promise.resolve(got((function () { try { return JSON.parse(localStorage.getItem(JR_NAMES_KEY) || '[]'); } catch (e) { return []; } })()));
-    return p.then(function () { jrRelook(); jrNamesAsk(); });
-  }
-  function jrRelook() { if (!jr.planets.length) return; var used = {}; jr.planets.forEach(function (p) { var L = jrLook(p.A), b = L.name; if (used[b]) L.name = b + ' ' + ['II', 'III', 'IV', 'V', 'VI', 'VII'][Math.min(5, used[b] - 1)]; used[b] = (used[b] || 0) + 1; p.look = L; }); }
-  function jrNamesAsk() {
-    var need = Object.keys(jr.ix.areas).filter(function (k) { return !jr.names[k]; });
-    if (!need.length || jr.namesAsked || !claudeCaps.sample) return;
-    jr.namesAsked = true;
-    var list = need.slice(0, 60).map(function (k) { var A = jr.ix.areas[k]; return k + ' — ' + MODULE_LABEL[A.m] + ' · ' + A.name + ' (topics: ' + Object.keys(A.topics).map(function (t) { return jr.ix.topics[t].name; }).slice(0, 6).join('; ') + ')'; });
-    var taken = Object.keys(jr.names).map(function (k) { return jr.names[k].name; });
-    var prompt = 'JURIS PLANET NAMES\nA law revision app shows each area of law as a planet in a sci-fi galaxy. Invent a planet for each area below.\n' +
-      'Rules: name = 1-2 words, max 18 characters, fictional and evocative, clearly inspired by that area\'s legal theme (e.g. theft → Kleptara, negligence → Breachmoor). ' +
-      'Never a real planet, moon or star, a brand, or a name from an existing film, game or book. vibe = an atmospheric tagline, max 9 words, mood only, no legal statements. ' +
-      'biome = one of terran, lava, ice, gas, desert, toxic, crystal, storm, machine, rock, chosen to suit the mood. colours = 3 hex colours suiting that biome (dark base, main, accent). ' +
-      'ring = true for at most a quarter of the planets. Every name different' + (taken.length ? ', and not any of: ' + taken.join(', ') : '') + '.\n' +
-      'Return JSON only: {"planets":[{"key":"<key exactly as given>","name":"","vibe":"","biome":"","colours":["#000000","#000000","#000000"],"ring":false}]}\n\nAREAS:\n' + list.join('\n');
-    claudeCaps.sample.json(prompt, { modelTier: 'quick', cache: false }).then(function (r) {
-      var add = (r && Array.isArray(r.planets) ? r.planets : []).map(jrNamesClean).filter(function (o) { return o && jr.ix.areas[o.key]; });
-      if (!add.length) return;
-      add.forEach(function (o) { jr.names[o.key] = o; });
-      var all = Object.keys(jr.names).map(function (k) { return jr.names[k]; });
-      if (jrCloud()) claudeCaps.db.collection('jrmeta').doc('planets').set({ list: all, at: new Date().toISOString() }).then(null, function () {});
-      else try { localStorage.setItem(JR_NAMES_KEY, JSON.stringify(all)); } catch (e) { /* full */ }
-      jrRelook(); if (jr.open) { jrSay('Star charts updated: ' + plural(add.length, 'planet') + ' named.', 'sys'); jrRefreshPanel(); }
-    }, function () { /* keeps the built-in names */ });
-  }
 
   /* ---- INTEL BRIEFINGS: the card, condensed (from the card only) and checked ---- */
   function jrSig(e) { return (jrHash([e.name, e.citation, e.ratio, e.facts, e.strategy].join('|')) >>> 0).toString(36); }
@@ -753,29 +596,30 @@
   }
 
   /* ---- going places ---- */
-  function jrClear() { $('#jrPanel').hidden = true; jr.card = null; }
+  function jrPanelHide() { var p = $('#jrPanel'); if (p.hidden) return; if (jrReduced()) { p.hidden = true; return; } var a = p.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateX(24px)' }], { duration: 240, easing: 'ease-in' }); var tok = p._tok = (p._tok || 0) + 1; a.onfinish = function () { if (p._tok === tok) p.hidden = true; }; }
+  function jrClear() { jrPanelHide(); jr.card = null; }
   function jrGoHome(pt) {
-    jrFx(pt ? pt.x : jr.w / 2, pt ? pt.y : jr.h / 2, function () { jr.view = 'galaxy'; jr.mod = null; jr.focus = null; jr.moons = []; jrClear(); jrFrameAll(); jrCrumbs(); });
+    jr.view = 'galaxy'; jr.mod = null; jr.focus = null; jr.moons = []; jrClear(); jrFrameAll(); jrCrumbs();
   }
   function jrGoSys(S, pt) {
     if (!S) return;
-    jrFx(pt ? pt.x : jr.w / 2, pt ? pt.y : jr.h / 2, function () { jr.view = 'sys'; jr.mod = S; jr.focus = null; jr.moons = []; jr.card = null; jrPanelShow(jrSysHTML(S)); jrFrameSys(S); jrCrumbs();
-      jrSay(S.label + ' system: ' + plural(S.areas.length, 'planet') + ', ' + plural(S.n, 'card') + '.', 'sys'); });
+    (function () { jr.view = 'sys'; jr.mod = S; jr.focus = null; jr.moons = []; jr.card = null; jrPanelShow(jrSysHTML(S)); jrFrameSys(S); jrCrumbs();
+      jrSay(S.label + ' system: ' + plural(S.areas.length, 'planet') + ', ' + plural(S.n, 'card') + '.', 'sys'); })();
   }
   function jrGoPlanet(P, pt, topic, fx) {
     if (!P) return;
     var go = function () { jr.view = 'planet'; jr.mod = P.sys; jr.focus = P; jr.card = null; jr.quiz = false; jrMoons(P); jr.filter = ''; jrPanelShow(jrPlanetHTML(P)); jrFramePlanet(P); jrCrumbs();
       var cs = jrPlanetCards(P); jrBriefLoad(cs).then(jrPreviewRefresh);
       if (topic) jrShowTopic(topic);
-      jrSay('Arriving at ' + P.look.name + ': ' + P.A.name + ', ' + plural(Object.keys(P.A.topics).length, 'topic') + ', ' + plural(P.A.n, 'card') + '.', 'sys'); };
-    if (fx === false || jr.focus === P) go(); else jrFx(pt ? pt.x : jr.w / 2, pt ? pt.y : jr.h / 2, go);
+      jrSay('Arriving at ' + P.A.name + ' (' + P.sys.label + '): ' + plural(Object.keys(P.A.topics).length, 'topic') + ', ' + plural(P.A.n, 'card') + '.', 'sys'); };
+    go();
   }
   function jrGoTopic(tk, pt) { var T = jr.ix.topics[tk]; if (!T) return; var P = jr.pmap[T.a]; if (jr.focus === P && jr.view === 'planet') return jrShowTopic(tk); jrGoPlanet(P, pt, tk); }
   function jrGoCard(e, pt) {
     if (!e) return;
     var P = jr.pmap[e.module + '|' + jrArea(e.topic)];
     var go = function () { if (jr.focus !== P) { jr.mod = P.sys; jr.focus = P; jrMoons(P); jrFramePlanet(P); } jr.view = 'card'; jr.card = e; jr.full = false; jrBriefLoad([e]).then(function () { if (jr.card === e) { jrBriefRender(); jrBriefFetch(e); } }); jrBriefRender(); jrCrumbs(); };
-    if (P && jr.focus === P) go(); else jrFx(pt ? pt.x : jr.w / 2, pt ? pt.y : jr.h / 2, go);
+    if (P) go();
   }
   function jrPlanetCards(P) { var cs = []; Object.keys(P.A.topics).sort().forEach(function (tk) { cs = cs.concat(jr.ix.topics[tk].cards); }); return cs; }
   function jrShowTopic(tk) {
@@ -787,7 +631,7 @@
     var c = $('#jrTrail'); if (!c) return;
     var bits = [['core', 'J.U.R.I.S.']];
     if (jr.mod) bits.push(['m:' + jr.mod.m, jr.mod.label]);
-    if (jr.focus) bits.push(['p:' + jr.focus.key, jr.focus.look.name + ' · ' + jr.focus.A.name]);
+    if (jr.focus) bits.push(['p:' + jr.focus.key, jr.focus.A.name]);
     if (jr.card) bits.push(['c:' + jr.card.id, jr.card.name]);
     c.innerHTML = bits.map(function (b) { return '<button type="button" class="jr-crumb" data-jrgo="' + esc(b[0]) + '">' + esc(b[1]) + '</button>'; }).join('<span class="jr-sep">›</span>');
   }
@@ -806,12 +650,12 @@
     var ps = jr.planets.filter(function (p) { return p.sys === S; });
     return '<div class="jr-p-head"><span class="jr-kicker" style="color:' + jrRgb(S.col) + '">STAR SYSTEM</span><button type="button" class="jr-x" data-jr="close" aria-label="Close">✕</button></div>' +
       '<h3 class="jr-name" id="jrName">' + esc(S.label) + '</h3><div class="jr-where">' + plural(ps.length, 'planet') + ' · ' + plural(S.n, 'card') + '</div>' + jrMeter(state.entries.filter(function (e) { return e.module === S.m; })) +
-      '<div class="jr-plist">' + ps.map(function (p) { return '<button type="button" class="jr-pl" data-jrplanet="' + esc(p.key) + '"><i class="jr-sw" style="' + jrSwatch(p.look) + '"></i><span><b>' + esc(p.look.name) + '</b><small>' + esc(p.A.name) + ' · ' + plural(p.A.n, 'card') + '</small></span></button>'; }).join('') + '</div>';
+      '<div class="jr-plist">' + ps.map(function (p) { return '<button type="button" class="jr-pl" data-jrplanet="' + esc(p.key) + '"><i class="jr-sw" style="' + jrSwatch(p.look) + '"></i><span><b>' + esc(p.A.name) + '</b><small>' + plural(Object.keys(p.A.topics).length, 'topic') + ' · ' + plural(p.A.n, 'card') + '</small></span></button>'; }).join('') + '</div>';
   }
   function jrPlanetHTML(P) {
     var tks = Object.keys(P.A.topics).sort(), one = tks.length === 1;
-    return '<div class="jr-p-head"><span class="jr-kicker" style="color:' + jrRgb(P.sys.col) + '">' + esc(JR_BIOME_LBL[P.look.biome] || 'Planet') + ' · ' + esc(P.sys.label) + ' system</span><button type="button" class="jr-x" data-jr="close" aria-label="Close">✕</button></div>' +
-      '<div class="jr-phead"><i class="jr-sw jr-sw-lg" style="' + jrSwatch(P.look) + '"></i><div><h3 class="jr-name" id="jrName">' + esc(P.look.name) + '</h3><div class="jr-real">' + esc(P.A.name) + '</div>' + (P.look.vibe ? '<p class="jr-vibe">“' + esc(P.look.vibe) + '”</p>' : '') + '</div></div>' +
+    return '<div class="jr-p-head"><span class="jr-kicker" style="color:' + jrRgb(P.sys.col) + '">' + esc(P.sys.label) + '</span><button type="button" class="jr-x" data-jr="close" aria-label="Close">✕</button></div>' +
+      '<div class="jr-phead"><i class="jr-sw jr-sw-lg" style="' + jrSwatch(P.look) + '"></i><div><h3 class="jr-name" id="jrName">' + esc(P.A.name) + '</h3><div class="jr-where">' + plural(tks.length, 'topic') + ' · ' + plural(P.A.n, 'card') + '</div></div></div>' +
       jrMeter(jrPlanetCards(P)) +
       '<div class="jr-ptools"><input class="jr-filt" id="jrFilt" placeholder="Find a principle or case here…" autocomplete="off" aria-label="Find on this planet"><button type="button" class="jr-btn jr-primary" data-jr="ptest">🎯 Test me</button></div>' +
       '<div class="jr-topics">' + tks.map(function (tk) {
@@ -828,19 +672,14 @@
       sec.hidden = !any; if (w.length && any) sec.open = true;
     });
   }
-  function jrPanelShow(html, keepScroll) {
-    var p = $('#jrPanel'), was = p.hidden; p.innerHTML = html; p.hidden = false; if (!keepScroll) p.scrollTop = 0;
-    var n = $('#jrName'); if (n) jrDecrypt(n, n.textContent);
-    var ins = [
-      [{ transform: 'translateX(110%) skewX(-12deg)', opacity: 0 }, { transform: 'translateX(-4%) skewX(3deg)', opacity: 1, offset: 0.75 }, { transform: 'none', opacity: 1 }],
-      [{ transform: 'translateY(-120%) rotate(-4deg)', opacity: 0 }, { transform: 'translateY(6%) rotate(1deg)', opacity: 1, offset: 0.7 }, { transform: 'translateY(-2%)', offset: 0.85 }, { transform: 'none', opacity: 1 }],
-      [{ transform: 'scale(.1)', filter: 'blur(14px)', opacity: 0 }, { transform: 'scale(1.04)', filter: 'blur(0)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }],
-      [{ transform: 'perspective(900px) rotateX(-92deg)', opacity: 0, transformOrigin: 'top' }, { transform: 'perspective(900px) rotateX(12deg)', opacity: 1, offset: 0.7, transformOrigin: 'top' }, { transform: 'none', opacity: 1, transformOrigin: 'top' }],
-      [{ clipPath: 'inset(0 100% 0 0)', opacity: 1 }, { clipPath: 'inset(0 0 0 0)', opacity: 1 }],
-      [{ transform: 'perspective(900px) rotateY(80deg) translateX(30%)', opacity: 0 }, { transform: 'none', opacity: 1 }],
-      [{ clipPath: 'circle(0% at 50% 0%)', opacity: 1 }, { clipPath: 'circle(150% at 50% 0%)', opacity: 1 }]
-    ];
-    if (!jrReduced() && !keepScroll) p.animate(ins[(Math.random() * ins.length) | 0], { duration: was ? 620 : 520, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  function jrPanelShow(html, keepScroll) { // one calm transition: the old contents fade out, the new ones rise in
+    var p = $('#jrPanel'), was = !p.hidden && p.innerHTML; p._tok = (p._tok || 0) + 1;
+    var put = function () { p.innerHTML = html; p.hidden = false; if (!keepScroll) p.scrollTop = 0; if (!jrReduced() && !keepScroll) [].forEach.call(p.children, function (c, i) { c.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: Math.min(i, 6) * 35, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }); }); };
+    if (jrReduced() || keepScroll) return put();
+    if (!was) { put(); p.animate([{ opacity: 0, transform: 'translateX(24px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' }); return; }
+    if (p._fade) p._fade.cancel();
+    var a = p._fade = p.animate([{ opacity: 1 }, { opacity: 0.0 }], { duration: 130, easing: 'ease-in', fill: 'forwards' });
+    a.onfinish = function () { if (p._fade !== a) return; p._fade = null; a.cancel(); put(); };
   }
   function jrRefreshPanel() {
     if ($('#jrPanel').hidden) return;
@@ -869,7 +708,7 @@
     var links = jrLinksOf(e, state.entries.filter(function (o) { return o.module === e.module; })).slice(0, 8);
     var back = state.entries.filter(function (o) { return o.module === e.module && o.id !== e.id && jrLinksOf(o, [e]).length; }).slice(0, 6);
     var b = jrBriefOf(e) || jrQuickBrief(e), busy = !!jr.briefBusy[e.id];
-    var html = '<div class="jr-p-head"><button type="button" class="jr-back" data-jr="back">‹ ' + esc(P ? P.look.name : 'Back') + '</button><span class="jr-type jr-t-' + e.type + '">' + esc(e.type) + '</span>' + (e.verified ? '<span class="jr-ver" title="You marked this card as verified">✔ verified</span>' : '') +
+    var html = '<div class="jr-p-head"><button type="button" class="jr-back" data-jr="back">‹ ' + esc(P ? P.A.name : 'Back') + '</button><span class="jr-type jr-t-' + e.type + '">' + esc(e.type) + '</span>' + (e.verified ? '<span class="jr-ver" title="You marked this card as verified">✔ verified</span>' : '') +
       '<button type="button" class="jr-x" data-jr="close" aria-label="Close">✕</button></div>' +
       '<h3 class="jr-name" id="jrName">' + esc(e.name) + '</h3>' + (e.citation ? '<div class="jr-cite">' + esc(e.citation) + '</div>' : '') +
       '<div class="jr-where">' + esc(MODULE_LABEL[e.module]) + ' · ' + esc(e.topic || 'General') + '</div>' + jrMeter([e]) +
@@ -885,16 +724,10 @@
     if (jr.voice && jr.tts && !jr.quiz && !keep) jr.tts.speak(jrSpeech(e), { voice: 'glassy' }).catch(function () {});
   }
   function jrSpeech(e) { var b = jrBriefOf(e) || jrQuickBrief(e); return (e.name + '. ' + (b.gist ? b.gist + ' ' : '') + b.points.map(function (p) { return (p.k ? p.k + ': ' : '') + p.t; }).join(' ') + (b.exam ? ' In the exam: ' + b.exam : '')).slice(0, 1990); }
-  function jrDecrypt(el, text) {
-    var chars = '█▓▒░<>/\\|#§¶01', i = 0, n = text.length;
-    if (jrReduced()) { el.textContent = text; return; }
-    (function f() { if (!el.isConnected) return; i += Math.max(1, n / 22); var out = text.slice(0, i); for (var k = Math.floor(i); k < n; k++) out += text[k] === ' ' ? ' ' : chars[(Math.random() * chars.length) | 0]; el.textContent = out; if (i < n) setTimeout(f, 28); else el.textContent = text; })();
-  }
   function jrClosePanel() {
     var p = $('#jrPanel'); if (p.hidden) return;
     if (jr.view === 'card' && jr.focus) { jr.view = 'planet'; jr.card = null; jrPanelShow(jrPlanetHTML(jr.focus)); jrBriefLoad(jrPlanetCards(jr.focus)).then(jrPreviewRefresh); jrCrumbs(); return; }
-    var a = p.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateX(40px)' }], { duration: 200 }); a.onfinish = function () { p.hidden = true; };
-    jr.card = null; jrCrumbs();
+    jrPanelHide(); jr.card = null; jrCrumbs();
   }
 
   /* ---- the star map (everything, one list) and search ---- */
@@ -903,8 +736,8 @@
       jr.sys.map(function (S) {
         return '<details class="jr-msys"' + (jr.mod === S ? ' open' : '') + '><summary style="color:' + jrRgb(S.col) + '">' + esc(S.label) + ' <small>' + S.n + '</small></summary>' +
           jr.planets.filter(function (p) { return p.sys === S; }).map(function (p) {
-            return '<details class="jr-mpl"' + (jr.focus === p ? ' open' : '') + '><summary><i class="jr-sw" style="' + jrSwatch(p.look) + '"></i>' + esc(p.A.name) + ' <em>' + esc(p.look.name) + '</em></summary>' +
-              '<button type="button" class="jr-mgo" data-jrplanet="' + esc(p.key) + '">Fly to ' + esc(p.look.name) + ' ›</button>' +
+            return '<details class="jr-mpl"' + (jr.focus === p ? ' open' : '') + '><summary><i class="jr-sw" style="' + jrSwatch(p.look) + '"></i>' + esc(p.A.name) + ' <em>' + p.A.n + '</em></summary>' +
+              '<button type="button" class="jr-mgo" data-jrplanet="' + esc(p.key) + '">Open ' + esc(p.A.name) + ' ›</button>' +
               Object.keys(p.A.topics).sort().map(function (tk) { var T = jr.ix.topics[tk]; return '<div class="jr-mtop">' + esc(jrTopicShort(T)) + '</div>' + T.cards.map(function (e) { return '<button type="button" class="jr-mcard" data-jrcard="' + esc(e.id) + '"><i class="jr-ti jr-t-' + e.type + '">' + jrIcon(e.type) + '</i>' + esc(e.name) + '</button>'; }).join(''); }).join('') + '</details>';
           }).join('') + '</details>';
       }).join('');
@@ -913,7 +746,7 @@
   function jrSearch(q) {
     var w = jrNorm(q).split(' ').filter(function (x) { return x.length > 1; }), out = [];
     if (!w.length) return out;
-    jr.planets.forEach(function (p) { var s = jrNorm(p.look.name + ' ' + p.A.name + ' ' + MODULE_LABEL[p.m]); if (w.every(function (x) { return s.indexOf(x) !== -1; })) out.push({ kind: 'planet', p: p, label: p.A.name, sub: 'Planet ' + p.look.name + ' · ' + MODULE_LABEL[p.m] + ' · ' + plural(p.A.n, 'card'), score: 3.5 }); });
+    jr.planets.forEach(function (p) { var s = jrNorm(p.A.name + ' ' + MODULE_LABEL[p.m]); if (w.every(function (x) { return s.indexOf(x) !== -1; })) out.push({ kind: 'planet', p: p, label: p.A.name, sub: 'Planet ' + p.look.name + ' · ' + MODULE_LABEL[p.m] + ' · ' + plural(p.A.n, 'card'), score: 3.5 }); });
     Object.keys(jr.ix.topics).forEach(function (k) { var T = jr.ix.topics[k], s = jrNorm(T.name + ' ' + MODULE_LABEL[T.m]); if (T.name !== jr.ix.areas[T.a].name && w.every(function (x) { return s.indexOf(x) !== -1; })) out.push({ kind: 'topic', key: k, label: T.name, sub: MODULE_LABEL[T.m] + ' · ' + plural(T.cards.length, 'card'), score: 3 }); });
     state.entries.forEach(function (e) {
       var nm = jrNorm(e.name), s = nm + ' ' + jrNorm(e.topic + ' ' + e.citation), hit = w.every(function (x) { return s.indexOf(x) !== -1; });
@@ -936,15 +769,15 @@
     jr.cv = $('#jrCanvas'); jr.ov = $('#jrOver'); jr.fxc = $('#jrFx'); jr.og = jr.ov.getContext('2d');
     if (jr.G === undefined) jr.G = jrGLInit(jr.cv);
     jrIndex(); jrResize(); jrLayout(); jr.view = 'galaxy'; jr.mod = null; jr.focus = null; jr.card = null; jr.moons = []; jr.briefs = {}; $('#jrPanel').hidden = true; jrMap(false);
-    if (window.__jrTest) { window.__jr = jr; window.__jrCards = function () { return state.entries; }; window.__jrW2S = jrW2S; window.__jrFxNames = JR_FX_NAMES; window.__jrHit = jrHit; window.__jrClick = jrClick; window.__jrGo = { planet: function (k) { jrGoPlanet(jr.pmap[k], null); }, card: function (id) { jrGoCard(byId(id), null); }, home: function () { jrGoHome(null); } }; }
-    jrFrameAll(); jr.cam = { x: jr.to.x, y: jr.to.y, k: jr.to.k * 0.12 };
+    if (window.__jrTest) { window.__jr = jr; window.__jrCards = function () { return state.entries; }; window.__jrW2S = jrW2S; window.__jrHit = jrHit; window.__jrClick = jrClick; window.__jrGo = { planet: function (k) { jrGoPlanet(jr.pmap[k], null); }, card: function (id) { jrGoCard(byId(id), null); }, home: function () { jrGoHome(null); } }; }
+    jrFrameAll(); jr.cam = { x: jr.to.x, y: jr.to.y, k: jr.to.k * 0.35 }; jrFlyStart();
     jr.idleAt = performance.now(); jr.whisperAt = performance.now() + 12000; jr.last = 0;
     $('#jrLog').innerHTML = '';
     var h = new Date().getHours(), hi = h < 12 ? 'Good morning.' : h < 18 ? 'Good afternoon.' : 'Good evening.';
     jrSay(hi + ' J.U.R.I.S. online. ' + plural(jr.planets.length, 'planet') + ' in ' + plural(jr.sys.length, 'star system') + ', ' + plural(state.entries.length, 'card') + ' charted.');
     setTimeout(function () { if (jr.open) jrSay('Click a planet to land, ☰ for the star map, or press / to search.', 'sys'); }, 1600);
     $('#jrStat').textContent = plural(jr.planets.length, 'planet') + ' · ' + plural(state.entries.length, 'card') + (jr.G ? '' : ' · simple graphics');
-    jrCrumbs(); jrNamesLoad();
+    jrCrumbs();
     if (!jr.tts && window.claude && window.claude.use) window.claude.use('tts').then(function (t) { jr.tts = t || null; $('#jrVoice').hidden = !jr.tts; }, function () {});
     cancelAnimationFrame(jr.raf); jr.raf = requestAnimationFrame(jrFrame);
     if (!jrReduced()) root.animate([{ opacity: 0, filter: 'brightness(3) blur(8px)' }, { opacity: 1, filter: 'none' }], { duration: 700 });
@@ -963,7 +796,7 @@
     return best;
   }
   function jrClick(o, pt) {
-    if (jr.fxBusy || !o) return;
+    if (!o) return;
     pt = pt || { x: jr.w / 2, y: jr.h / 2 };
     if (o.kind === 'core') return jrGoHome(pt);
     if (o.kind === 'sun') return jrGoSys(o, pt);

@@ -191,7 +191,7 @@
     return out.slice(0, 60);
   }
   function soTopicNames(cards) { var t = {}; cards.forEach(function (e) { t[e.topic] = (t[e.topic] || 0) + 1; }); return Object.keys(t); }
-  function sortPrompt(cfg, cards, count, avoid, styles) {
+  function sortPrompt(cfg, cards, count, avoid, styles, lead) {
     styles = styles || soPickStyles(cfg.style, cfg.module);
     var topics = soTopicNames(cards), earlier = soEarlierItems(cfg, cards).concat(avoid || []), tested = soTested();
     var scenes = sortShuffle(SO_SCENES).slice(0, 8);
@@ -212,6 +212,7 @@
       '- "why": at most 30 words, in plain English for a beginner: the rule from the cards that decides it and the fact that triggers it (e.g. "Loss flowing directly from physical damage to the claimant\'s property is consequential, so recoverable."). UK spelling.',
       '- "cards": the ids of the card(s) whose rule decides it, copied exactly.',
       '- COVER THE CARDS: base the items on as many DIFFERENT cards as you can (ideally a different card for each item), starting with the cards marked ★ (not tested yet).',
+      lead && lead.length ? '- This is one batch of a bigger round written in parallel: base your items on THESE cards (other batches cover the rest): ' + lead.map(function (e) { return '[' + e.id + ']'; }).join(' ') + '.' : '',
       'If the cards do not support a fair game of that kind, use another kind from the list above; only if none works reply {"sorts": [], "items": [], "reason": "a short explanation"}.',
       'Reply with ONLY JSON: {"title": "short name for this round", "sorts": [{"title": "short name", "question": "the question asked for each item", "cats": ["category", "..."]}], "items": [{"sort": index into sorts, "text": "...", "cat": index into that sort\'s cats, "why": "...", "cards": ["ids"]}]}',
       '', 'CARDS:', cards.map(function (e) { return '[' + e.id + '] (topic: ' + e.topic + ')' + (tested[e.id] ? '' : ' ★') + '\n' + entryNotes(e); }).join('\n\n')].filter(function (x) { return x !== ''; }).join('\n');
@@ -235,11 +236,11 @@
   // One writing call + its check over some cards. Resolves {sorts, items, dropped, reasons} (items already checked).
   var SO_PART = 30;
   function soPart() { return window.__soPart || SO_PART; }   // tests can make parts smaller
-  function soWritePart(cfg, cards, count, avoid) {
+  function soWritePart(cfg, cards, count, avoid, lead) {
     var have = {}, low = {}; cards.forEach(function (e) { have[e.id] = true; low[e.id.toLowerCase()] = e.id; });
     var idOf = function (x) { x = String(x || '').replace(/^\[|\]$/g, '').trim(); return have[x] ? x : low[x.toLowerCase()] || null; };
     var part, styles = soPickStyles(cfg.style, cfg.module), caseCut = 0;
-    return claudeCaps.sample.json(sortPrompt(cfg, cards, count, avoid, styles), { cache: false }).then(function (r) {
+    return claudeCaps.sample.json(sortPrompt(cfg, cards, count, avoid, styles, lead), { cache: false }).then(function (r) {
       if (styles.indexOf('caselike') === -1) caseCut = soDropCaseSorts(r);
       if (r && Array.isArray(r.sorts) && !r.sorts.length && caseCut) throw { mine: 'Claude only wrote "which case" questions, which this round leaves out. Try again.' };
       if (r && Array.isArray(r.sorts) && !r.sorts.length) throw { mine: 'These cards don\'t set out a clear distinction to sort' + (r.reason ? ': ' + s_(r.reason, 200) : '.') + ' Try other topics, or type the distinction you want.' };
@@ -260,57 +261,94 @@
     });
   }
   // Writes and checks one round. Resolves with the set (not saved yet), or rejects {mine: message}.
-  // Owner (12 Dec): up to 40 items, and use EVERY card of the topic. The cards (least tested first) are split into parts of
-  // ≤30 — as many parts as the items allow (≥4 items each) — written at the same time; anything the check drops is topped up.
-  function sortWrite(cfg, onStage) {
+  // Owner (12 Dec): up to 40 items, and use EVERY card of the topic. Owner (15 Dec): "takes way too long … more than 15
+  // questions … make it a lot quicker … do not compromise quality". So a round is written in SMALL BATCHES (≤ SO_PER items
+  // each) all at the same time, each batch checked as soon as it is written by the same strict check; `onPart(set)` fires as
+  // each checked batch lands so the game can start on the first one while the rest arrive. Top-ups run in parallel too.
+  var SO_PER = 8, SO_LANES = 6;
+  function soPer() { return window.__soPer || SO_PER; }   // tests can change the batch size
+  function soNorm(t) { return String(t || '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(' ').filter(function (w) { return w.length > 2 || /\d/.test(w); }); }
+  function soSame(a, b) { // near-identical situations written by two batches
+    var A = soNorm(a), B = soNorm(b); if (!A.length || !B.length) return false;
+    var set = {}; A.forEach(function (w) { set[w] = 1; }); var both = B.filter(function (w) { return set[w]; }).length;
+    return both / (A.length + B.length - both) >= 0.8;
+  }
+  function soChunks(list, n) { var out = []; for (var i = 0; i < n; i++) out.push([]); list.forEach(function (x, i) { out[i % n].push(x); }); return out.filter(function (c) { return c.length; }); }
+  function sortWrite(cfg, onStage, onPart) {
     var all = sortCards(cfg);
     if (all.length < 2) return Promise.reject({ mine: 'There aren\'t enough cards in that choice yet. Pick more topics or another module.' });
-    var nParts = Math.max(1, Math.min(Math.ceil(all.length / soPart()), Math.floor(cfg.n / 4)));
-    var use = all.slice(0, nParts * soPart());
+    var cardParts = Math.max(1, Math.min(Math.ceil(all.length / soPart()), Math.floor(cfg.n / 4)));
+    var use = all.slice(0, cardParts * soPart());
     var tIdx = {}; use.forEach(function (e, i) { if (tIdx[e.topic] == null) tIdx[e.topic] = i; });
     use = use.slice().sort(function (a, b) { return tIdx[a.topic] - tIdx[b.topic]; });   // keep each topic together
-    var parts = [], per = Math.ceil(use.length / nParts);
-    for (var i = 0; i < use.length; i += per) parts.push(use.slice(i, i + per));
-    var shares = parts.map(function (p) { return Math.max(3, Math.round(cfg.n * p.length / use.length)); });
+    var nParts = Math.max(cardParts, Math.min(SO_LANES, Math.ceil(cfg.n / soPer())));
+    // Each batch: the cards it may use + the cards it should base its items on (its "lead").
+    var jobs = [];
+    if (use.length >= nParts * 4) { var per = Math.ceil(use.length / nParts); for (var i = 0; i < use.length; i += per) jobs.push({ cards: use.slice(i, i + per), lead: null }); }
+    else soChunks(use, nParts).forEach(function (lead) { jobs.push({ cards: use, lead: nParts > 1 ? lead : null }); });
+    var weight = function (j) { return (j.lead || j.cards).length; }, totalW = jobs.reduce(function (s, j) { return s + weight(j); }, 0);
+    var shares = jobs.map(function (j) { return Math.max(2, Math.round(cfg.n * weight(j) / totalW)); });
     var topicsN = soTopicNames(use).length, done = 0;
-    var msg = function () { return 'Writing a fresh round of ' + cfg.n + ' on ' + plural(topicsN, 'topic') + ' from ' + cardsWord(use.length) + (all.length > use.length ? ' (of ' + all.length + ')' : '') + (parts.length > 1 ? ' · part ' + Math.min(done + 1, parts.length) + ' of ' + parts.length : '') + '…'; };
+    var set = { id: uid('so'), title: '', module: cfg.module, topics: cfg.topics, focus: cfg.focus, style: cfg.style, n: cfg.n, sorts: [], items: [], dropped: 0, reasons: [], createdAt: nowISO(), loading: true };
+    var msg = function () { return 'Writing a fresh round of ' + cfg.n + ' on ' + plural(topicsN, 'topic') + ' from ' + cardsWord(use.length) + (all.length > use.length ? ' (of ' + all.length + ')' : '') + (jobs.length > 1 ? ' · ' + done + ' of ' + jobs.length + ' batches written and checked' : '') + '…'; };
     onStage(msg());
-    var set = { id: uid('so'), title: '', module: cfg.module, topics: cfg.topics, focus: cfg.focus, style: cfg.style, n: cfg.n, sorts: [], items: [], dropped: 0, reasons: [], createdAt: nowISO() };
     var add = function (r, keep) {
       if (!set.title) set.title = r.title;
-      var used = r.sorts.map(function (s, k) { return r.items.some(function (it) { return it.sort === k; }); });
+      var fresh = r.items.filter(function (it) { return !set.items.some(function (o) { return soSame(o.text, it.text); }); });
+      if (fresh.length < r.items.length) set.reasons = set.reasons.concat(['(' + plural(r.items.length - fresh.length, 'item') + ' left out as too close to another)']);
+      var used = r.sorts.map(function (s, k) { return fresh.some(function (it) { return it.sort === k; }); });
       var map = []; r.sorts.forEach(function (s, k) { if (used[k] && set.sorts.length < 12) { map[k] = set.sorts.length; set.sorts.push(s); } });
-      var kept = r.items.filter(function (it) { return map[it.sort] != null; }).slice(0, keep);
+      var kept = fresh.filter(function (it) { return map[it.sort] != null; }).slice(0, Math.max(0, Math.min(keep, cfg.n - set.items.length)));
       kept.forEach(function (it) { it.sort = map[it.sort]; set.items.push(it); });
       set.dropped += r.dropped; set.reasons = set.reasons.concat(r.reasons).slice(0, 40);
+      if (kept.length && onPart) { try { onPart(set); } catch (e) { /* the game copes */ } }
     };
     var firstErr = null;
-    var one = function (k) {
-      return soWritePart(cfg, parts[k], Math.min(30, Math.ceil(shares[k] * 1.3) + 1), []).then(function (r) { done++; onStage(msg()); return r; }, function (err) { done++; firstErr = firstErr || err; return null; });
-    };
-    // Up to 3 parts at a time.
-    var results = [], next = 0;
-    var lane = function () { if (next >= parts.length) return Promise.resolve(); var k = next++; return one(k).then(function (r) { results[k] = r; return lane(); }); };
-    var lanes = []; for (var l = 0; l < Math.min(3, parts.length); l++) lanes.push(lane());
-    return Promise.all(lanes).then(function () {
-      results.forEach(function (r, k) { if (r) add(r, shares[k]); });
-      // Top up what the check dropped (up to 4 more calls), from the cards with no item yet.
-      var topUp = function (tries) {
-        var short = cfg.n - set.items.length;
-        if (short <= 0 || tries >= 4) return Promise.resolve();
-        var covered = {}; set.items.forEach(function (it) { it.cards.forEach(function (id) { covered[id] = true; }); });
-        var pool = use.filter(function (e) { return !covered[e.id]; }).concat(use.filter(function (e) { return covered[e.id]; })).slice(0, soPart());
-        onStage('Topping up: writing ' + plural(short, 'more item') + '…');
-        return soWritePart(cfg, pool, Math.min(30, Math.ceil(short * 1.6) + 1), set.items.map(function (it) { return it.text; })).then(function (r) { add(r, short); return r.items.length ? topUp(tries + 1) : null; }, function (err) { firstErr = firstErr || err; });
+    var run = function (list) { // runs write+check jobs up to SO_LANES at once; each result is added as soon as it lands
+      var next = 0;
+      var lane = function () {
+        if (next >= list.length) return Promise.resolve();
+        var j = list[next++];
+        return soWritePart(cfg, j.cards, j.ask, j.avoid || [], j.lead).then(function (r) { done++; add(r, j.keep); onStage(msg()); }, function (err) { done++; firstErr = firstErr || err; }).then(lane);
       };
-      return topUp(0);
-    }).then(function () {
+      var lanes = []; for (var l = 0; l < Math.min(SO_LANES, list.length); l++) lanes.push(lane());
+      return Promise.all(lanes);
+    };
+    jobs.forEach(function (j, k) { j.keep = shares[k]; j.ask = Math.min(30, Math.ceil(shares[k] * 1.3) + 1); });
+    var topUp = function (tries) { // what the check dropped, written in parallel batches from the cards with no item yet
+      var short = cfg.n - set.items.length;
+      if (short <= 0 || tries >= 4) return Promise.resolve();
+      var covered = {}; set.items.forEach(function (it) { it.cards.forEach(function (id) { covered[id] = true; }); });
+      var pool = use.filter(function (e) { return !covered[e.id]; }).concat(use.filter(function (e) { return covered[e.id]; })).slice(0, soPart());
+      var k = Math.min(4, Math.ceil(short / soPer())), leads = soChunks(pool.slice(0, Math.max(k, Math.min(pool.length, short * 2))), k), avoid = set.items.map(function (it) { return it.text; });
+      onStage('Topping up: writing ' + plural(short, 'more item') + '…'); done = 0;
+      var list = leads.map(function (lead, i) { var want = Math.ceil(short / leads.length); return { cards: pool, lead: leads.length > 1 ? lead : null, keep: want, ask: Math.min(30, Math.ceil(want * 1.6) + 1), avoid: avoid }; });
+      var before = set.items.length;
+      return run(list).then(function () { return set.items.length > before ? topUp(tries + 1) : null; });
+    };
+    return run(jobs).then(function () { return topUp(0); }).then(function () {
+      set.loading = false;
       if (set.items.length < Math.min(4, cfg.n)) throw (firstErr && firstErr.mine ? firstErr : { mine: firstErr ? sampleErrorText(firstErr) : 'Too few items passed the accuracy check (' + set.items.length + '). Try again, or pick a different set of topics.' });
       set.items = set.items.slice(0, cfg.n);
       set.title = set.title || 'Sorting round';
-      return sanitizeSortSet(set);
-    });
+      var clean = sanitizeSortSet(set); Object.keys(clean).forEach(function (k) { set[k] = clean[k]; }); delete set.loading;
+      return set;   // the same object the game may already be playing
+    }, function (e) { set.loading = false; throw e; });
   }
+  // The game starts once this many checked items are in; the rest join the round as they arrive.
+  var SO_START = 6;
+  function sortGrow() { // add newly arrived items to the round being played (in random places among those still to come)
+    var r = so.run, set = so.set; if (!r || r.only || !set || so.step !== 'play') return;
+    var inOrder = {}; r.order.forEach(function (i) { inOrder[i] = 1; });
+    sortShuffle(set.items.map(function (it, i) { return i; }).filter(function (i) { return !inOrder[i]; })).forEach(function (i) {
+      var pos = r.idx + 1 + Math.floor(Math.random() * (r.order.length - r.idx)); r.order.splice(Math.min(pos, r.order.length), 0, i);
+    });
+    if (r.wait) {
+      if (r.idx + 1 < r.order.length) { r.wait = false; r.idx++; r.shown = false; sortTick(); renderSort(); }
+      else if (!set.loading) { r.wait = false; sortFinish(); }
+    } else { var pg = $('#soProg'); if (pg) pg.textContent = sortProgText(); }
+  }
+  function sortProgText() { var r = so.run; return (r.idx + 1) + ' of ' + (so.set.loading && !r.only ? Math.max(r.order.length, so.set.n || 0) : r.order.length); }
   function sortMake(cfg) {
     if (so.busy) return;
     if (!claudeCaps.sample) { toast('Sort it is written by Claude, which works when the app is opened in claude.ai.', { type: 'error' }); return; }
@@ -319,9 +357,15 @@
     if (so.next && so.next.key === soCfgKey(cfg)) { var ready = so.next.set; so.next = null; saveSortSet(ready); return sortPlay(ready); }
     if (so.nextJob && so.nextJob.key === soCfgKey(cfg)) { so.waitNext = true; so.busy = true; so.error = ''; so.stage = 'Your next round is nearly ready…'; so.step = 'setup'; so.run = null; renderSort(); return; }
     so.busy = true; so.error = ''; so.step = 'setup'; so.run = null; renderSort();
-    sortWrite(cfg, function (t) { so.stage = t; if (so.step === 'setup') renderSort(); }).then(function (set) {
-      saveSortSet(set); sortPlay(set);
+    var started = null;
+    sortWrite(cfg, function (t) { so.stage = t; if (so.step === 'setup' && !started) renderSort(); }, function (set) {
+      if (!started && set.items.length >= Math.min(SO_START, cfg.n)) { started = set; so.busy = false; if (so.step === 'setup' && !$('#sortModal').hidden) sortPlay(set); }
+      else if (started && so.set === set) sortGrow();
+    }).then(function (set) {
+      saveSortSet(set);
+      if (!started) sortPlay(set); else if (so.set === set) sortGrow();
     }, function (err) {
+      if (started) { if (so.set === started) sortGrow(); return; }   // the round goes on with what is already checked
       so.error = err && err.mine ? err.mine : sampleErrorText(err);
     }).then(function () { so.busy = false; if (so.step === 'setup') renderSort(); });
   }
@@ -375,6 +419,7 @@
   }
   function sortNext() {
     var r = so.run; if (!r || !r.shown) return;
+    if (r.idx + 1 >= r.order.length && so.set.loading && !r.only) { r.wait = true; renderSort(); return; }
     r.idx++; r.shown = false;
     if (r.idx >= r.order.length) return sortFinish();
     sortTick(); renderSort();
@@ -434,7 +479,7 @@
   function sortPlayHTML() {
     var r = so.run, it = sortItem(), sort = so.set.sorts[it.sort], secs = SORT_PACES[so.pace];
     var last = r.shown ? r.picks[r.picks.length - 1] : null;
-    var h = '<div class="review-progress"><div class="bar"><i style="width:' + Math.round(r.idx / r.order.length * 100) + '%"></i></div><span>' + (r.idx + 1) + ' of ' + r.order.length + ' · ' + r.right + ' right' + (r.streak >= 3 ? ' · 🔥 ' + r.streak + ' in a row' : '') + '</span></div>' +
+    var h = '<div class="review-progress"><div class="bar"><i style="width:' + Math.round(r.idx / Math.max(r.order.length, so.set.loading && !r.only ? so.set.n || 0 : 0) * 100) + '%"></i></div><span><b id="soProg">' + sortProgText() + '</b> · ' + r.right + ' right' + (r.streak >= 3 ? ' · 🔥 ' + r.streak + ' in a row' : '') + '</span></div>' +
       (secs ? '<div class="so-clock"><i id="soClock" style="width:' + (r.shown ? 0 : Math.max(0, r.left / (secs * 10) * 100)) + '%"></i></div>' : '') +
       '<p class="so-q">' + esc(sort.question) + '</p>' +
       '<div class="so-item' + (last ? (last.right ? ' right' : ' wrong') : '') + '">' + esc(it.text) + '</div>' +
@@ -462,11 +507,16 @@
   }
   function renderSort() {
     var body = $('#sortBody'), foot = $('#sortFoot'); if (!body) return;
+    if (so.step === 'play' && so.run && so.run.wait) {
+      body.innerHTML = '<div class="so-wait"><span class="spinner"></span> The next questions are being checked — they\'ll appear in a moment.</div>';
+      foot.innerHTML = '<button type="button" class="btn" data-so="quit">End round</button><span class="spacer"></span>';
+      return;
+    }
     if (so.step === 'play' && so.run) {
       body.innerHTML = sortPlayHTML();
       var last = so.run.shown && so.run.picks[so.run.picks.length - 1];
       foot.innerHTML = '<button type="button" class="btn" data-so="quit">End round</button><span class="foot-note spacer">' + (last ? 'Enter for the next one.' : 'Keys 1-' + so.set.sorts[sortItem().sort].cats.length + ' to answer.') + '</span>' +
-        (last ? '<button type="button" class="btn btn-primary" data-so="next">' + (so.run.idx + 1 >= so.run.order.length ? 'See results →' : 'Next →') + '</button>' : '');
+        (last ? '<button type="button" class="btn btn-primary" data-so="next">' + (so.run.idx + 1 >= so.run.order.length && !so.set.loading ? 'See results →' : 'Next →') + '</button>' : '');
       return;
     }
     if (so.step === 'done' && so.run) {
@@ -478,7 +528,7 @@
     }
     body.innerHTML = sortSetupHTML();
     body.querySelectorAll('[data-partial]').forEach(function (x) { x.indeterminate = true; });
-    foot.innerHTML = '<span class="foot-note spacer">Each new round uses Claude twice (write, then check). Replaying an earlier round is free.</span><button type="button" class="btn" data-close>Close</button><button type="button" class="btn btn-primary" data-so="make"' + (so.busy || !claudeCaps.sample ? ' disabled' : '') + '>✦ Make a round</button>';
+    foot.innerHTML = '<span class="foot-note spacer">Each new round is written by Claude in small batches, each checked by Claude; you can start as soon as the first batch passes. Replaying an earlier round is free.</span><button type="button" class="btn" data-close>Close</button><button type="button" class="btn btn-primary" data-so="make"' + (so.busy || !claudeCaps.sample ? ' disabled' : '') + '>✦ Make a round</button>';
   }
   function openSort() {
     if (!sortOn()) return;

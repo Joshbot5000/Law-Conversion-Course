@@ -107,18 +107,12 @@
       var ids = []; text.split('\nCARDS:\n')[1].replace(/^\[([^\]\n]+)\]$/gm, function (m0, id) { ids.push(id); });
       return JSON.stringify({ briefs: ids.map(function (id) { return { id: id, gist: 'Mock gist for ' + id + '.', points: [{ k: 'Rule', t: 'Mock rule point.' }, { k: 'Test', t: 'Mock test point.' }].concat(window.__jrBadCase ? [{ k: 'Case', t: 'Applied in Madeup v Nobody.' }] : []), facts: '', exam: '' }; }) });
     }
-    if (text.indexOf('JURIS PLANET NAMES') !== -1) {
-      window.__mock.jrnames = text;
-      var keys = []; text.split('\nAREAS:\n')[1].split('\n').forEach(function (l) { var k = l.split(' — ')[0]; if (k) keys.push(k); });
-      var B = ['lava', 'ice', 'crystal', 'storm', 'toxic', 'desert'];
-      return JSON.stringify({ planets: keys.map(function (k, i) { return { key: k, name: 'Mockworld ' + String.fromCharCode(65 + i % 26) + String.fromCharCode(97 + ((i / 26) | 0)), vibe: 'Quiet storms over glass seas', biome: B[i % B.length], colours: ['#102030', '#40a0ff', '#ffd040'], ring: i % 4 === 0 }; }) });
-    }
     if (text.indexOf('SORTING GAME CHECK') !== -1) { window.__mock.sortcheck = text; if (window.__sortBadMany) { var nb = (text.match(/^\d+\. \[S/gm) || []).length, bb = []; for (var q = 1; q < nb; q += 2) bb.push({ i: q, reason: 'Arguable.' }); return JSON.stringify({ bad: bb }); } return JSON.stringify({ bad: [{ i: 1, reason: 'Arguable either way on these facts.' }] }); }
     if (text.indexOf('SORTING GAME') !== -1) {
       window.__mock.sortgame = text;
       var sids = [], sre = /^\[([^\]]+)\](?: \(topic: [^)\n]*\))?(?: ★)?$/gm, sx; window.__mock.sortgames = (window.__mock.sortgames || []).concat([text]); while ((sx = sre.exec(text))) sids.push(sx[1]);
       var n = +(/Write (\d+) items/.exec(text) || [0, 10])[1], sitems = [];
-      for (var k = 0; k < n; k++) sitems.push({ sort: k % 2 ? 1 : 0, text: 'Made-up situation number ' + (k + 1) + ' to sort.', cat: k % 3 === 2 ? 1 : 0, why: 'Rule ' + (k + 1) + ' from the card decides it.', cards: [sids[k % sids.length], 'not-a-card'] });
+      for (var k = 0; k < n; k++) sitems.push({ sort: k % 2 ? 1 : 0, text: 'Made-up situation number ' + (k + 1) + ' to sort' + (window.__mock.sortgames.length > 1 ? ' (batch ' + window.__mock.sortgames.length + ')' : '') + '.', cat: k % 3 === 2 ? 1 : 0, why: 'Rule ' + (k + 1) + ' from the card decides it.', cards: [sids[k % sids.length], 'not-a-card'] });
       var ssorts = [{ title: 'Kind of nuisance', question: 'Private or public nuisance?', cats: ['Private nuisance', 'Public nuisance'] }, { title: 'Interference', question: 'Which interference?', cats: ['Encroachment', 'Physical damage', 'Loss of enjoyment'] }];
       if (window.__sortCaseSort) { ssorts.push({ title: 'Which case?', question: 'Which case is this like?', cats: ['Carlill v Carbolic Smoke Ball Co', 'Fisher v Bell'] }); for (var q2 = 0; q2 < 3; q2++) sitems.push({ sort: 2, text: 'Case-matching item ' + (q2 + 1) + '.', cat: q2 % 2, why: 'Like the case.', cards: [sids[0]] }); }
       return JSON.stringify({ title: 'Nuisance: which kind?', sorts: ssorts, items: sitems });

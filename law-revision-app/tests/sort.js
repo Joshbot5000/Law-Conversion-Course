@@ -10,7 +10,7 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
   const ctx = await b.newContext({ viewport: { width: 1360, height: 900 } });
   await ctx.addInitScript({ path: path.join(T, 'sample_seed.js') });
   await ctx.addInitScript({ path: path.join(T, 'mockclaude.js') });
-  await ctx.addInitScript(() => { window.__soExpose = true; });
+  await ctx.addInitScript(() => { window.__soExpose = true; window.__soPer = 100; });   // one batch per part, as before (batches are tested at the end)
   const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message));
   await page.goto('file://' + path.join(T, 'online_wrapped.html'));
   await page.waitForFunction(() => /\d/.test(document.querySelector('#statTotal').textContent), null, { timeout: 15000 });
@@ -131,16 +131,18 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
   const b5 = await page.evaluate(() => window.__mock.sortgames.length);
   await page.click('[data-so="make"]');
   await page.waitForSelector('.so-item', { timeout: 15000 });
+  await page.waitForFunction(() => !window.__so.set.loading, null, { timeout: 30000 });
   const parts = await page.evaluate(b => window.__mock.sortgames.slice(b), b5);
   const sent = new Set(); parts.forEach(g => (g.match(/^\[([^\]]+)\] \(topic/gm) || []).forEach(l => sent.add(l)));
   ok(parts.length >= 3 && sent.size === 8, 'every one of the 8 Negligence cards is used, split between ' + parts.length + ' writing calls');
-  ok(/of 40 ·/.test(await page.textContent('.review-progress')), 'a round of 40 has 40 items');
+  ok(/of 40 ·/.test(await page.textContent('.review-progress')), 'a round of 40 has 40 items ' + await page.evaluate(() => JSON.stringify({ n: window.__so.set.items.length, order: window.__so.run.order.length, prog: document.querySelector('.review-progress').textContent, r: window.__so.set.reasons.slice(0, 3) })));
   await page.click('[data-so="quit"]');
   await page.evaluate(() => { window.__sortBadMany = true; });
   await page.selectOption('#soN', '20');
   const b6 = await page.evaluate(() => window.__mock.sortgames.length);
   await page.click('[data-so="make"]');
   await page.waitForSelector('.so-item', { timeout: 15000 });
+  await page.waitForFunction(() => !window.__so.set.loading, null, { timeout: 30000 });
   const g6 = await page.evaluate(b => window.__mock.sortgames.slice(b), b6);
   ok(g6.some(g => /already had the items below/.test(g)) && /of 20 ·/.test(await page.textContent('.review-progress')), 'when the check drops most items, more are written so you still get 20 (' + g6.length + ' writing calls)');
   await page.evaluate(() => { window.__sortBadMany = false; window.__soPart = 0; });
@@ -182,6 +184,50 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
   r1 = await roundWith('contract', 'Misrepresentation', 0);
   ok(!/Case-matching item/.test(r1.g + r1.txt) && !/Carlill v Carbolic/.test(r1.txt), 'Contract: if Claude writes case-matching questions anyway, they are removed');
   await page.evaluate(() => { window.__sortCaseSort = false; window.__soCaseRnd = null; });
+  // SPEED (owner, 15 Dec): a big round is written in small batches at the same time, every batch checked, and the game
+  // starts on the first checked batch while the rest arrive. The mock streams its answers, so longer answers take longer.
+  const timeRound = async (per) => {
+    await page.evaluate(p => { window.__soPer = p; window.__soPart = 0; }, per);
+    await page.selectOption('#soModule', 'tort');
+    await page.check('[data-sogroup="Negligence"]');
+    await page.selectOption('#soStyle', '');
+    await page.selectOption('#soN', '30');
+    const bb = await page.evaluate(() => [window.__mock.sortgames.length, (window.__mock.sortchecks || 0)]);
+    const t0 = Date.now();
+    await page.click('[data-so="make"]');
+    await page.waitForSelector('.so-item', { timeout: 30000 });
+    const first = Date.now() - t0, loading = await page.evaluate(() => !!window.__so.set.loading), prog = await page.textContent('.review-progress');
+    await page.waitForFunction(() => !window.__so.set.loading, null, { timeout: 30000 });
+    const all = Date.now() - t0;
+    const info = await page.evaluate(b => ({ calls: window.__mock.sortgames.slice(b[0]), n: window.__so.set.items.length, order: window.__so.run.order.length, prog: document.querySelector('#soProg').textContent }), bb);
+    return { first, all, loading, prog, ...info };
+  };
+  await page.evaluate(() => { window.__sampleDelay = 40; });
+  const slow = await timeRound(100);
+  await page.click('[data-so="quit"]').catch(() => {}); await page.click('[data-so="setup"]').catch(() => {}); await page.waitForSelector('#soModule');
+  const fast = await timeRound(0);
+  console.log('   one big batch: first question after ' + slow.first + ' ms · batches: first question after ' + fast.first + ' ms, whole round ' + fast.all + ' ms (' + fast.calls.length + ' batches)');
+  ok(fast.calls.length >= 4 && fast.calls.every(g => +(/Write (\d+) items/.exec(g) || [0, 99])[1] <= 12), 'a round of 30 is written as ' + fast.calls.length + ' small batches at once');
+  ok(fast.calls.some(g => /This is one batch of a bigger round/.test(g)), 'each batch is told which cards to base its items on, so batches don\'t overlap');
+  ok(fast.loading && /of 30/.test(fast.prog), 'the game starts on the first checked batch while the rest are still coming (' + fast.prog.trim().slice(0, 30) + ')');
+  ok(fast.first < slow.first * 0.6, 'the first question appears much sooner (' + fast.first + ' ms vs ' + slow.first + ' ms)');
+  ok(fast.n === 30 && fast.order === 30, 'and the round still fills to all 30, every item checked (' + fast.n + ')');
+  const texts = await page.evaluate(() => window.__so.set.items.map(i => i.text));
+  ok(new Set(texts).size === texts.length, 'no item appears twice');
+  // Reach the end of what has arrived before the rest: it waits, then carries on.
+  await page.click('[data-so="quit"]').catch(() => {}); await page.click('[data-so="setup"]').catch(() => {}); await page.waitForSelector('#soModule');
+  await page.evaluate(() => { window.__sampleDelay = 90; window.__soPer = 0; });
+  await page.selectOption('#soModule', 'tort'); await page.check('[data-sogroup="Negligence"]'); await page.selectOption('#soN', '30');
+  await page.click('[data-so="make"]');
+  await page.waitForSelector('.so-item', { timeout: 30000 });
+  let waited = false;
+  for (let i = 0; i < 30 && await page.evaluate(() => window.__so.step === 'play'); i++) {
+    if (await page.isVisible('.so-wait')) { waited = true; await page.waitForSelector('.so-item', { timeout: 30000 }).catch(() => {}); if (await page.evaluate(() => window.__so.step !== 'play')) break; }
+    const c = await correct(); await page.keyboard.press(String(c + 1)); await page.keyboard.press('Enter');
+  }
+  await page.waitForSelector('.rv-done', { timeout: 30000 }).catch(() => {});
+  ok(await page.isVisible('.rv-done') && /30 \/ 30/.test(await page.textContent('.rv-done')), 'playing faster than it loads: ' + (waited ? 'it waited for the next batch, then ' : '') + 'all 30 were played');
+  await page.evaluate(() => { window.__sampleDelay = 0; window.__soPer = 100; });
   await page.click('#sortModal [data-close]');
   ok(errs.length === 0, 'no page errors ' + errs.join(' | '));
   await b.close();

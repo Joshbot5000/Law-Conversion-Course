@@ -1,6 +1,6 @@
-// J.U.R.I.S. v2 galaxy: opens full screen with WebGL planets (or the 2D fallback), invented planet names, two clicks to any
-// card (planet console lists every card), briefings condensed from the card ONLY and checked, Full card word for word,
-// accuracy guards, the 12 transitions, search, star map, filter, Test me, drag/throw spring, scan, stillness, Esc.
+// J.U.R.I.S. galaxy: opens full screen with WebGL planets (or the 2D fallback), planets named plainly after their topic,
+// two clicks to any card (planet console lists every card), briefings condensed from the card ONLY and checked, Full card
+// word for word, accuracy guards, smooth camera flights, search, star map, filter, Test me, drag/throw spring, scan, Esc.
 const { chromium } = require('playwright');
 const path = require('path');
 const T = __dirname;
@@ -21,7 +21,7 @@ async function start(b, extra) {
   await page.waitForFunction(() => document.querySelector('#statTotal').textContent !== '0');
   return { ctx, page, errs };
 }
-const settle = (page) => page.waitForFunction(() => !window.__jr.fxBusy, null, { timeout: 5000 }).catch(() => {}).then(() => page.waitForTimeout(900));
+const settle = (page) => page.waitForFunction(() => !window.__jr.tw, null, { timeout: 5000 }).catch(() => {}).then(() => page.waitForTimeout(900));
 const cardsOf = 'Object.keys(P.A.topics).map(k => window.__jr.ix.topics[k].cards).flat()';
 // a planet whose centre is on screen and clear of the header, the log and the panel
 const onScreen = (page, pred) => page.evaluate((pred) => {
@@ -45,12 +45,12 @@ const panelText = (page) => page.evaluate(() => document.querySelector('#jrPanel
   ok(/J\.U\.R\.I\.S\. online/.test(await page.textContent('#jrLog')), 'it greets you');
   const px = await page.evaluate(() => { const c = document.querySelector('#jrCanvas'), gl = window.__jr.G.gl, W = c.width, H = c.height, d = new Uint8Array(4); let lit = 0; for (const [fx, fy] of [[0.5, 0.5], [0.1, 0.1], [0.9, 0.9], [0.1, 0.9], [0.9, 0.1]]) { gl.readPixels((W * fx) | 0, (H * fy) | 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, d); lit += d[0] + d[1] + d[2] > 6 ? 1 : 0; } return lit; });
   ok(px >= 4, 'space is drawn across the whole screen, not just a corner (' + px + '/5 points lit)');
-  // Planet names: invented once by Claude, saved, never real planets
-  await page.waitForFunction(() => window.__jr.planets.every(p => /^Mockworld/.test(p.look.name)), null, { timeout: 5000 }).catch(() => {});
-  ok(await page.evaluate(() => window.__jr.planets.every(p => /^Mockworld/.test(p.look.name))), 'planets get their invented names');
-  ok(await page.evaluate(() => /JURIS PLANET NAMES/.test(window.__mock.jrnames || '') && /Never a real planet/.test(window.__mock.jrnames)), 'the names prompt asks for fictional names inspired by the topic');
-  const saved = await page.evaluate(() => window.claude.use('db').then(db => db.collection('jrmeta').doc('planets').get()).then(d => d.exists ? d.data().list.length : 0));
-  ok(saved === info.planets, 'the names are saved once for next time (' + saved + ')');
+  // Planet names: the topic's own name, nothing invented
+  ok(await page.evaluate(() => window.__jr.planets.every(p => p.look.name === p.A.name)), 'each planet is named after its topic');
+  ok(await page.evaluate(() => !window.__mock.jrnames), 'no invented names are asked for');
+  // Spread out: planets in a system are well apart
+  const gap = await page.evaluate(() => { let m = 1e9; const ps = window.__jr.planets; for (const a of ps) for (const b of ps) if (a !== b && a.sys === b.sys) m = Math.min(m, Math.hypot(a.x - b.x, a.y - b.y) - a.r - b.r); return m; });
+  ok(gap > 120, 'planets have room between them (closest gap ' + gap.toFixed(0) + ')');
   // Stillness: once settled, planets do not move at all (only their surfaces spin)
   await page.waitForTimeout(2500);
   const snap = () => page.evaluate(() => window.__jr.planets.map(p => window.__jrW2S(p.x, p.y)).map(p => [p.x, p.y]));
@@ -124,34 +124,25 @@ const panelText = (page) => page.evaluate(() => document.querySelector('#jrPanel
   ok(/not double-checked yet/.test(await panelText(page)), 'if the check fails the briefing says it is not double-checked');
   await page.evaluate(() => { window.__jrCheckFail = false; });
 
-  // Every transition runs and cleans up
+  // Flights: one smooth eased camera move, no screen effects
   await page.evaluate(() => window.__jrGo.home()); await settle(page);
-  const names = await page.evaluate(() => window.__jrFxNames);
-  ok(names.length >= 12, names.length + ' different transitions');
-  let n = 0;
-  for (const nm of names) {
-    await page.evaluate(([nm, i]) => { window.__jrForceFx = nm; const ps = window.__jr.planets; let p = ps[i % ps.length]; if (p === window.__jr.focus) p = ps[(i + 1) % ps.length]; window.__jrGo.planet(p.key); }, [nm, n++]);
-    ok(await page.evaluate(() => window.__jr.fxBusy || !!document.querySelector('#jrRoot').getAttribute('data-fx')), 'transition "' + nm + '" starts');
-    await page.waitForFunction(() => !window.__jr.fxBusy, null, { timeout: 4000 }).catch(() => {});
-    const st = await page.evaluate(() => ({ busy: window.__jr.fxBusy, fx: document.querySelector('#jrRoot').getAttribute('data-fx'), anims: document.querySelector('#jrStage').getAnimations().length, cover: getComputedStyle(document.querySelector('#jrCover')).display, boom: document.querySelectorAll('#jrRoot .jr-shard, #jrRoot .jr-drop').length }));
-    ok(!st.busy && st.fx === nm && st.anims === 0 && st.cover === 'none' && !st.boom, 'transition "' + nm + '" plays and cleans up');
-  }
-  await page.evaluate(() => { window.__jrForceFx = null; window.__jr.fxLast = []; });
-  const seq = [];
-  for (let i = 0; i < 8; i++) {
-    await page.evaluate((i) => { const ps = window.__jr.planets; let p = ps[(i * 3 + 1) % ps.length]; if (p === window.__jr.focus) p = ps[(i * 3 + 2) % ps.length]; window.__jrGo.planet(p.key); }, i); await settle(page);
-    seq.push(await page.evaluate(() => document.querySelector('#jrRoot').getAttribute('data-fx')));
-  }
-  ok(seq.every((x, i) => seq.slice(Math.max(0, i - 3), i).indexOf(x) === -1), 'random each time, never one of the last three: ' + seq.join(', '));
-  ok(new Set(seq).size >= 5, 'a good mix of transitions');
-
+  const fl = await page.evaluate(() => new Promise(res => {
+    const ps = window.__jr.planets, P = ps[ps.length - 1], ks = [], xs = [];
+    window.__jrGo.planet(P.key); const t0 = performance.now();
+    (function f() { const c = window.__jr.cam; ks.push(c.k); xs.push(c.x); if (window.__jr.tw && performance.now() - t0 < 4000) requestAnimationFrame(f); else res({ ks, xs, done: !window.__jr.tw, ms: performance.now() - t0, stage: document.querySelector('#jrStage').getAnimations().length, fx: document.querySelector('#jrRoot').getAttribute('data-fx') }); })();
+  }));
+  ok(fl.done && fl.ms < 2500, 'flying to a planet finishes smoothly (' + Math.round(fl.ms) + ' ms, ' + fl.ks.length + ' frames)');
+  ok(fl.stage === 0 && !fl.fx, 'no flashing screen effects');
+  const jumps = fl.xs.slice(1).map((x, i) => Math.abs(x - fl.xs[i])), big = Math.max(...jumps), total = Math.abs(fl.xs[fl.xs.length - 1] - fl.xs[0]);
+  ok(fl.ks.length < 4 || big < total * 0.6, 'the camera glides rather than jumps (largest step ' + Math.round(big) + ' of ' + Math.round(total) + ')');
+  ok(await page.isVisible('#jrFilt'), 'and its console is open');
   // Search
   await page.keyboard.press('Escape'); await page.waitForTimeout(300);
   await page.keyboard.press('/'); await page.keyboard.type('Carlill');
   ok(/Carlill/.test(await page.textContent('#jrRes')), 'search finds a card');
   await page.keyboard.press('Enter'); await settle(page);
   await page.waitForFunction(() => /Carlill/.test(document.querySelector('#jrName').textContent), null, { timeout: 8000 }).catch(() => {});
-  ok(/Carlill/.test(await page.textContent('#jrName')), 'choosing it flies there and opens it ' + (await page.evaluate(() => JSON.stringify({ card: window.__jr.card && window.__jr.card.name, view: window.__jr.view, busy: window.__jr.fxBusy, name: document.querySelector('#jrName') && document.querySelector('#jrName').textContent }))));
+  ok(/Carlill/.test(await page.textContent('#jrName')), 'choosing it flies there and opens it ' + (await page.evaluate(() => JSON.stringify({ card: window.__jr.card && window.__jr.card.name, view: window.__jr.view, name: document.querySelector('#jrName') && document.querySelector('#jrName').textContent }))));
   // Star map
   await page.click('[data-jr="map"]'); await page.waitForTimeout(400);
   ok(await page.isVisible('#jrMap'), 'the star map opens');

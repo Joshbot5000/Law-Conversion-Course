@@ -151,9 +151,10 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   resolution down (never up) when frames average > 42 ms. Layout is deterministic (`jrLayout`): the core, each MODULE = a sun
   (star system), each AREA (topic before " – ") = a planet on orbit rings, each TOPIC = a moon (only around the focused planet).
   NOTHING SHAKES: planets stand still (only their surfaces spin); a grabbed planet springs home and snaps to exactly 0.
-  PLANET NAMES: fallback names from a regex table (`JR_THEMES`, e.g. negligence → Breachmoor); once per session "JURIS PLANET NAMES"
-  (quick tier) invents names/vibe/biome/colours (never real planets or names from films/games/books) → `jrmeta/planets` {list, at}
-  (or localStorage `lawRevisionApp.v1.jrplanets`). UI (two clicks to any card): click a planet → its console lists EVERY topic
+  NAMES (owner, 15 Dec: invented planet names "just confusing"): every planet is labelled with its topic's own name
+  (`look.name = A.name`, wrapped to 2 lines by `jrWrap`) + "n cards"; `JR_THEMES` only picks the look (biome). The old
+  "JURIS PLANET NAMES" call and `jrmeta/planets` are gone (an old doc there is simply unused). SPACING (owner: "more spread
+  out and better formatted"): orbits from 340, +230 each, ~270 per planet; roomier console CSS. UI (two clicks to any card): click a planet → its console lists EVERY topic
   and card (`<details>` per topic, a filter box, 🎯 Test me); ☰ star map drawer (`#jrMap`: systems → planets → topics → cards);
   `/` search over planets, topics and cards; breadcrumbs; Esc steps back. BRIEFINGS (`jrBriefHTML`): THE GIST, KEY POINTS / THE
   PRINCIPLE / WHAT IT SAYS as labelled bullets, WHAT HAPPENED (cases), EXAM MOVE. First the card's own sentences word for word
@@ -163,10 +164,12 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   card re-briefs) and `checked: true` (or localStorage `lawRevisionApp.v1.jrbriefs`). A failed check = shown "not double-checked
   yet", not saved. "📄 Full card" always shows the card verbatim. Test me (hide → Reveal → Knew/Partly/Didn't → `memoryFlash`),
   Prev/Next, Connected chips, read-aloud with the Claude `tts` capability only (never the device voice), memory-scan tint
-  (`cardWeakness`), 🎲 surprise, idle whispers. TRANSITIONS: 12 in `JR_FX` (warp, tunnel, stretch, boomerang, iris, glitch,
-  blackhole, shockwave, flip, rain, shatter, crt) when flying to another planet; random, never one of the last 3; a new one must
-  call `done` and leave nothing behind. Test hooks (only when `window.__jrTest`): `__jr`, `__jrW2S`, `__jrHit`, `__jrClick`,
-  `__jrFxNames`, `__jrCards`, `__jrGo` {planet, card, home}; `__jrForceFx`. Mock flags `__jrBadCase`, `__jrCheckFail`.
+  (`cardWeakness`), 🎲 surprise, idle whispers. MOTION (owner, 15 Dec: "fix the animations when clicking so everything flows
+  better"): the 12 random screen transitions were REMOVED. Every move is one smooth camera flight (`jrFlyStart`/`jrFlyStep`,
+  `jr.tw`: ease in-out; a long hop pulls back to show both ends, then glides in, 0.65-1.5 s) started by `jrFrameBox`; the panel
+  has one calm transition (`jrPanelShow`: old contents fade, new rise in with a small stagger; `jrPanelHide`). No scrambled
+  names. Test hooks (only when `window.__jrTest`): `__jr`, `__jrW2S`, `__jrHit`, `__jrClick`, `__jrCards`, `__jrGo`
+  {planet, card, home}. Mock flags `__jrBadCase`, `__jrCheckFail`.
   Test: tests/juris.js (WebGL and fallback; SwiftShader is slow, so the run takes ~2-3 min).
 - Explainer videos (`src/js_video.js` player/script/storage, `src/js_vdart.js` drawing): an ELI5 animated "video" on a topic (cards with
   that topic) or a typed concept (best-matching cards, max 40). ONE `sample.json` call (modelTier default) writes the whole script:
@@ -380,7 +383,15 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   into parts of ≤30 (`SO_PART`; tests shrink it with window.__soPart), as many parts as the items allow (≥4 each), ≤3
   written at once (`soWritePart` = write + check), each asked for ~1.3× its share; then up to 4 top-ups from cards with no
   item yet (earlier items listed to avoid) until the round has n. Check is calibrated (fail only wrong/arguable/off-topic/
-  law not on cards) and can FIX a bad "why" instead of dropping; card ids are matched case-insensitively. Untested cards are
+  law not on cards) and can FIX a bad "why" instead of dropping; card ids are matched case-insensitively.
+  SPEED (owner, 15 Dec: "takes way too long … more than 15 questions … a lot quicker … do not compromise quality"): a round is
+  written in BATCHES of ≤ `SO_PER` 8 items (`soPer`, tests: window.__soPer), up to `SO_LANES` 6 at once, each written + checked
+  by the same strict check as soon as it lands (`run` in sortWrite). When cards are few, batches share the cards but each gets
+  a "lead" list (prompt: "one batch of a bigger round … base your items on THESE cards") so they don't overlap; `soSame`
+  drops near-identical items (word overlap ≥ 0.8). Top-ups also run as parallel batches (≤ 4 rounds). `onPart(set)` fires
+  per checked batch: `sortMake` starts the game once `SO_START` 6 items are in (`set.loading` true), `sortGrow` slots later
+  items in at random among those still to come, and reaching the end early shows "The next questions are being checked…"
+  (`run.wait`) until more arrive. The set is saved when complete. Untested cards are
   marked ★ in the prompt. Drop reasons are kept (`reasons`) and listed under the results. Coverage: "tested on X of Y"
   (setup) and a bar on the results (`soCoverage`: cards in rounds that were played).
   CASE QUESTIONS (owner, 14 Dec: "stop asking which case is relevant to an issue" for Contract and ELS; much rarer for Criminal
