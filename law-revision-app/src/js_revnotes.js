@@ -211,6 +211,7 @@
   function renderRn() {
     var body = $('#rnBody'), foot = $('#rnFoot');
     if (rn.view === 'gen') return renderRnProgress();
+    if (rn.view === 'cheat') { if (ch.cur) return showCheat(ch.cur); rn.view = 'list'; }
     if (rn.view === 'view' && rn.doc) {
       var poster = rn.doc.kind === 'poster';
       body.innerHTML = poster ? posterViewHTML(rn.doc) : rnHTML(rn.doc);
@@ -268,7 +269,7 @@
         '<button type="button" class="btn btn-sm btn-ghost" data-rn="delete" data-id="' + esc(m.id) + '">Delete</button></div></div>';
     };
     var posters = all.filter(function (m) { return m.kind === 'poster'; }), old = all.filter(function (m) { return m.kind !== 'poster'; });
-    body.innerHTML = (posters.length ? '<div class="rn-list">' + posters.map(item).join('') + '</div>'
+    body.innerHTML = cheatListHTML() + (posters.length ? '<div class="rn-list">' + posters.map(item).join('') + '</div>'
       : '<div class="empty" style="padding:30px 16px"><h3>No revision posters yet</h3><p>Choose one or more sources and Claude turns them into printable reference sheets for your exam desk, checked against your sources so nothing important is missed.</p></div>') +
       (old.length ? '<details class="rn-old"><summary>Older long-form notes (' + old.length + ')</summary><div class="rn-list">' + old.map(item).join('') + '</div></details>' : '');
     foot.innerHTML = '<span class="spacer"></span><button type="button" class="btn" data-close>Close</button><button type="button" class="btn btn-primary" data-rn="new">＋ New posters</button>';
@@ -276,6 +277,7 @@
   function rnAction(a, el) {
     var id = el && el.getAttribute('data-id');
     var busy = function (p) { el.disabled = true; return p.then(function () { el.disabled = false; }, function (err) { el.disabled = false; toast((err && err.message) || 'The PDF couldn\'t be made.', { type: 'error', timeout: 7000 }); }); };
+    if (/^ch/.test(a)) return cheatAction(a, el);
     if (a === 'new') { rn.sel = rn.view === 'new' ? rn.sel : []; rn.title = ''; rn.view = 'new'; renderRn(); }
     else if (a === 'mode') { rn.mode = el.getAttribute('data-m'); rn.excluded = {}; renderRn(); }
     else if (a === 'find') rnPickCards();

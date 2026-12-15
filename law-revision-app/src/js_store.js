@@ -171,6 +171,7 @@
     startVideoCloud(db);
     startPodcastCloud(db);
     startChecklistCloud(db);
+    startCheatCloud(db);
     startSortCloud(db);
     startQuizlogCloud(db);
     db.collection('src').onSnapshot(function (snap) {
