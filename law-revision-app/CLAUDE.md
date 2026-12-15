@@ -141,7 +141,10 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   toolbar "🧠 J.U.R.I.S." opens full-screen `#jrRoot` (arc-reactor HUD: navy, cyan #36e0ff, amber; module colours `JR_HUE`).
   A canvas force graph (`jrStep` physics, `jrDraw`): core → modules → areas (topic before " – ") → topics → cards; children
   spawn from the parent; amber "synapses" link cards whose text names another card (`jrLinksOf`). Grab, throw (velocity),
-  pan, pinch/wheel zoom. Camera AUTO-FITS each view (`jr.fit` predicate → `jrFitTo`, room beside/above the panel; a user pan
+  pan, pinch/wheel zoom. NOTHING SHAKES (owner, 15 Dec: "I really hate that everything is shaking … not conducive to
+  learning"): no breathing drift; forces are scaled by `jr.heat` (`jrHeat`: 1 on build, 0.8 on throw/impulse, decays ×0.972 a
+  frame) and below 0.004 every node stops dead; node rings don't spin. tests/juris.js checks 0 px movement once settled.
+  The log text lets clicks through to the bubbles. Camera AUTO-FITS each view (`jr.fit` predicate → `jrFitTo`, room beside/above the panel; a user pan
   or pinch turns it off; `jr.fitAnchor` centres on the picked card when a topic has too many). ACCURACY: the panel shows ONLY
   the card's own fields word for word (rule/facts/exam use, citation, ✔ verified) — nothing generated. Test me (hide → Reveal →
   Knew/Partly/Didn't → `memoryFlash`), Prev/Next, Connected chips, read-aloud with the Claude `tts` capability only (never the

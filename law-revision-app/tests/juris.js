@@ -29,6 +29,12 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
   await page.waitForTimeout(1500);
   const off = await page.evaluate(() => window.__jr.vis.filter(n => { const p = window.__jrW2S(n.x, n.y); return p.x < 0 || p.y < 60 || p.x > innerWidth || p.y > innerHeight; }).map(n => n.label));
   ok(off.length === 0, 'the whole web fits on screen ' + off.join(', '));
+  // Nothing shakes: once settled, the bubbles and the camera stand still.
+  await page.waitForTimeout(3500);
+  const snap = () => page.evaluate(() => window.__jr.vis.map(n => window.__jrW2S(n.x, n.y)).map(p => [p.x, p.y]));
+  const s1 = await snap(); await page.waitForTimeout(1200); const s2 = await snap();
+  const maxMove = Math.max(...s1.map((p, i) => Math.hypot(p[0] - s2[i][0], p[1] - s2[i][1])));
+  ok(maxMove < 0.5, 'the web settles and holds still (moved ' + maxMove.toFixed(2) + ' px in 1.2 s)');
   const pos = async (sel) => page.evaluate((sel) => { const n = window.__jr.vis.filter(new Function('n', 'return ' + sel))[0]; if (!n) return null; const p = window.__jrW2S(n.x, n.y); return { x: p.x, y: p.y, id: n.id, label: n.label, e: n.e ? { name: n.e.name, ratio: n.e.ratio } : null }; }, sel);
   const settle = () => page.waitForFunction(() => !window.__jr.fxBusy, null, { timeout: 4000 }).then(() => page.waitForTimeout(900));
   // Dive: module → area → card
@@ -86,9 +92,10 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
   ok(/Saved to your progress/.test(await page.textContent('#jrPanel')), 'your rating is saved to progress');
   // Drag and throw a node
   await page.click('[data-jr="close"]'); await page.waitForTimeout(400);
-  const d = await pos("n.kind === 'area'");
+  const d = await pos("n.kind !== 'core' && (p => p.x > 60 && p.y > 160 && p.x < innerWidth - 60 && p.y < innerHeight - 160)(window.__jrW2S(n.x, n.y))");
   await page.mouse.move(d.x, d.y); await page.mouse.down(); await page.mouse.move(d.x + 60, d.y + 20, { steps: 4 }); await page.mouse.move(d.x + 160, d.y + 40, { steps: 3 }); await page.mouse.up();
   const moved = await page.evaluate((id) => { const n = window.__jr.nodes[id]; return Math.abs(n.vx) + Math.abs(n.vy); }, d.id);
+  if (moved <= 1) console.log('  throw debug', JSON.stringify(d), JSON.stringify(await page.evaluate(() => ({ heat: window.__jr.heat, drag: !!window.__jr.drag, pan: !!window.__jr.pan, k: window.__jr.cam.k }))));
   ok(moved > 1, 'nodes can be grabbed and thrown');
   // Scan mode
   await page.click('[data-jr="scan"]');

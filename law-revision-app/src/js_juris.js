@@ -65,7 +65,7 @@
         });
       });
     });
-    jr.vis = vis; jr.links = links;
+    jr.vis = vis; jr.links = links; jrHeat(1);
     jr.syn = jr.topic ? jrSynapses() : [];
   }
   // Cross-links: a card on screen whose text names another card on screen (by its name or short case name).
@@ -82,8 +82,14 @@
   }
 
   /* ---- physics ---- */
+  // The layout "cools": forces fade out after a change and then everything stands perfectly still (nothing wobbles while you read).
+  function jrHeat(h) { jr.heat = Math.max(jr.heat || 0, h); }
   function jrStep(dt) {
     var V = jr.vis, i, j, a, b, dx, dy, d2, d, f, now = performance.now();
+    if (jr.drag || jr.attract) jrHeat(0.5);
+    var heat = jr.heat || 0;
+    if (heat < 0.004) { for (i = 0; i < V.length; i++) { V[i].vx = V[i].vy = 0; } return; }
+    jr.heat = heat * Math.pow(0.972, dt);
     for (i = 0; i < V.length; i++) {
       a = V[i];
       for (j = i + 1; j < V.length; j++) {
@@ -91,12 +97,12 @@
         if (d2 > 160000) continue;
         var rr = (a.r + b.r + 14); f = (a.kind === 'card' || b.kind === 'card' ? 900 : 2400) / d2;
         if (d2 < rr * rr) f += 0.06 * (rr - Math.sqrt(d2)) / Math.sqrt(d2);
-        a.vx -= dx * f; a.vy -= dy * f; b.vx += dx * f; b.vy += dy * f;
+        f *= heat; a.vx -= dx * f; a.vy -= dy * f; b.vx += dx * f; b.vy += dy * f;
       }
     }
     jr.links.forEach(function (L) {
       a = L[0]; b = L[1]; dx = b.x - a.x; dy = b.y - a.y; d = Math.sqrt(dx * dx + dy * dy) + 0.01;
-      f = (d - L[2]) * L[3]; dx /= d; dy /= d;
+      f = (d - L[2]) * L[3] * heat; dx /= d; dy /= d;
       if (a.kind !== 'core') { a.vx += dx * f * 0.5; a.vy += dy * f * 0.5; }
       b.vx -= dx * f; b.vy -= dy * f;
     });
@@ -104,16 +110,15 @@
     if (at && now > at.until) jr.attract = at = null;
     for (i = 0; i < V.length; i++) {
       a = V[i];
-      // a slow breathing drift keeps everything alive
-      a.vx += Math.cos(now / 1900 + a.ph) * 0.05; a.vy += Math.sin(now / 2300 + a.ph * 1.3) * 0.05;
       if (at) { dx = at.x - a.x; dy = at.y - a.y; d = Math.sqrt(dx * dx + dy * dy) + 1; a.vx += dx / d * at.pull + (-dy / d) * at.swirl; a.vy += dy / d * at.pull + (dx / d) * at.swirl; }
-      if (a.kind === 'core') { a.vx += -a.x * 0.02; a.vy += -a.y * 0.02; }
+      if (a.kind === 'core') { a.vx += -a.x * 0.02 * heat; a.vy += -a.y * 0.02 * heat; }
       if (jr.drag && jr.drag.node === a) { a.vx = 0; a.vy = 0; continue; }
       a.vx *= 0.86; a.vy *= 0.86;
       a.x += a.vx * dt; a.y += a.vy * dt;
     }
   }
   function jrImpulse(wx, wy, power) {
+    jrHeat(0.8);
     jr.vis.forEach(function (n) { var dx = n.x - wx, dy = n.y - wy, d = Math.sqrt(dx * dx + dy * dy) + 20; n.vx += dx / d * power * 300 / d; n.vy += dy / d * power * 300 / d; });
   }
 
@@ -166,7 +171,7 @@
       var gz = r * 5.2; g.drawImage(jrSprite(c), n.x - gz / 2, n.y - gz / 2, gz, gz);
       g.fillStyle = '#04101f'; g.beginPath(); g.arc(n.x, n.y, r, 0, 6.283); g.fill();
       g.strokeStyle = c; g.lineWidth = (n.kind === 'mod' ? 2.4 : 1.5) / Math.max(0.6, k); g.stroke();
-      if (n.kind === 'mod' || n.kind === 'area') { g.beginPath(); g.arc(n.x, n.y, r * 0.55, now / 900 + n.ph, now / 900 + n.ph + 4); g.stroke(); }
+      if (n.kind === 'mod' || n.kind === 'area') { g.beginPath(); g.arc(n.x, n.y, r * 0.55, n.ph, n.ph + 4); g.stroke(); }
       if (n.kind === 'card') { g.fillStyle = c; g.beginPath(); g.arc(n.x, n.y, r * 0.42, 0, 6.283); g.fill(); }
       var show = n.kind === 'mod' || (n.kind === 'area' && k > 0.42) || n.kind === 'topic' || n.kind === 'card' || jr.hover === n;
       if (show) {
@@ -582,7 +587,7 @@
       delete jr.pts[ev.pointerId];
       if (jr.pinch) { if (Object.keys(jr.pts).length < 2) jr.pinch = null; return; }
       if (jr.drag) {
-        var d = jr.drag; jr.drag = null; cv.style.cursor = 'pointer';
+        var d = jr.drag; jr.drag = null; cv.style.cursor = 'pointer'; jrHeat(0.8);
         if (d.moved < 6) jrClick(d.node, { x: ev.offsetX, y: ev.offsetY });
         else { var h = d.hist, a = h[0], b = h[h.length - 1], dt = Math.max(16, b[2] - a[2]) / 16.7; d.node.vx = (b[0] - a[0]) / dt * 1.6; d.node.vy = (b[1] - a[1]) / dt * 1.6; } // thrown
       } else if (jr.pan) { var pm = jr.pan.moved; jr.pan = null; if (pm < 4 && jr.card) jrClosePanel(); }
