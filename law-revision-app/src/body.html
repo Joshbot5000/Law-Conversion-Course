@@ -93,6 +93,7 @@
         <button class="btn btn-ask" id="askBtn" type="button" title="Ask about anything you don't understand">? <span class="btn-label">Ask</span></button>
         <button class="btn" id="quizBtn" type="button" title="Single best answer questions from your cards">☑ <span class="btn-label">Quiz</span></button>
         <button class="btn btn-flash" id="flashBtn" type="button" title="Generate a random principle, case or statute to test yourself">⚡ <span class="btn-label">Quick test</span></button>
+        <button class="btn btn-juris" id="jrBtn" type="button" hidden title="J.U.R.I.S.: your whole library as a living web — grab, throw and dive into it">🧠 <span class="btn-label">J.U.R.I.S.</span></button>
         <button class="btn btn-sort" id="sortBtn" type="button" hidden title="Sort it: quick-fire rounds sorting situations into the right category">🗂 <span class="btn-label">Sort it</span></button>
         <button class="btn btn-exam" id="mockBtn" type="button">✎ <span class="btn-label">Mock exam</span></button>
       </div>
@@ -679,3 +680,27 @@
 </div>
 
 <div class="toast-stack" id="toastStack" aria-live="assertive"></div>
+
+<!-- ================================================================
+     J.U.R.I.S. — the knowledge hub (full screen)
+     ================================================================ -->
+<div class="jr-root" id="jrRoot" hidden role="dialog" aria-modal="true" aria-label="J.U.R.I.S. knowledge hub">
+  <div class="jr-stage" id="jrStage"><canvas id="jrCanvas" class="jr-canvas" aria-label="A web of your modules, topics and cards. Click a node to go deeper."></canvas></div>
+  <canvas id="jrFx" class="jr-fx" aria-hidden="true"></canvas>
+  <div class="jr-cover" id="jrCover" aria-hidden="true"></div>
+  <div class="jr-scan-lines" aria-hidden="true"></div>
+  <header class="jr-top">
+    <div class="jr-brand"><b>J.U.R.I.S.</b><small>Judicial Understanding &amp; Recall Intelligence System</small><small id="jrStat"></small></div>
+    <div class="jr-search"><input id="jrQ" class="jr-q" placeholder="Search your library… ( / )" autocomplete="off" aria-label="Search your library"><div class="jr-res" id="jrRes" hidden></div></div>
+    <div class="jr-tools">
+      <button type="button" class="jr-tool" data-jr="home" title="Zoom out to everything">◎</button>
+      <button type="button" class="jr-tool" data-jr="scan" title="Memory scan: colour by how well you know it">🩺</button>
+      <button type="button" class="jr-tool" data-jr="surprise" title="Surprise me: a card you need, as a test">🎲</button>
+      <button type="button" class="jr-tool" data-jr="voice" id="jrVoice" hidden title="Let J.U.R.I.S. speak">🔊</button>
+      <button type="button" class="jr-tool jr-exit" data-jr="exit" title="Exit (Esc)">✕</button>
+    </div>
+  </header>
+  <nav class="jr-trail" id="jrTrail" aria-label="Where you are"></nav>
+  <div class="jr-log" id="jrLog" aria-live="polite"></div>
+  <aside class="jr-panel" id="jrPanel" hidden></aside>
+</div>

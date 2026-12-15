@@ -135,6 +135,22 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   sheets"): View opens it in a sandboxed iframe (allow-scripts allow-modals; srcdoc + a postMessage 'lr-print' listener for 🖨 Print),
   ⬇ Download saves the .html (print from the browser with Background graphics on). To update a sheet: edit the HTML, check every
   sheet fits (no overflow, nothing under 9pt) and every point is verified online, then write the db doc. Test: tests/cheat.js.
+- J.U.R.I.S. KNOWLEDGE HUB (`src/js_juris.js`, MAIN edition only, `jrOn`; owner, 15 Dec: "an interactive spider-web brain …
+  like a Jarvis futuristic hub … I grab and interact with ideas that float around … click → something random and different
+  happens … knowledge presented clearly, concisely and accurately"). "Judicial Understanding & Recall Intelligence System":
+  toolbar "🧠 J.U.R.I.S." opens full-screen `#jrRoot` (arc-reactor HUD: navy, cyan #36e0ff, amber; module colours `JR_HUE`).
+  A canvas force graph (`jrStep` physics, `jrDraw`): core → modules → areas (topic before " – ") → topics → cards; children
+  spawn from the parent; amber "synapses" link cards whose text names another card (`jrLinksOf`). Grab, throw (velocity),
+  pan, pinch/wheel zoom. Camera AUTO-FITS each view (`jr.fit` predicate → `jrFitTo`, room beside/above the panel; a user pan
+  or pinch turns it off; `jr.fitAnchor` centres on the picked card when a topic has too many). ACCURACY: the panel shows ONLY
+  the card's own fields word for word (rule/facts/exam use, citation, ✔ verified) — nothing generated. Test me (hide → Reveal →
+  Knew/Partly/Didn't → `memoryFlash`), Prev/Next, Connected chips, read-aloud with the Claude `tts` capability only (never the
+  device voice), search (`/`), memory-scan colouring (`cardWeakness`), 🎲 surprise (weak card as a test), idle whispers.
+  TRANSITIONS: 12 in `JR_FX` (warp, tunnel, stretch, boomerang, iris, glitch, blackhole, shockwave, flip, rain, shatter, crt),
+  `jrFx` picks at random but never one of the last 3 (`jr.fxLast`), 2.6 s safety finish, reduced motion = instant swap. A new
+  transition must call `done` and leave no stage animations/cover/elements behind. Keys are captured while open (Esc steps back).
+  Test hooks (only when `window.__jrTest`): `__jr`, `__jrW2S`, `__jrHit`, `__jrClick`, `__jrFxNames`; `__jrForceFx` forces one.
+  Test: tests/juris.js.
 - Explainer videos (`src/js_video.js` player/script/storage, `src/js_vdart.js` drawing): an ELI5 animated "video" on a topic (cards with
   that topic) or a typed concept (best-matching cards, max 40). ONE `sample.json` call (modelTier default) writes the whole script:
   scenes of kind title / hypo / principle / steps / case / roundup / compare / quiz / apply / recap, each with spoken `narration`, a short
