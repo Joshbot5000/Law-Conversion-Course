@@ -133,8 +133,12 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   owner's printer can't do full-page colour; owner rejected pink). Stored in the owner's db as `cheatsheet/<id>` {id, title, module,
   pages, updatedAt, html}; the CONTENT is never committed here. Shown at the top of the Revision posters list ("📌 Exam cheat
   sheets"): View opens it in a sandboxed iframe (allow-scripts allow-modals; srcdoc + a postMessage 'lr-print' listener for 🖨 Print),
-  ⬇ Download saves the .html (print from the browser with Background graphics on). To update a sheet: edit the HTML, check every
-  sheet fits (no overflow, nothing under 9pt) and every point is verified online, then write the db doc. Test: tests/cheat.js.
+  ⬇ HTML saves the .html. PDF (owner: "I can't print an HTML file … must not affect the design"): each sheet is printed to
+  PDF by headless Chromium from the SAME html (print media, preferCSSPageSize, printBackground, after fonts load; 3 A4 landscape
+  pages), uploaded as an artifact ASSET and stored as `pdf: "/_blob/<id>"` on the doc (only that shape is accepted); "⬇ PDF"
+  fetches it and saves it with downloads.save. To update a sheet: edit the HTML, check every sheet fits (no overflow, nothing
+  under 9pt) and every point is verified online, then MAKE A NEW PDF, upload it, write html + pdf to the db doc (delete the old
+  PDF asset). Test: tests/cheat.js.
 - J.U.R.I.S. KNOWLEDGE HUB (`src/js_juris.js`, MAIN edition only, `jrOn`; owner, 15 Dec: "an interactive spider-web brain …
   like a Jarvis futuristic hub … I grab and interact with ideas that float around … click → something random and different
   happens … knowledge presented clearly, concisely and accurately"). "Judicial Understanding & Recall Intelligence System":

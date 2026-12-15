@@ -3,7 +3,8 @@
      A4 cheat sheets (one HTML page per module, up to 3 printed sheets),
      shown at the top of the Revision posters window. The CONTENT lives in
      the owner's database as cheatsheet/<id> {id, title, module, pages,
-     updatedAt, html}; it is never in this public repo.
+     updatedAt, html, pdf}; it is never in this public repo. `pdf` = the
+     same sheets printed to PDF by Chromium (an asset url, /_blob/<id>).
      ====================================================================== */
   state.cheats = [];
   var ch = { cur: null };
@@ -11,7 +12,8 @@
   function sanitizeCheat(d) {
     if (!d || typeof d.id !== 'string' || typeof d.html !== 'string' || !d.html) return null;
     return { id: d.id.slice(0, 80), title: String(d.title || 'Cheat sheet').slice(0, 120), module: modId(String(d.module || '')),
-      pages: Math.max(1, Math.min(6, Number(d.pages) || 1)), updatedAt: String(d.updatedAt || ''), html: d.html.slice(0, 600000) };
+      pages: Math.max(1, Math.min(6, Number(d.pages) || 1)), updatedAt: String(d.updatedAt || ''), html: d.html.slice(0, 600000),
+      pdf: typeof d.pdf === 'string' && /^\/_blob\/[0-9a-f]{32}$/.test(d.pdf) ? d.pdf : '' };
   }
   function startCheatCloud(db) {
     if (!chOn()) return;
@@ -30,7 +32,8 @@
         return '<div class="rn-item ch-item"><div class="rn-item-text"><b>' + esc(c.title) + '</b><span>' + (c.module ? esc(MODULE_LABEL[c.module] || '') + ' · ' : '') +
           plural(c.pages, 'A4 page') + ' · landscape</span></div><div class="rn-item-tools">' +
           '<button type="button" class="btn btn-sm" data-rn="chopen" data-id="' + esc(c.id) + '">View</button>' +
-          '<button type="button" class="btn btn-sm btn-primary" data-rn="chsave" data-id="' + esc(c.id) + '">⬇ Download</button></div></div>';
+          (c.pdf ? '<button type="button" class="btn btn-sm btn-primary" data-rn="chpdf" data-id="' + esc(c.id) + '">⬇ PDF</button>' : '') +
+          '<button type="button" class="btn btn-sm' + (c.pdf ? '' : ' btn-primary') + '" data-rn="chsave" data-id="' + esc(c.id) + '">⬇ ' + (c.pdf ? 'HTML' : 'Download') + '</button></div></div>';
       }).join('') + '</div></section><h3 class="ch-h">Your revision posters</h3>';
   }
   // The sheet runs in a sandboxed frame (its own scripts scale it to fit); a message asks it to print.
@@ -40,20 +43,28 @@
   }
   function cheatViewHTML(c) {
     return '<div class="ch-view"><iframe class="ch-frame" id="chFrame" title="' + esc(c.title) + '" sandbox="allow-scripts allow-modals"></iframe></div>' +
-      '<p class="muted ch-tip">To print: "🖨 Print", or download it and open it in your browser. Choose A4 landscape and turn on "Background graphics".</p>';
+      '<p class="muted ch-tip">' + (c.pdf ? 'To print: "⬇ PDF" and print it at actual size (100%) on A4 landscape.' : 'To print: "🖨 Print", or download it and open it in your browser. Choose A4 landscape and turn on "Background graphics".') + '</p>';
   }
   function showCheat(c) {
     var body = $('#rnBody'), foot = $('#rnFoot');
     body.innerHTML = cheatViewHTML(c);
     $('#chFrame').srcdoc = cheatDoc(c);
     foot.innerHTML = '<button type="button" class="btn" data-rn="list">← All posters</button><span class="spacer"></span>' +
-      '<button type="button" class="btn" data-rn="chprint">🖨 Print</button>' +
-      '<button type="button" class="btn btn-primary" data-rn="chsave" data-id="' + esc(c.id) + '">⬇ Download</button>';
+      (c.pdf ? '<button type="button" class="btn" data-rn="chsave" data-id="' + esc(c.id) + '">⬇ HTML</button>' +
+        '<button type="button" class="btn btn-primary" data-rn="chpdf" data-id="' + esc(c.id) + '">⬇ PDF</button>' :
+        '<button type="button" class="btn" data-rn="chprint">🖨 Print</button>' +
+        '<button type="button" class="btn btn-primary" data-rn="chsave" data-id="' + esc(c.id) + '">⬇ Download</button>');
     body.scrollTop = 0;
   }
-  function saveCheat(c) {
-    var name = c.title.replace(/[\\/:*?"<>|]+/g, ' ').trim() + '.html';
-    var blob = new Blob([c.html], { type: 'text/html' });
+  function saveCheat(c, pdf) {
+    var name = c.title.replace(/[\\/:*?"<>|]+/g, ' ').trim() + (pdf ? '.pdf' : '.html');
+    if (pdf && !(pdf instanceof Blob)) {
+      toast('Getting the PDF…', { timeout: 2500 });
+      return fetch(c.pdf).then(function (r) { if (!r.ok) throw new Error(r.status); return r.blob(); })
+        .then(function (b) { return saveCheat(c, new Blob([b], { type: 'application/pdf' })); })
+        .then(null, function () { toast('The PDF couldn\'t be loaded. Try again, or use "⬇ HTML".', { type: 'error' }); });
+    }
+    var blob = pdf || new Blob([c.html], { type: 'text/html' });
     if (claudeCaps.downloads) return claudeCaps.downloads.save({ filename: name, data: blob }).then(null, function (err) {
       if (err && (err.code === 'cancelled' || err.code === 'declined')) return; toast('The file couldn\'t be saved.', { type: 'error' });
     });
@@ -64,6 +75,7 @@
     var id = el && el.getAttribute('data-id'), c = state.cheats.filter(function (x) { return x.id === id; })[0];
     if (a === 'chopen' && c) { ch.cur = c; rn.view = 'cheat'; renderRn(); }
     else if (a === 'chsave' && c) saveCheat(c);
+    else if (a === 'chpdf' && c && c.pdf) saveCheat(c, true);
     else if (a === 'chprint') {
       var f = $('#chFrame');
       try { f.contentWindow.postMessage('lr-print', '*'); } catch (e) { /* falls through to the tip */ }

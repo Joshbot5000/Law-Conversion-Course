@@ -34,7 +34,22 @@ const DOC = { id: 'cs-test', title: 'Made-up cheat sheet', module: 'tort', pages
   await page.click('#rnFoot [data-rn="chsave"]');
   const got = await dl; const saved = await page.evaluate(() => window.__mock.saved && window.__mock.saved.filename);
   ok((got && /Made-up cheat sheet\.html/.test(got.suggestedFilename())) || /Made-up cheat sheet\.html/.test(saved || ''), 'download saves the HTML file');
-  await page.click('[data-rn="list"]');
+  // With a PDF version: ⬇ PDF saves the PDF file (fetched from the artifact's asset store).
+  await page.evaluate(() => { const f = window.fetch; window.fetch = (u, o) => /^\/_blob\//.test(String(u)) ? Promise.resolve(new Response(new Blob(['%PDF-1.4 made-up'], { type: 'application/pdf' }))) : f(u, o); });
+  await page.evaluate(async (d) => { const db = await window.claude.use('db'); await db.collection('cheatsheet').doc(d.id).set(Object.assign({}, d, { pdf: '/_blob/0123456789abcdef0123456789abcdef' })); }, DOC);
+  await page.click('[data-rn="list"]'); await page.waitForSelector('#rnBody [data-rn="chpdf"]', { timeout: 4000 });
+  ok(/⬇ PDF/.test(await page.textContent('#rnBody')) && /⬇ HTML/.test(await page.textContent('#rnBody')), 'a sheet with a PDF offers ⬇ PDF (and the HTML)');
+  await page.click('#rnBody [data-rn="chopen"]'); await page.waitForSelector('#rnFoot [data-rn="chpdf"]');
+  ok(/actual size/.test(await page.textContent('#rnBody')), 'the print tip points to the PDF');
+  await page.evaluate(() => { window.__mock.saved = null; });
+  const dl2 = page.waitForEvent('download', { timeout: 4000 }).catch(() => null);
+  await page.click('#rnFoot [data-rn="chpdf"]');
+  await page.waitForFunction(() => window.__mock.saved, null, { timeout: 4000 }).catch(() => {});
+  const got2 = await dl2; const s2 = await page.evaluate(async () => { const v = window.__mock.saved; if (!v) return null; return { name: v.filename, type: v.data && v.data.type, head: v.data && v.data.text ? (await v.data.text()).slice(0, 5) : '' }; });
+  ok((s2 && /Made-up cheat sheet\.pdf$/.test(s2.name) && s2.type === 'application/pdf' && s2.head === '%PDF-') || (got2 && /\.pdf$/.test(got2.suggestedFilename())), 'download saves the PDF file ' + JSON.stringify(s2));
+  await page.evaluate(async (d) => { const db = await window.claude.use('db'); await db.collection('cheatsheet').doc(d.id).set(Object.assign({}, d, { pdf: 'https://evil.example/x.pdf' })); }, DOC);
+  await page.click('[data-rn="list"]'); await page.waitForTimeout(300);
+  ok(!(await page.$('#rnBody [data-rn="chpdf"]')), 'only the app\'s own stored files count as the PDF');
   ok(/Exam cheat sheets/.test(await page.textContent('#rnBody')), 'back to the list');
   ok(errs.length === 0, 'no page errors ' + errs.join(' | '));
   await b.close();
