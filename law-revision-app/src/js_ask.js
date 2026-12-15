@@ -32,7 +32,7 @@
   function formatAnswer(text, refs) {
     var out = [], list = null;
     var inline = function (t) {
-      var h = esc(t).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+      var h = esc(t).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|[\s(])\*([^*\s][^*]*?)\*(?=[\s.,;:)!?]|$)/g, '$1<i>$2</i>');
       return h.replace(/\[((?:[CS]\d+)(?:\s*[,;]\s*[CS]\d+)*)\]/g, function (m, ids) {
         return ids.split(/\s*[,;]\s*/).map(function (id) {
           var known = refs && refs[id];

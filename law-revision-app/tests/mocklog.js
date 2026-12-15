@@ -51,6 +51,20 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
   await page.waitForFunction(() => /62\/100/.test(document.querySelector('#gradeNote').textContent) && document.querySelector('#gradeNote .ml-saved'), null, { timeout: 10000 });
   d = await docs();
   ok(d.length === 1 && /APPLICATION/.test(d[0].answer) && d[0].marks.length === 3, 'grading the same attempt updates its answer and adds the feedback to the same record');
+  // Close and reopen: the feedback is still there (no need to mark again).
+  await page.click('#mockModal .modal-foot [data-close]');
+  await page.click('#mockBtn');
+  ok(await page.isVisible('#gradeNote') && /62\/100/.test(await page.textContent('#gradeNote')) && /saved/.test(await page.textContent('#gradeNote')), 'closing and reopening the mock exam window still shows the saved feedback');
+  // Closing while it is still marking: reopening shows the marking carrying on, then the result.
+  await page.evaluate(() => { window.__sampleDelay = 600; });
+  await page.click('#gradeBtn');
+  await page.waitForTimeout(150);
+  await page.click('#mockModal .modal-foot [data-close]');
+  await page.click('#mockBtn');
+  ok(await page.isVisible('#gradeStopBtn'), 'reopening while it is still marking keeps the marking in view');
+  await page.waitForFunction(() => !document.querySelector('#gradeStopBtn'), null, { timeout: 15000 });
+  await page.evaluate(() => { window.__sampleDelay = 2; });
+  ok((await docs())[0].marks.length === 4, 'and that feedback is saved too');
   // A new question: the old answer is kept, the new answer becomes a new record.
   await page.click('#newScenarioBtn');
   ok(/kept in 📚 Past mock exams/.test(await page.textContent('#dialogMessage')), 'starting a new question says the answer is kept');
@@ -89,6 +103,21 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
   await page.waitForTimeout(400);
   d = await docs();
   ok(d.length === 1 && (await page.$$('.ml-row')).length === 1, 'Delete removes one attempt after asking');
+  // Feedback saved before its answer (pasted in for the owner) joins the question waiting in this browser.
+  const p2 = await ctx.newPage(); p2.on('pageerror', e => errs.push(e.message));
+  await p2.goto('file://' + path.join(T, 'online_wrapped.html'));
+  await p2.evaluate(() => { window.name = ''; sessionStorage.removeItem('__mockdb'); localStorage.clear(); localStorage.setItem('lawRevisionApp.migrated', '1'); });
+  await p2.reload();
+  await p2.waitForFunction(n => document.querySelector('#statTotal').textContent === String(n), N);
+  await p2.evaluate(async () => { const db = await window.claude.use('db'); await db.collection('mocklog').doc('mx-wait').set({ id: 'mx-wait', at: 1, updatedAt: 1, module: 'tort', title: 'Harbour Ltd: Ann and Ben', match: 'harbour', answer: '', note: 'waiting', marks: [{ at: 2, text: '**Indicative mark: 30/100 (Fail)**\n* *Issue:* Identified.', mark: 30, status: 'pasted' }] });
+    localStorage.setItem('lawRevisionApp.ui', JSON.stringify({ mock: { scenarioId: 'custom-h', module: 'tort', answer: 'My Harbour answer', custom: { id: 'custom-h', module: 'tort', topic: 'OLA', title: 'Ann and Ben', text: 'Harbour Ltd runs a yard. Advise Harbour Ltd.', issues: ['x'], keywords: [], cardIds: [] } } })); });
+  await p2.reload();
+  await p2.waitForFunction(n => document.querySelector('#statTotal').textContent === String(n), N);
+  await p2.waitForTimeout(800);
+  const d2 = await p2.evaluate(() => Object.keys(window.__mock.store).filter(k => k.startsWith('mocklog/')).map(k => window.__mock.store[k]));
+  ok(d2.length === 1 && d2[0].id === 'mx-wait' && d2[0].answer === 'My Harbour answer' && /Harbour Ltd runs/.test(d2[0].text) && d2[0].marks.length === 1 && !d2[0].match, 'pasted-in feedback is joined to the waiting question and answer (one record, nothing lost)');
+  await p2.click('#mockBtn');
+  ok(/30\/100/.test(await p2.textContent('#gradeNote')) && (await p2.$$eval('#gradeNote i', x => x.map(e => e.textContent))).includes('Issue:'), 'the mock exam window shows that feedback under the question, with *italics* formatted');
   ok(!errs.length, 'no page errors ' + errs.join(' | '));
   await b.close();
 })();

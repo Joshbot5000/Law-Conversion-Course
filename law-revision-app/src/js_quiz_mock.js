@@ -62,7 +62,20 @@
     if (rel.others.length) html += '<div class="field-label" style="margin-top:10px">Other ' + esc(MODULE_LABEL[s.module]) + ' cards</div>' + rel.others.slice(0, 60).map(item).join('');
     $('#libraryList').innerHTML = html;
     $('#libraryCount').textContent = rel.matched.length;
-    $('#gradeNote').hidden = true;
+    mockShowSaved();
+  }
+  // The feedback stays with its question (owner: it mustn't disappear and need marking again when you click away):
+  // while marking is still running it is left alone; otherwise the newest saved feedback for this answer is shown.
+  var gradeLogId = null;
+  function mockShowSaved() {
+    var note = $('#gradeNote'), id = state.settings.mock.logId;
+    if (gradeCtl && gradeLogId && gradeLogId === id) return;
+    var r = id && mocklogById(id), m = r && r.marks.length && r.marks[r.marks.length - 1];
+    if (!m) { note.hidden = true; note.innerHTML = ''; return; }
+    note.innerHTML = '<div style="margin-bottom:6px"><b>Feedback from Claude</b> <span class="muted" style="font-size:12.5px">· saved ' + esc(mlDate(m.at)) + (m.status === 'partial' ? ' · stopped part-way' : m.status === 'pasted' ? ' · pasted in' : '') +
+      (r.marks.length > 1 ? ' · ' + r.marks.length + ' markings' : '') + '</span></div><div class="ask-text">' + formatAnswer(m.text) + '</div>';
+    note.hidden = false;
+    mockSavedNote(note, id);
   }
   function openMock() {
     var sel = $('#mockModule');
@@ -185,6 +198,7 @@
     var note = $('#gradeNote');
     state.settings.mock.answer = answer; saveUI();
     var rec = mocklogCurrent(answer), logId = rec && rec.id, got = '';
+    gradeLogId = logId;
     if (rec) mocklogPut(rec);
     if (!claudeCaps.sample) {
       copyToClipboard(prompt).then(function (ok) {
@@ -196,6 +210,7 @@
       return;
     }
     if (gradeCtl) gradeCtl.abort();
+    if (!logId) note.innerHTML = '';
     var ctl = new AbortController(); gradeCtl = ctl;
     note.hidden = false;
     note.innerHTML = '<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:6px"><b>Feedback from Claude</b>' +
@@ -216,7 +231,7 @@
         if (err && (err.code === 'not_granted' || err.code === 'sampling_disabled')) claudeCaps.sample = null;
       }).then(function () {
         var stop = $('#gradeStopBtn'); if (stop) stop.remove();
-        if (gradeCtl === ctl) gradeCtl = null;
+        if (gradeCtl === ctl) { gradeCtl = null; gradeLogId = null; }
         $('#gradeBtn').disabled = false;
       });
   }

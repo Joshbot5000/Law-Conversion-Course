@@ -38,7 +38,7 @@
       id: r.id.replace(/[^A-Za-z0-9_\-]/g, '-').slice(0, 60), at: Math.max(0, num(r.at, 0)), updatedAt: Math.max(0, num(r.updatedAt, 0)),
       module: cleanString(r.module, 40), topic: cleanString(r.topic, 200), title: cleanString(r.title, 200) || 'Problem question', text: cleanString(r.text, 8000),
       issues: strs(r.issues, 30, 400), keywords: strs(r.keywords, 60, 80), cardIds: strs(r.cardIds, 40, 120), scenarioId: cleanString(r.scenarioId, 80),
-      answer: answer, words: (answer.trim().match(/\S+/g) || []).length, note: cleanString(r.note, 600),
+      answer: answer, words: (answer.trim().match(/\S+/g) || []).length, note: cleanString(r.note, 600), match: cleanString(r.match, 200),
       marks: (Array.isArray(r.marks) ? r.marks : []).map(sanitizeMlMark).filter(Boolean).slice(-10)
     };
   }
@@ -61,6 +61,7 @@
       state.mocklog = list;
       if (!ml.ready) { ml.ready = true; mocklogRescue(); }
       renderMocklogCount();
+      if (!$('#mockModal').hidden) mockShowSaved();
       if (!$('#mocklogModal').hidden && !ml.paste && !ml.busy) renderMocklog();
     }, function () { /* stays as it is for this visit */ });
   }
@@ -124,8 +125,13 @@
   // Before this feature, the draft lived only in this browser and the feedback was never kept. Save that draft once.
   function mocklogRescue() {
     var m = state.settings.mock || {}; if (!ml.ready || m.logId || !String(m.answer || '').trim() || !scenarioById(m.scenarioId)) return;
+    // Feedback saved before its answer (e.g. pasted in for you) waits with `match` words: join it to this question.
+    var s = scenarioById(m.scenarioId), hay = (s.title + ' ' + s.text).toLowerCase();
+    var wait = state.mocklog.filter(function (x) { return x.match && !x.answer && x.match.toLowerCase().split(/\s+/).filter(Boolean).every(function (w) { return hay.indexOf(w) !== -1; }); })[0];
+    if (wait) { m.logId = wait.id; saveUI(); }
     var r = mocklogCurrent(); if (!r) return;
-    r.note = 'Saved from your last session in this browser. Feedback from before Past mock exams existed wasn\'t stored: press "Mark it now" or "Add feedback I copied".';
+    if (wait) { r.at = wait.at; r.match = ''; r.note = ''; r.marks = wait.marks; }
+    else r.note = 'Saved from your last session in this browser. Feedback from before Past mock exams existed wasn\'t stored: press "Mark it now" or "Add feedback I copied".';
     mocklogPut(r);
   }
   function renderMocklogCount() { var c = $('#mlCount'); if (c) c.textContent = String(state.mocklog.length); }
@@ -154,10 +160,10 @@
     var h = '<button type="button" class="btn btn-sm" data-ml="list">‹ All mock exams</button>' +
       '<div class="ml-head"><h3>' + esc(r.title) + '</h3><div class="ml-sub"><span class="chip">' + esc(MODULE_LABEL[r.module] || r.module) + '</span>' + (r.topic ? '<span class="chip">' + esc(r.topic) + '</span>' : '') + '<span class="muted">' + mlDate(r.at) + ' · ' + plural(r.words, 'word') + '</span>' +
       (mk != null ? '<span class="ml-mark">' + mk + '<small>/100 · ' + mlBand(mk) + '</small></span>' : '') + '</div></div>' +
-      (r.note && !r.marks.length ? '<p class="ml-note">' + esc(r.note) + '</p>' : '') +
-      '<details class="disclosure"><summary>The question</summary><div class="disc-body scenario">' + esc(r.text) + '</div></details>' +
+      (r.note && (!r.marks.length || !r.answer) ? '<p class="ml-note">' + esc(r.note) + '</p>' : '') +
+      (r.text ? '<details class="disclosure"><summary>The question</summary><div class="disc-body scenario">' + esc(r.text) + '</div></details>' : '') +
       (r.issues.length ? '<details class="disclosure"><summary>Issues it was written to test</summary><div class="disc-body"><ul>' + r.issues.map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul></div></details>' : '') +
-      '<details class="disclosure"' + (r.marks.length ? '' : ' open') + '><summary>Your answer</summary><div class="disc-body ml-answer">' + esc(r.answer) + '</div></details>' +
+      (r.answer ? '<details class="disclosure"' + (r.marks.length ? '' : ' open') + '><summary>Your answer</summary><div class="disc-body ml-answer">' + esc(r.answer) + '</div></details>' : '') +
       '<h4 class="ml-h">Feedback' + (r.marks.length > 1 ? ' (' + r.marks.length + ' markings, newest first)' : '') + '</h4>';
     if (ml.busy) h += '<div class="grade-note"><div class="ask-text thinking" id="mlLive">Marking your answer… this can take up to a minute.</div></div>';
     if (ml.paste) h += '<div class="ml-paste"><label for="mlPasteBox"><b>Paste the feedback you copied</b></label><textarea id="mlPasteBox" rows="10" placeholder="Paste the whole feedback here"></textarea></div>';
@@ -167,8 +173,8 @@
     body.innerHTML = h;
     foot.innerHTML = '<button type="button" class="btn btn-danger" data-ml="del" data-id="' + esc(r.id) + '">Delete</button><span class="spacer"></span>' +
       (ml.paste ? '<button type="button" class="btn" data-ml="pastecancel">Cancel</button><button type="button" class="btn btn-primary" data-ml="pastesave">Save feedback</button>' :
-        '<button type="button" class="btn" data-ml="paste">📋 Add feedback I copied</button><button type="button" class="btn" data-ml="resume" title="Open this question and answer in the mock exam window">✎ Carry on with it</button>' +
-        (claudeCaps.sample ? '<button type="button" class="btn btn-primary" data-ml="mark"' + (ml.busy ? ' disabled' : '') + '>✓ Mark it ' + (r.marks.length ? 'again' : 'now') + '</button>' : ''));
+        '<button type="button" class="btn" data-ml="paste">📋 Add feedback I copied</button>' + (r.answer ? '<button type="button" class="btn" data-ml="resume" title="Open this question and answer in the mock exam window">✎ Carry on with it</button>' : '') +
+        (claudeCaps.sample && r.answer ? '<button type="button" class="btn btn-primary" data-ml="mark"' + (ml.busy ? ' disabled' : '') + '>✓ Mark it ' + (r.marks.length ? 'again' : 'now') + '</button>' : ''));
   }
   function mlScenario(r) { return { id: r.scenarioId || 'saved', module: r.module, topic: r.topic, title: r.title, text: r.text, issues: r.issues, keywords: r.keywords, cardIds: r.cardIds }; }
   function mocklogMark(r) {
