@@ -685,7 +685,7 @@
      J.U.R.I.S. — the knowledge hub (full screen)
      ================================================================ -->
 <div class="jr-root" id="jrRoot" hidden role="dialog" aria-modal="true" aria-label="J.U.R.I.S. knowledge hub">
-  <div class="jr-stage" id="jrStage"><canvas id="jrCanvas" class="jr-canvas" aria-label="A web of your modules, topics and cards. Click a node to go deeper."></canvas></div>
+  <div class="jr-stage" id="jrStage"><canvas id="jrCanvas" class="jr-canvas" aria-hidden="true"></canvas><canvas id="jrOver" class="jr-over" aria-label="A galaxy of your library: each module is a star system and each area of law a planet. Click a planet to land."></canvas></div>
   <canvas id="jrFx" class="jr-fx" aria-hidden="true"></canvas>
   <div class="jr-cover" id="jrCover" aria-hidden="true"></div>
   <div class="jr-scan-lines" aria-hidden="true"></div>
@@ -693,7 +693,8 @@
     <div class="jr-brand"><b>J.U.R.I.S.</b><small>Judicial Understanding &amp; Recall Intelligence System</small><small id="jrStat"></small></div>
     <div class="jr-search"><input id="jrQ" class="jr-q" placeholder="Search your library… ( / )" autocomplete="off" aria-label="Search your library"><div class="jr-res" id="jrRes" hidden></div></div>
     <div class="jr-tools">
-      <button type="button" class="jr-tool" data-jr="home" title="Zoom out to everything">◎</button>
+      <button type="button" class="jr-tool" data-jr="map" title="Star map: every planet, topic and card (M)">☰</button>
+      <button type="button" class="jr-tool" data-jr="home" title="The whole galaxy">◎</button>
       <button type="button" class="jr-tool" data-jr="scan" title="Memory scan: colour by how well you know it">🩺</button>
       <button type="button" class="jr-tool" data-jr="surprise" title="Surprise me: a card you need, as a test">🎲</button>
       <button type="button" class="jr-tool" data-jr="voice" id="jrVoice" hidden title="Let J.U.R.I.S. speak">🔊</button>
@@ -702,5 +703,6 @@
   </header>
   <nav class="jr-trail" id="jrTrail" aria-label="Where you are"></nav>
   <div class="jr-log" id="jrLog" aria-live="polite"></div>
+  <aside class="jr-map" id="jrMap" hidden aria-label="Star map"></aside>
   <aside class="jr-panel" id="jrPanel" hidden></aside>
 </div>

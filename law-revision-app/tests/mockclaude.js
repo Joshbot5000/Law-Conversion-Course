@@ -96,6 +96,23 @@
       if (window.__vdLong) sc.forEach(function (s) { if (s.kind !== 'quiz') s.narration += ' ' + Array(70).join('This is extra detail that runs on. '); });
       return JSON.stringify({ title: 'Mock explainer', scenes: sc });
     }
+    if (text.indexOf('JURIS BRIEFING CHECK') !== -1) {
+      window.__mock.jrcheck = text; window.__mock.jrchecks = (window.__mock.jrchecks || 0) + 1;
+      if (window.__jrCheckFail) return 'not json at all';
+      var cid = (text.match(/^CARD \[([^\]]+)\]/m) || [])[1];
+      return JSON.stringify({ fixes: [{ id: cid, line: 'p2', fix: 'Checked and corrected second point.', why: 'Too wide.' }], missing: [{ id: cid, k: 'Also', t: 'A point the first draft left out.' }] });
+    }
+    if (text.indexOf('JURIS BRIEFING') !== -1) {
+      window.__mock.jrbrief = text; window.__mock.jrbriefs = (window.__mock.jrbriefs || 0) + 1;
+      var ids = []; text.split('\nCARDS:\n')[1].replace(/^\[([^\]\n]+)\]$/gm, function (m0, id) { ids.push(id); });
+      return JSON.stringify({ briefs: ids.map(function (id) { return { id: id, gist: 'Mock gist for ' + id + '.', points: [{ k: 'Rule', t: 'Mock rule point.' }, { k: 'Test', t: 'Mock test point.' }].concat(window.__jrBadCase ? [{ k: 'Case', t: 'Applied in Madeup v Nobody.' }] : []), facts: '', exam: '' }; }) });
+    }
+    if (text.indexOf('JURIS PLANET NAMES') !== -1) {
+      window.__mock.jrnames = text;
+      var keys = []; text.split('\nAREAS:\n')[1].split('\n').forEach(function (l) { var k = l.split(' — ')[0]; if (k) keys.push(k); });
+      var B = ['lava', 'ice', 'crystal', 'storm', 'toxic', 'desert'];
+      return JSON.stringify({ planets: keys.map(function (k, i) { return { key: k, name: 'Mockworld ' + String.fromCharCode(65 + i % 26) + String.fromCharCode(97 + ((i / 26) | 0)), vibe: 'Quiet storms over glass seas', biome: B[i % B.length], colours: ['#102030', '#40a0ff', '#ffd040'], ring: i % 4 === 0 }; }) });
+    }
     if (text.indexOf('SORTING GAME CHECK') !== -1) { window.__mock.sortcheck = text; if (window.__sortBadMany) { var nb = (text.match(/^\d+\. \[S/gm) || []).length, bb = []; for (var q = 1; q < nb; q += 2) bb.push({ i: q, reason: 'Arguable.' }); return JSON.stringify({ bad: bb }); } return JSON.stringify({ bad: [{ i: 1, reason: 'Arguable either way on these facts.' }] }); }
     if (text.indexOf('SORTING GAME') !== -1) {
       window.__mock.sortgame = text;

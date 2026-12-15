@@ -139,25 +139,35 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   fetches it and saves it with downloads.save. To update a sheet: edit the HTML, check every sheet fits (no overflow, nothing
   under 9pt) and every point is verified online, then MAKE A NEW PDF, upload it, write html + pdf to the db doc (delete the old
   PDF asset). Test: tests/cheat.js.
-- J.U.R.I.S. KNOWLEDGE HUB (`src/js_juris.js`, MAIN edition only, `jrOn`; owner, 15 Dec: "an interactive spider-web brain …
-  like a Jarvis futuristic hub … I grab and interact with ideas that float around … click → something random and different
-  happens … knowledge presented clearly, concisely and accurately"). "Judicial Understanding & Recall Intelligence System":
-  toolbar "🧠 J.U.R.I.S." opens full-screen `#jrRoot` (arc-reactor HUD: navy, cyan #36e0ff, amber; module colours `JR_HUE`).
-  A canvas force graph (`jrStep` physics, `jrDraw`): core → modules → areas (topic before " – ") → topics → cards; children
-  spawn from the parent; amber "synapses" link cards whose text names another card (`jrLinksOf`). Grab, throw (velocity),
-  pan, pinch/wheel zoom. NOTHING SHAKES (owner, 15 Dec: "I really hate that everything is shaking … not conducive to
-  learning"): no breathing drift; forces are scaled by `jr.heat` (`jrHeat`: 1 on build, 0.8 on throw/impulse, decays ×0.972 a
-  frame) and below 0.004 every node stops dead; node rings don't spin. tests/juris.js checks 0 px movement once settled.
-  The log text lets clicks through to the bubbles. Camera AUTO-FITS each view (`jr.fit` predicate → `jrFitTo`, room beside/above the panel; a user pan
-  or pinch turns it off; `jr.fitAnchor` centres on the picked card when a topic has too many). ACCURACY: the panel shows ONLY
-  the card's own fields word for word (rule/facts/exam use, citation, ✔ verified) — nothing generated. Test me (hide → Reveal →
-  Knew/Partly/Didn't → `memoryFlash`), Prev/Next, Connected chips, read-aloud with the Claude `tts` capability only (never the
-  device voice), search (`/`), memory-scan colouring (`cardWeakness`), 🎲 surprise (weak card as a test), idle whispers.
-  TRANSITIONS: 12 in `JR_FX` (warp, tunnel, stretch, boomerang, iris, glitch, blackhole, shockwave, flip, rain, shatter, crt),
-  `jrFx` picks at random but never one of the last 3 (`jr.fxLast`), 2.6 s safety finish, reduced motion = instant swap. A new
-  transition must call `done` and leave no stage animations/cover/elements behind. Keys are captured while open (Esc steps back).
-  Test hooks (only when `window.__jrTest`): `__jr`, `__jrW2S`, `__jrHit`, `__jrClick`, `__jrFxNames`; `__jrForceFx` forces one.
-  Test: tests/juris.js.
+- J.U.R.I.S. KNOWLEDGE HUB (`src/js_juris.js`, MAIN edition only, `jrOn`). "Judicial Understanding & Recall Intelligence
+  System": toolbar "🧠 J.U.R.I.S." opens full-screen `#jrRoot`. V1 (15 Dec) was a 2D force-graph "spider-web brain"; the owner
+  hated the shaking. V2 (owner, 15 Dec: "make the bubbles planets … the most high-definition cool looking 3D graphics … realistic
+  … creative planet names based on the topic … alive, things moving between the planets along lines … a galaxy out of a sci-fi
+  movie … fiddly clicking through loads of bubbles … a creative way of clearly and concisely bullet-pointing the information"):
+  A GALAXY drawn with raw WebGL (no library, works offline): `#jrCanvas` = per-pixel shaders (`JR_FS_BG` nebula + parallax stars
+  + module glows; `JR_FS_SUN` plasma suns; `JR_FS_PLANET` 10 procedural biomes `JR_BIOMES` with day/night lit from its sun,
+  clouds, city lights, atmosphere, rings) on billboards; `#jrOver` (2D) draws hyperlanes, ships moving along them, labels (greedy,
+  never overlapping), the core HUD. No WebGL (or `window.__jrNoGL`) → `jrFallbackDraw`. Slow chips: `jr.gq` steps the GL
+  resolution down (never up) when frames average > 42 ms. Layout is deterministic (`jrLayout`): the core, each MODULE = a sun
+  (star system), each AREA (topic before " – ") = a planet on orbit rings, each TOPIC = a moon (only around the focused planet).
+  NOTHING SHAKES: planets stand still (only their surfaces spin); a grabbed planet springs home and snaps to exactly 0.
+  PLANET NAMES: fallback names from a regex table (`JR_THEMES`, e.g. negligence → Breachmoor); once per session "JURIS PLANET NAMES"
+  (quick tier) invents names/vibe/biome/colours (never real planets or names from films/games/books) → `jrmeta/planets` {list, at}
+  (or localStorage `lawRevisionApp.v1.jrplanets`). UI (two clicks to any card): click a planet → its console lists EVERY topic
+  and card (`<details>` per topic, a filter box, 🎯 Test me); ☰ star map drawer (`#jrMap`: systems → planets → topics → cards);
+  `/` search over planets, topics and cards; breadcrumbs; Esc steps back. BRIEFINGS (`jrBriefHTML`): THE GIST, KEY POINTS / THE
+  PRINCIPLE / WHAT IT SAYS as labelled bullets, WHAT HAPPENED (cases), EXAM MOVE. First the card's own sentences word for word
+  (`jrQuickBrief`), then "JURIS BRIEFING" (quick tier, a batch of the card + up to 5 siblings; HARD RULES: only the card) →
+  "JURIS BRIEFING CHECK" (default tier, strict; fixes + missing points applied) → local guard (`jrBriefClean`: words clipped, a
+  line naming an "X v Y" case or a section/article number not on the card is dropped) → saved `jrbrief/<id>` with `sig` (a changed
+  card re-briefs) and `checked: true` (or localStorage `lawRevisionApp.v1.jrbriefs`). A failed check = shown "not double-checked
+  yet", not saved. "📄 Full card" always shows the card verbatim. Test me (hide → Reveal → Knew/Partly/Didn't → `memoryFlash`),
+  Prev/Next, Connected chips, read-aloud with the Claude `tts` capability only (never the device voice), memory-scan tint
+  (`cardWeakness`), 🎲 surprise, idle whispers. TRANSITIONS: 12 in `JR_FX` (warp, tunnel, stretch, boomerang, iris, glitch,
+  blackhole, shockwave, flip, rain, shatter, crt) when flying to another planet; random, never one of the last 3; a new one must
+  call `done` and leave nothing behind. Test hooks (only when `window.__jrTest`): `__jr`, `__jrW2S`, `__jrHit`, `__jrClick`,
+  `__jrFxNames`, `__jrCards`, `__jrGo` {planet, card, home}; `__jrForceFx`. Mock flags `__jrBadCase`, `__jrCheckFail`.
+  Test: tests/juris.js (WebGL and fallback; SwiftShader is slow, so the run takes ~2-3 min).
 - Explainer videos (`src/js_video.js` player/script/storage, `src/js_vdart.js` drawing): an ELI5 animated "video" on a topic (cards with
   that topic) or a typed concept (best-matching cards, max 40). ONE `sample.json` call (modelTier default) writes the whole script:
   scenes of kind title / hypo / principle / steps / case / roundup / compare / quiz / apply / recap, each with spoken `narration`, a short
