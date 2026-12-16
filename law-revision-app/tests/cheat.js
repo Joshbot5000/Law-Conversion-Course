@@ -64,6 +64,18 @@ const DOC = { id: 'cs-test', title: 'Made-up cheat sheet', module: 'tort', pages
   ok(/MADE-UP FLOWCHART POSTERS/.test(await page.frameLocator('#chFrame').locator('h1').textContent()), 'the flowchart posters open in the window');
   ok(!(await page.$('#rnFoot [data-rn="chbig"]')) && /on A4 \(the pages/.test(await page.textContent('#rnBody')), 'no Big poster button and an A4 print tip');
   await page.click('[data-rn="list"]'); await page.waitForTimeout(200);
+  // A document stored in parts (cheatpart/<id>-n) is joined when it is opened.
+  await page.evaluate(async () => { const db = await window.claude.use('db');
+    await db.collection('cheatpart').doc('fp-big-1').set({ id: 'fp-big', i: 1, html: '<h2>PART TWO</h2>' });
+    await db.collection('cheatpart').doc('fp-big-2').set({ id: 'fp-big', i: 2, html: '<h3>PART THREE</h3></body></html>' });
+    await db.collection('cheatsheet').doc('fp-big').set({ id: 'fp-big', kind: 'flow', title: 'Made-up big flowcharts', module: 'criminal', pages: 24, more: 2,
+      updatedAt: '2026-01-02T00:00:00Z', html: '<!doctype html><html><body><h1>PART ONE</h1>' }); });
+  await page.waitForSelector('#rnBody [data-rn="chopen"][data-id="fp-big"]', { timeout: 5000 });
+  await page.click('#rnBody [data-rn="chopen"][data-id="fp-big"]'); await page.waitForSelector('#chFrame');
+  const fb = page.frameLocator('#chFrame');
+  await fb.locator('h3').waitFor({ timeout: 5000 });
+  ok(/PART ONE/.test(await fb.locator('h1').textContent()) && /PART TWO/.test(await fb.locator('h2').textContent()) && /PART THREE/.test(await fb.locator('h3').textContent()), 'a document stored in parts is joined when opened');
+  await page.click('[data-rn="list"]'); await page.waitForTimeout(200);
   ok(errs.length === 0, 'no page errors ' + errs.join(' | '));
   await b.close();
 })();

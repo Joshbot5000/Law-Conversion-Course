@@ -219,7 +219,9 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   Built by Claude Code from the SAME `bpflow` svgs (content unchanged): contents page, one card per flowchart (FLOWCHART n, title,
   textbook page, "On your poster: <heading>"), packed in figure order onto portrait A4 pages (landscape only for a chart too wide),
   each page's charts scaled up together to fill it (max ×1.4), checked for overflow and overlap. Listed in their own "▦ Flowchart
-  posters" section under the cheat sheets (View / ⬇ PDF / ⬇ HTML; no Big poster). CONTENT never in this repo. Test: tests/cheat.js.
+  posters" section under the cheat sheets (View / ⬇ PDF / ⬇ HTML; no Big poster). A db record holds at most 256 KB, so a bigger
+  document keeps the rest of its html in `cheatpart/<id>-1 … -<more>` {id, i, html} with `more` on the main doc (`cheatFull` joins
+  them on View / ⬇ HTML; fp-criminal has more: 2). When updating, rewrite every part. CONTENT never in this repo. Test: tests/cheat.js.
   CHECKLIST (owner, 16 Dec: "a checklist for each topic within the module … key principles … key cases and statutes/key sections …
   drop down menu within the big posters … tick off each part … save … remembers what I have done"; `src/js_bpcheck.js`).
   `bigPosterChecklist` (stringified, injected after the whiteboard; the engine calls `window.__bpCk(api)`): "✅ Checklist" in the top

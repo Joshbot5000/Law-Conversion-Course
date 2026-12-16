@@ -15,13 +15,39 @@
       kind: d.kind === 'flow' ? 'flow' : 'sheet',
       pages: Math.max(1, Math.min(d.kind === 'flow' ? 80 : 6, Number(d.pages) || 1)), updatedAt: String(d.updatedAt || ''),
       html: d.html.slice(0, d.kind === 'flow' ? 1500000 : 600000),
+      more: Math.max(0, Math.min(20, Math.floor(Number(d.more) || 0))),
       pdf: typeof d.pdf === 'string' && /^\/_blob\/[0-9a-f]{32}$/.test(d.pdf) ? d.pdf : '' };
+  }
+  /* A document too big for one db record (the limit is 256 KB) keeps the rest of its html in
+     cheatpart/<id>-1 … -<more> {id, i, html}; it is fetched and joined when the document is opened. */
+  ch.full = {};
+  function cheatJoined(c) {
+    var f = c && c.more && ch.full[c.id];
+    if (f && f.at === c.updatedAt) { c.html = f.html; c.more = 0; }
+    return c;
+  }
+  function cheatFull(c) {
+    if (!c.more) return Promise.resolve(c);
+    if (!ch.db) return Promise.reject(new Error('no db'));
+    var gets = [];
+    for (var i = 1; i <= c.more; i++) gets.push(ch.db.collection('cheatpart').doc(c.id + '-' + i).get());
+    return Promise.all(gets).then(function (docs) {
+      var html = c.html;
+      docs.forEach(function (d) {
+        var x = d && d.exists !== false && d.data ? d.data() : null;
+        if (!x || typeof x.html !== 'string') throw new Error('missing part');
+        html += x.html;
+      });
+      ch.full[c.id] = { at: c.updatedAt, html: html };
+      c.html = html; c.more = 0;
+      return c;
+    });
   }
   function startCheatCloud(db) {
     if (!chOn()) return;
     ch.db = db;
     db.collection('cheatsheet').onSnapshot(function (snap) {
-      state.cheats = snap.docs.map(function (d) { return sanitizeCheat(d.data()); }).filter(Boolean)
+      state.cheats = snap.docs.map(function (d) { return cheatJoined(sanitizeCheat(d.data())); }).filter(Boolean)
         .sort(function (a, b) { return a.title.localeCompare(b.title); });
       if (ch.cur) ch.cur = state.cheats.filter(function (c) { return c.id === ch.cur.id; })[0] || null;
       if (!$('#rnModal').hidden && rn.view === 'list') renderRn();
@@ -87,8 +113,14 @@
     var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   }
-  function cheatAction(a, el) {
-    var id = el && el.getAttribute('data-id'), c = state.cheats.filter(function (x) { return x.id === id; })[0];
+  function cheatAction(a, el, got) {
+    var id = el && el.getAttribute('data-id'), c = got || state.cheats.filter(function (x) { return x.id === id; })[0];
+    if (c && c.more && (a === 'chopen' || a === 'chbig' || a === 'chsave')) {
+      toast('Loading…', { timeout: 1500 });
+      return cheatFull(c).then(function (full) { cheatAction(a, el, full); }, function () {
+        toast('It couldn\'t be loaded. Try again in a moment.', { type: 'error' });
+      });
+    }
     if (a === 'chopen' && c) { ch.cur = c; rn.view = 'cheat'; renderRn(); }
     else if (a === 'chbig' && c && c.kind !== 'flow') openBigPoster(c);
     else if (a === 'chsave' && c) saveCheat(c);
