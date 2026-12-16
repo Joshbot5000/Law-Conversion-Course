@@ -94,11 +94,13 @@
     var mod = c.module && MODULE_LABEL[c.module] ? MODULE_LABEL[c.module] : '';
     var cfg = { title: c.title, big: (mod || c.title.replace(/\s*cheat sheet\s*$/i, '')).toUpperCase(), lp: 52 };
     var add = '<script>(' + bigPosterWhiteboard.toString() + ')();<\/script>' +
+      '<script>(' + bigPosterChecklist.toString() + ')();<\/script>' +
       '<script>(' + bigPosterEngine.toString() + ')(' + JSON.stringify(cfg).replace(/</g, '\\u003c') + ');<\/script>';
     return /<\/body>/i.test(c.html) ? c.html.replace(/<\/body>/i, add + '</body>') : c.html + add;
   }
   function openBigPoster(c) {
-    closeBigPoster();
+    closeBigPoster(true);
+    var old = $('#bpOverlayClosing'); if (old && old._fin) old._fin();
     var o = document.createElement('div'); o.id = 'bpOverlay'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', c.title + ' – big poster');
     o.innerHTML = '<iframe id="bpFrame" title="' + esc(c.title) + ' – big poster" sandbox="allow-scripts"></iframe>' +
       '<button type="button" class="bp-close" id="bpClose" aria-label="Close the big poster" title="Close (Esc)">✕</button>';
@@ -108,10 +110,18 @@
     f.addEventListener('load', function () { try { f.focus(); } catch (e) { /* fine */ } });
     $('#bpClose').addEventListener('click', closeBigPoster);
   }
-  function closeBigPoster() {
+  // Closing never loses an edit: the frame is asked to send everything still waiting (a note being typed, a stroke just drawn,
+  // ticks) and is only removed once it says it has ('flushed'), or after 2 s. The overlay disappears at once.
+  function closeBigPoster(now) {
     var o = $('#bpOverlay'); if (!o) return;
-    bpbClose();
-    o.remove(); document.documentElement.classList.remove('bp-lock');
+    var f = $('#bpFrame'), done = false;
+    function fin() { if (done) return; done = true; if (bpb.frame === f) bpbClose(); o.remove(); }
+    document.documentElement.classList.remove('bp-lock');
+    if (now === true || !f || !bpb.ready || bpb.frame !== f) return fin();
+    o.id = 'bpOverlayClosing'; f.id = 'bpFrameClosing'; o.style.display = 'none'; o._fin = fin;
+    bpb.onFlushed = fin;
+    try { f.contentWindow.postMessage({ bp: 'flush' }, '*'); } catch (e) { return fin(); }
+    setTimeout(fin, 2000);
   }
   window.addEventListener('message', function (e) {
     var f = $('#bpFrame');

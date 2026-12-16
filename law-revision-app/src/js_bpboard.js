@@ -138,6 +138,7 @@
       function layout() { var ph = api.phone(); api.topX = ph ? 48 : 0; api.leftX = ph ? 0 : 52; }
       layout(); win.addEventListener('resize', function () { layout(); placeMenu(); });
       var toastT = null;
+      api.toast = function (m) { toast(m, 3500); };
       function toast(m, ms) { var t = $('wbToast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('on'); }, ms || 3200); }
 
       /* ---------- drawing items ---------- */
@@ -286,8 +287,17 @@
           delete putT[id];
           if (items[id]) { var it = clone(items[id]); if (it.chk && it.chk.v === 'busy') delete it.chk; send({ bp: 'put', item: it }); }
           else send({ bp: 'del', id: id });
-        }, 450);
+        }, 120);
       }
+      // Send everything still waiting at once (the app asks before the poster closes; also when the page is hidden).
+      api.flushWb = function () {
+        if (editing) finishEdit();
+        Object.keys(putT).forEach(function (id) {
+          clearTimeout(putT[id]); delete putT[id];
+          if (items[id]) { var it = clone(items[id]); if (it.chk && it.chk.v === 'busy') delete it.chk; send({ bp: 'put', item: it }); }
+          else send({ bp: 'del', id: id });
+        });
+      };
       var saveState = '';
       function status(s) { if (s) saveState = s; var el = $('wbSave'); el.textContent = saveState === 'err' ? '⚠ Not saved' : Object.keys(putT).length || saveState === 'busy' ? 'Saving…' : saveState === 'ok' ? '✓ Saved' : ''; el.title = saveState === 'err' ? 'Your last change could not be saved. Check your connection; it will try again with your next change.' : ''; }
 
@@ -747,6 +757,7 @@
   function bpbOpen(c, frame) {
     bpbClose();
     bpb = { c: c, frame: frame, ready: false, q: [], known: {}, loaded: false, unsub: null, local: null };
+    bpckOpen(c);
     var db = ch.db;
     if (db) {
       try {
@@ -767,16 +778,24 @@
   }
   function bpbClose() {
     if (bpb.unsub && typeof bpb.unsub === 'function') try { bpb.unsub(); } catch (e) { /* fine */ }
-    if (bpb.ctls) bpb.ctls.forEach(function (a) { try { a.abort(); } catch (e) { /* fine */ } });
+    // Fact checks and explanations still running are NOT cancelled: they finish and are saved straight to the db (bpbLate).
+    bpckStop();
     bpb = { c: null, frame: null };
   }
-  function bpbWrite(m) {
-    var c = bpb.c; if (!c) return;
+  // Every change is written at once; a failed write is retried (2 s, 5 s, 15 s, 30 s…) unless a newer change to the same item has
+  // been sent since. Retries keep going after the poster is closed.
+  var bpbSeq = {};
+  function bpbWrite(m, cc, tries) {
+    var c = cc || bpb.c; if (!c) return;
     var it = m.bp === 'put' ? sanitizeBpItem(m.item) : null, id = m.bp === 'put' ? it && it.id : String(m.id || '');
     if (!id || !/^[a-z0-9]{4,40}$/i.test(id)) return;
     if (ch.db) {
+      var key = c.id + '/' + id, n = tries || 0, seq = n ? bpbSeq[key] : (bpbSeq[key] = (bpbSeq[key] || 0) + 1);
       var ref = ch.db.collection('bpboard/' + c.id + '/items').doc(id);
-      (it ? ref.set(it) : ref.delete()).then(function () { bpbSend({ bp: 'saved' }); }, function () { bpbSend({ bp: 'saveerr' }); });
+      (it ? ref.set(it) : ref.delete()).then(function () { if (bpb.c === c) bpbSend({ bp: 'saved' }); }, function () {
+        if (bpb.c === c) bpbSend({ bp: 'saveerr' });
+        if (n < 8) setTimeout(function () { if (bpbSeq[key] === seq) bpbWrite(m, c, n + 1); }, [2000, 5000, 15000, 30000][Math.min(n, 3)]);
+      });
     } else if (bpb.local) {
       if (it) bpb.local[id] = it; else delete bpb.local[id];
       try { localStorage.setItem(bpbKey(c.id), JSON.stringify(bpb.local)); bpbSend({ bp: 'saved' }); } catch (e) { bpbSend({ bp: 'saveerr' }); }
@@ -806,8 +825,19 @@
   function bpbSample(prompt, ctl) {
     return claudeCaps.sample.json(prompt, { cache: false, signal: ctl.signal });
   }
-  function bpbCheck(m) {
-    var c = bpb.c;
+  // A result that arrives after the poster was closed goes straight onto the saved item.
+  function bpbLate(c, id, fn, then) {
+    var db = ch.db; if (!db || !id || !/^[a-z0-9]{4,40}$/i.test(String(id))) return;
+    var ref = db.collection('bpboard/' + c.id + '/items').doc(String(id));
+    ref.get().then(function (s) {
+      if (!s || !s.exists) return;
+      var it = fn(s.data() || {}); if (!it) return;
+      it.at = Date.now(); it = sanitizeBpItem(it); if (!it) return;
+      return ref.set(it).then(function () { if (then) then(); });
+    }).then(null, function () { /* the next open shows the note as it was */ });
+  }
+  function bpbCheck(m, cc) {
+    var c = cc || bpb.c;
     if (!claudeCaps.sample) return bpbSend({ bp: 'checkfail', id: m.id, msg: 'Fact-checking needs Claude, which isn\'t available here.' });
     var text = String(m.text || '').slice(0, 4000), mm = { text: text, ctx: String(m.ctx || '').slice(0, 5000) }, cards = bpbCards(text);
     var ctl = new AbortController(); (bpb.ctls = bpb.ctls || []).push(ctl);
@@ -815,7 +845,7 @@
       var first = bpbNorm(r1, cards);
       return bpbSample(bpbCheckPrompt(mm, cards, r1), ctl).then(function (r2) { var f = bpbNorm(r2, cards); f.double = true; return f; }, function () { first.double = false; return first; });
     }).then(function (res) {
-      if (bpb.c !== c) return;
+      if (bpb.c !== c) return bpbLate(c, m.id, function (it) { if (it.s !== text) return null; res.txt = text; res.at = Date.now(); it.chk = res; return it; });
       bpbSend({ bp: 'checked', id: m.id, text: text, res: res });
     }, function (err) {
       if (bpb.c !== c) return;
@@ -832,8 +862,12 @@
       '\n\nRULES\n- Use ONLY what is in the poster text and the cards above. Do not add any rule, case, section, date or example of law that is not in them.\n- If it is an acronym, say what each letter means and how to use it in an answer.\n- 50-100 words. You may use a short everyday example, as long as it adds no new law.\n- End with one line starting "Exam tip:" taken from the poster or the cards.\n\nReply with JSON only: {"text":"…","cards":["ids of cards used"]}';
     var ctl = new AbortController(); (bpb.ctls = bpb.ctls || []).push(ctl);
     bpbSample(p, ctl).then(function (r) {
-      if (bpb.c !== c) return;
       var t = r && typeof r.text === 'string' ? r.text.trim() : '';
+      if (bpb.c !== c) {
+        // Closed while Claude was writing: put the explanation on the note it made, then check it as usual.
+        if (t) bpbLate(c, m.id, function (it) { if (!it.ai || it.s) return null; it.s = t.slice(0, 2000); delete it.chk; return it; }, function () { bpbCheck({ id: m.id, text: t.slice(0, 2000), ctx: m.ctx }, c); });
+        return;
+      }
       if (!t) throw { code: 'empty' };
       bpbSend({ bp: 'explained', id: m.id, text: t.slice(0, 2000) });
     }).then(null, function (err) {
@@ -849,6 +883,8 @@
       try { bpb.frame.contentWindow.postMessage({ bp: 'caps', sample: !!claudeCaps.sample, cloud: !!ch.db }, '*'); } catch (x) { /* closed */ }
       var q = bpb.q; bpb.q = []; q.forEach(bpbSend);
     } else if (m.bp === 'put' || m.bp === 'del') bpbWrite(m);
+    else if (m.bp === 'tick') bpckTick(m);
+    else if (m.bp === 'flushed') { if (bpb.onFlushed) bpb.onFlushed(); }
     else if (m.bp === 'check') bpbCheck(m);
     else if (m.bp === 'explain') bpbExplain(m);
   });

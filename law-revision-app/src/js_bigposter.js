@@ -67,6 +67,7 @@
       '.bp-btn{font:600 14px/1 Archivo,system-ui,sans-serif;height:40px;min-width:40px;padding:0 13px;border-radius:999px;border:1.6px solid #16181d;background:#fff;color:#16181d;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.14);display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}',
       '.bp-btn:hover{border-color:' + ORG + '}',
       '.bp-btn:disabled{opacity:.4;cursor:default}',
+      '.bp-btn[hidden]{display:none}',
       '.bp-btn.pri{background:' + BLUE + ';border-color:' + BLUE + ';color:#fff}',
       '.bp-search{display:flex;align-items:center;gap:4px;background:#fff;border:1.6px solid #16181d;border-radius:999px;height:40px;padding:0 4px 0 14px;flex:1;max-width:420px;min-width:0;box-shadow:0 2px 10px rgba(0,0,0,.14)}',
       '.bp-search input{border:0;outline:0;font:500 15px Archivo,system-ui,sans-serif;flex:1;min-width:0;background:transparent;color:#16181d;padding:0}',
@@ -185,7 +186,7 @@
     ui.innerHTML = '<div id="bpTop" class="bp-ui"><span class="bp-title">' + esc(title) + '</span>' +
       '<label class="bp-search"><span aria-hidden="true">🔍</span><input id="bpQ" type="search" placeholder="Search the poster" autocomplete="off" enterkeyhint="search" aria-label="Search the poster"><span id="bpCount"></span>' +
       '<button type="button" class="bp-btn" id="bpPrev" aria-label="Previous match" disabled>▲</button><button type="button" class="bp-btn" id="bpNext" aria-label="Next match" disabled>▼</button></label>' +
-      '<span class="bp-sp"></span><button type="button" class="bp-btn" id="bpIdx">☰<span class="l"> Index</span></button></div>' +
+      '<span class="bp-sp"></span><button type="button" class="bp-btn" id="bpCkB" hidden>✅<span class="l"> Checklist</span></button><button type="button" class="bp-btn" id="bpIdx">☰<span class="l"> Index</span></button></div>' +
       '<div id="bpZoom" class="bp-ui"><button type="button" class="bp-btn" id="bpIn" aria-label="Zoom in">+</button><button type="button" class="bp-btn" id="bpOutZ" aria-label="Zoom out">−</button><button type="button" class="bp-btn" id="bpFit" aria-label="Whole poster" title="Whole poster">⤢</button></div>' +
       '<div id="bpMini" class="bp-ui" aria-label="Map of the poster"></div>' +
       '<div id="bpCrumb" class="bp-ui off"><span id="bpWhere"></span><button type="button" class="bp-btn pri" id="bpBack">◀ Out</button></div>' +
@@ -491,7 +492,7 @@
       else h = caseList().map(function (c, i) { return '<button type="button" data-case="' + i + '">' + esc(c.name) + (c.els.length > 1 ? '<span class="cnt">' + c.els.length + ' places</span>' : '') + '</button>'; }).join('') || '<p>No cases found.</p>';
       L.innerHTML = h; L.scrollTop = 0;
     }
-    function openIdx(on) { $('bpDrawer').classList.toggle('open', on); if (on) renderList(); }
+    function openIdx(on) { $('bpDrawer').classList.toggle('open', on); if (on) { renderList(); if (api.closeCk) api.closeCk(); } }
     $('bpIdx').addEventListener('click', function () { openIdx(!$('bpDrawer').classList.contains('open')); });
     $('bpDClose').addEventListener('click', function () { openIdx(false); });
     [].slice.call(d.querySelectorAll('.bp-tabs button')).forEach(function (b) {
@@ -547,7 +548,9 @@
       api.BW = BW; api.BH = BH; api.txt = txt; api.esc = esc; api.stopAnim = stopAnim; api.toBoard = toBoard; api.hero = hero; api.title = title;
       api.chainFor = chainFor; api.goLevel = goLevel; api.renderList = function () { if ($('bpDrawer').classList.contains('open') && tab === 'mine') renderList(); };
       api.openIdx = openIdx; api.cfg = cfg;
+      api.search = function (q) { var i = $('bpQ'); i.value = q; i._q = q; clearTimeout(qT); find(q); if (hits.length) showHit(0); return hits.length; };
       if (typeof win.__bpWb === 'function') win.__bpWb(api);
+      if (typeof win.__bpCk === 'function') win.__bpCk(api);
       win.__bp.api = api;
       try { win.parent.postMessage({ bp: 'ready' }, '*'); } catch (x) { /* fine */ }
     }

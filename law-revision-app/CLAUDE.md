@@ -165,7 +165,7 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   ENGINE HOOKS (js_bigposter.js `api`): `hook.down/move/up/cancel/tap/key/esc` see gestures first; `topX/leftX` make room for the
   toolbar; `onApply`; `mineHTML/goMine`; the dotted table moves with the camera. STORAGE: one db doc per item,
   `bpboard/<cheat id>/items/<item id>` {id, t pen|hl|arrow|box|ell|note|text|stk, c, p | x y w fs s f ai src | k sz lb, z, at, chk}
-  (`sanitizeBpItem`), written 450 ms after a change (frame → 'put'/'del' message → `bpbWrite`); `onSnapshot` sends 'items' (merge by
+  (`sanitizeBpItem`), written ~120 ms after a change (frame → 'put'/'del' message → `bpbWrite`; a failed write is retried at 2/5/15/30 s unless a newer change to that item was sent); `onSnapshot` sends 'items' (merge by
   `at`) and 'gone' (deleted elsewhere), so devices stay in sync. No db → localStorage `lawRevisionApp.v1.bpboard.<id>`. Writing here is
   the owner's request. FACT CHECK (`bpbCheck`): "POSTER NOTE FACT CHECK" (note + the poster text near it and matching it
   (`contextFor`) + up to 5 cards from `vdSearch`) → "POSTER NOTE FACT CHECK REVIEW" (checks the checker) → {v correct|partly|wrong|
@@ -174,6 +174,29 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   was checked against, and a plain warning that general-knowledge points should be confirmed (the page can't browse). 💡 EXPLAIN
   (`bpbExplain`, "POSTER EXPLAIN"): tap a point → a blue note "💡 Claude explains" written ONLY from the poster + cards (50-100
   words, ends "Exam tip:"), then fact-checked like any note. Mock flags `__bpCheckFail`. Test: tests/bpboard.js (laptop + phone).
+  NEVER LOSE AN EDIT (owner, 16 Dec: "any time I come back to the poster … it will remember the changes … they won't
+  disappear"): `closeBigPoster` hides the overlay at once, posts {bp:'flush'}; the frame (`flushAll` in js_bpcheck.js: finishes a
+  note being typed via `api.flushWb`, sends every waiting put/del and ticks) answers 'flushed' and only then is the frame removed
+  (2 s fallback). Also flushed on pagehide / visibility hidden. Fact checks and 💡 explanations still running when the poster closes are
+  NOT cancelled: `bpbLate` writes the result straight onto the saved item (check only if the note's text is unchanged).
+  CHECKLIST (owner, 16 Dec: "a checklist for each topic within the module … key principles … key cases and statutes/key sections …
+  drop down menu within the big posters … tick off each part … save … remembers what I have done"; `src/js_bpcheck.js`).
+  `bigPosterChecklist` (stringified, injected after the whiteboard; the engine calls `window.__bpCk(api)`): "✅ Checklist" in the top
+  bar (shows %; hidden when no list) → drawer `#ckDrawer`: overall progress, filter box, "Hide ticked", "Open all", a `<details>` per
+  unit (Unit n · title · x/y + bar) with Key principles / Key cases / Key statutes & sections (x/y each), tick boxes (crossed through
+  when ticked), "📍" for cases/statutes the poster mentions (`placeFor`: full name, name with year, "Surname [year]", first party;
+  statutes: Act name or initials + year) → `api.search` (engine) finds and flies to it, "Untick this unit" (tap twice). Open units
+  remembered (localStorage when allowed). CONTENT (owner's, never in this repo) = db `bpcheck/<cheat id>` {id, module, title,
+  units[{id e.g. to1, n, title, p[{id to1p01, t}], c[{id to1c01, name, pt}], s[{id to1s01, name, pt}]}]} (`bpckClean`). Written by
+  Claude Code from the verified cheat sheets + the owner's cards (units: tort = the owner's Units 1-8; contract = textbook ch 1-8;
+  criminal = textbook ch 2-6, 9-15 as Units 1-12), statutes checked on legislation.gov.uk. Keep item ids stable when editing
+  (ticks are keyed by them). TICKS = `bpticks/<cheat id>` {id, t:{itemId: true|false}, at}: merge `update`, and only if the doc
+  is missing (`get` says so) a `set` — never overwrite ticks; queued and retried every 4 s; live via a `bpticks` collection snapshot
+  (`ckt` message keeps ticks not yet saved). Messages: app → frame 'ck' {list, ticks}, 'ckt', 'cksaved', 'ckerr', 'flush'; frame →
+  app 'tick' {t}, 'flushed'. Test hooks `window.__bpck`. Mock flags `__failSets` (bpboard sets fail), `__sampleDelay`.
+  Test: tests/bpcheck.js (laptop + phone; made-up list).
+  CORRECTION (16 Dec): the tort sheet said Harrison v Michelin was "not liable"; the employer WAS liable (larking about while doing
+  the job). Fixed on the sheet (html + new PDF asset) and in the checklist.
 - J.U.R.I.S. KNOWLEDGE HUB (`src/js_juris.js`, MAIN edition only, `jrOn`). "Judicial Understanding & Recall Intelligence
   System": toolbar "🧠 J.U.R.I.S." opens full-screen `#jrRoot`. V1 (15 Dec) was a 2D force-graph "spider-web brain"; the owner
   hated the shaking. V2 (owner, 15 Dec: "make the bubbles planets … the most high-definition cool looking 3D graphics … realistic

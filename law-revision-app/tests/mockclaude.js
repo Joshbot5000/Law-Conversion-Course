@@ -36,7 +36,7 @@
     return {
       id: p.split('/').pop(), path: p,
       get: function () { var has = p in store; var d = has ? JSON.parse(JSON.stringify(store[p])) : undefined; return delay().then(function () { return { id: p.split('/').pop(), exists: has, data: function () { return d; } }; }); },
-      set: function (d) { var s = JSON.stringify(d); window.__mock.writes.push(['set', p, s.length]); if (s.length > 262144) return Promise.reject({ code: 'invalid_argument', message: 'too big' }); store[p] = JSON.parse(s); save(); notify(c); return delay(); },
+      set: function (d) { if (window.__failSets > 0 && p.indexOf('bpboard/') === 0) { window.__failSets--; return delay().then(function () { throw { code: 'unavailable', message: 'made-up failure' }; }); } var s = JSON.stringify(d); window.__mock.writes.push(['set', p, s.length]); if (s.length > 262144) return Promise.reject({ code: 'invalid_argument', message: 'too big' }); store[p] = JSON.parse(s); save(); notify(c); return delay(); },
       update: function (d) { window.__mock.writes.push(['update', p, JSON.stringify(d).length]); if (!(p in store)) return Promise.reject({ code: 'invalid_argument', message: 'missing' }); merge(store[p], JSON.parse(JSON.stringify(d))); save(); notify(c); return delay(); },
       delete: function () { window.__mock.writes.push(['delete', p]); delete store[p]; save(); notify(c); return delay(); }
     };
