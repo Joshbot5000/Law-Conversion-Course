@@ -61,7 +61,16 @@ const PFX = 'bpboard/cs-test/items/';
     // Pen.
     await fr.click('#wbBar [data-tool="pen"]');
     const li = await scr('.sheet[data-bp-id="s2"] .col:nth-child(2) li');
-    await drag([[li.x - 40, li.y + 30], [li.x, li.y + 50], [li.x + 40, li.y + 30], [li.x + 60, li.y + 60]]);
+    // Live ink: the line is on screen while the pen is still down (drawn on the ink canvas, no waiting for the pen to lift).
+    const inkPx = () => fr.evaluate(() => { const c = document.querySelector('#wbInk'); const a = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < a.length; i += 16) if (a[i]) n++; return n; });
+    if (phone) { await touch('touchStart', [[li.x - 40, li.y + 30]]); await touch('touchMove', [[li.x, li.y + 50]]); await touch('touchMove', [[li.x + 40, li.y + 30]]); }
+    else { await page.mouse.move(li.x - 40, li.y + 30); await page.mouse.down(); await page.mouse.move(li.x, li.y + 50, { steps: 3 }); await page.mouse.move(li.x + 40, li.y + 30, { steps: 3 }); }
+    const live = await inkPx();
+    ok(live > 20 && (await fr.evaluate(() => Object.keys(__bpwb.items).length)) === 0, tag + ': the ink appears while the pen is still moving (' + live + ' px), before it is saved');
+    if (phone) { await touch('touchMove', [[li.x + 60, li.y + 60]]); await touch('touchEnd', []); }
+    else { await page.mouse.move(li.x + 60, li.y + 60, { steps: 3 }); await page.mouse.up(); }
+    await fr.waitForTimeout(120);
+    ok((await inkPx()) === 0 && (await fr.evaluate(() => document.querySelectorAll('#wbSvg path').length)) === 1, tag + ': when the pen lifts it becomes a saved drawing (the live ink is cleared)');
     let its = await fr.evaluate(() => Object.values(__bpwb.items));
     ok(its.length === 1 && its[0].t === 'pen' && its[0].p.length >= 4, tag + ': the pen draws a line');
     await settle();
@@ -76,44 +85,81 @@ const PFX = 'bpboard/cs-test/items/';
       await fr.evaluate(() => { __bp.tap('.sheet[data-bp-id="s2"] .col:nth-child(2) h3'); }); await fr.waitForTimeout(80);
     }
 
-    // Sticky note: tap to place, type, done.
+    // Note marker: tap the spot, type the note in the box beside it (not on the poster), done.
     await fr.click('#wbBar [data-tool="note"]');
     const h3 = await scr('.sheet[data-bp-id="s2"] .col:nth-child(2) h3:nth-of-type(2)');
     await tapAt(h3.x, h3.y + 40);
-    await fr.waitForSelector('textarea.wb-ed');
-    await fr.type('textarea.wb-ed', 'Madeup v Example 2 was decided in 1066 about widgets.');
-    await fr.press('textarea.wb-ed', 'Escape');
-    its = await fr.evaluate(() => Object.values(__bpwb.items).filter(i => i.t === 'note'));
-    ok(its.length === 1 && /1066/.test(its[0].s), tag + ': a sticky note holds what you typed');
+    await fr.waitForSelector('#wbPop textarea');
+    await fr.type('#wbPop textarea', 'Madeup v Example 2 was decided in 1066 about widgets.');
+    await fr.press('#wbPop textarea', 'Escape');
+    its = await fr.evaluate(() => Object.values(__bpwb.items).filter(i => i.t === 'mk'));
+    ok(its.length === 1 && /1066/.test(its[0].s) && its[0].m === 'ast', tag + ': a note marker (✱ first) holds what you typed');
     ok(await fr.evaluate(() => __bpwb.tool()) === 'move', tag + ': after placing a note you are back to moving');
     const noteId = its[0].id;
+    const mkBox = await scr('.wb-mk[data-id="' + noteId + '"]');
+    ok(mkBox.w <= 32 && mkBox.h <= 32 && !(await fr.evaluate(() => /1066/.test(document.querySelector('#bpBoard').textContent))), tag + ': on the poster it is only a small marker (' + Math.round(mkBox.w) + 'px); the words are not on the poster');
     await settle();
-    ok((await stored()).some(i => i.id === noteId && /1066/.test(i.s)), tag + ': the note is saved to the database');
+    ok((await stored()).some(i => i.id === noteId && i.t === 'mk' && /1066/.test(i.s)), tag + ': the note is saved to the database');
+    // Hidden until you tap the marker; tap elsewhere and it hides again.
+    const pr = await scr('#wbPop'), W = await fr.evaluate(() => innerWidth);
+    await tapAt(W * 0.7, pr.t > 330 ? pr.t - 50 : pr.t + pr.h + 50); await fr.waitForTimeout(80);
+    ok(await fr.isHidden('#wbPop'), tag + ': tapping anywhere else hides the note');
+    await tapAt(mkBox.x, mkBox.y); await fr.waitForTimeout(80);
+    ok(await fr.isVisible('#wbPop') && /1066/.test(await fr.textContent('#wbPop .mb')), tag + ': tapping the marker reveals the note');
+    await tapAt(mkBox.x, mkBox.y); await fr.waitForTimeout(80);
+    ok(await fr.isHidden('#wbPop'), tag + ': tapping it again hides it');
+    // Zooming keeps markers the same small size on screen.
+    const k1 = await fr.evaluate(() => __bp.view.k);
+    await fr.evaluate(() => { const a = __bp.api; a.view.k *= 0.5; a.apply(); });
+    const mk2 = await scr('.wb-mk[data-id="' + noteId + '"]');
+    await fr.evaluate((k) => { const a = __bp.api; a.view.k = k; a.apply(); }, k1);
+    ok(Math.abs(mk2.w - mkBox.w) < 1.5, tag + ': markers stay the same size when you zoom');
+    // A second note gets a different shape; delete it from its box.
+    await fr.click('#wbBar [data-tool="note"]');
+    await tapAt(h3.x + 50, h3.y + 70);
+    await fr.waitForSelector('#wbPop textarea');
+    await fr.type('#wbPop textarea', 'Second note.');
+    await fr.click('#wbPop [data-k="done"]');
+    const sec = await fr.evaluate(() => Object.values(__bpwb.items).filter(i => i.t === 'mk' && i.s === 'Second note.')[0]);
+    ok(sec && sec.m !== 'ast', tag + ': the next note gets a different shape (' + (sec && sec.m) + ')');
+    await fr.click('#wbPop [data-k="del"]');
+    ok(!(await fr.evaluate((id) => !!__bpwb.items[id], sec.id)) && await fr.isHidden('#wbPop'), tag + ': 🗑 in the box deletes a note');
+    // An old big sticky note (from before markers) still loads and can be made into a marker.
+    await page.evaluate(async () => { const db = await window.claude.use('db'); await db.collection('bpboard/cs-test/items').doc('woldnote1').set({ id: 'woldnote1', t: 'note', c: 'yellow', x: 200, y: 200, w: 300, fs: 20, s: 'An old big note', at: Date.now() - 1000 }); });
+    await fr.waitForFunction(() => __bpwb.items.woldnote1, null, { timeout: 4000 });
+    ok(await fr.isVisible('.wb-note[data-id="woldnote1"]'), tag + ': old big sticky notes still load');
+    await fr.evaluate(() => __bpwb.select('woldnote1'));
+    await fr.click('#wbMenu [data-m="tomk"]');
+    await settle();
+    ok(await fr.evaluate(() => __bpwb.items.woldnote1.t === 'mk' && __bpwb.items.woldnote1.s === 'An old big note') && (await stored()).some(i => i.id === 'woldnote1' && i.t === 'mk' && i.m), tag + ': "Make it a marker" shrinks it to a marker, keeping the words');
+    await fr.evaluate(() => { __bpwb.select('woldnote1'); }); await fr.click('#wbPop [data-k="del"]'); await settle();
 
     // Fact check (mock says 1066 is wrong; first check + review = 2 calls).
     await fr.evaluate((id) => __bpwb.select(id), noteId);
-    await fr.click('#wbMenu [data-m="check"]');
-    await fr.waitForSelector('.wb-chk.v-wrong', { timeout: 6000 });
+    await fr.click('#wbPop [data-k="check"]');
+    await fr.waitForSelector('#wbPop .wb-chk.v-wrong', { timeout: 6000 });
     const checks = await page.evaluate(() => window.__mock.bpchecks || []);
     ok(checks.length === 2 && /POSTER NOTE FACT CHECK REVIEW/.test(checks[1]), tag + ': the fact check runs twice (check + independent review)');
     ok(/Madeup v Example 2/.test(checks[0]) && /THE POSTER NEAR THE NOTE/.test(checks[0]), tag + ': it sends the note and the nearby poster text');
-    ok(/✗ Not right/.test(await fr.textContent('.wb-chk')), tag + ': the note shows "✗ Not right"');
+    ok(/✗ Not right/.test(await fr.textContent('#wbPop .wb-chk')) && await fr.isVisible('.wb-mk[data-id="' + noteId + '"] .v-wrong'), tag + ': the note shows "✗ Not right" (and a red dot on its marker)');
     const chk = await fr.evaluate((id) => __bpwb.items[id].chk, noteId);
     ok(chk.double && chk.cards.length === 0 && chk.refs[0] === 'Madeup v Example 1' && chk.basis.indexOf('general') !== -1, tag + ': the result is double-checked, keeps its authorities, and drops unknown card ids');
-    await fr.click('.wb-chk');
+    await fr.click('#wbPop .wb-chk');
     await fr.waitForSelector('#wbPanel.open');
     const ptxt = await fr.textContent('#wbPBody');
     ok(/Made-up wrong year/.test(ptxt) && /Corrected wording/.test(ptxt) && /general knowledge/.test(ptxt) && /Double-checked/.test(ptxt), tag + ': the panel explains what to change, the corrected wording and what it was checked against');
     await fr.click('#wbPBody [data-p="use"]');
-    ok(/2001/.test(await fr.evaluate((id) => __bpwb.items[id].s, noteId)) && /✓ Looks right/.test(await fr.textContent('.wb-chk')), tag + ': "Use this wording" fixes the note');
     await fr.click('#wbPClose');
+    await fr.evaluate((id) => __bpwb.select(id), noteId);
+    ok(/2001/.test(await fr.evaluate((id) => __bpwb.items[id].s, noteId)) && /✓ Looks right/.test(await fr.textContent('#wbPop .wb-chk')), tag + ': "Use this wording" fixes the note');
     await settle();
     ok((await stored()).some(i => i.id === noteId && i.chk && i.chk.v === 'correct' && /2001/.test(i.s)), tag + ': the fact-check result is saved with the note');
     // Editing the text again makes the badge "changed".
-    await fr.evaluate((id) => __bpwb.startEdit(id), noteId);
-    await fr.type('textarea.wb-ed', ' Extra.');
-    await fr.press('textarea.wb-ed', 'Escape');
-    ok(/Changed/.test(await fr.textContent('.wb-chk')), tag + ': changing a checked note asks you to check it again');
+    await fr.click('#wbPop [data-k="edit"]');
+    await fr.type('#wbPop textarea', ' Extra.');
+    await fr.press('#wbPop textarea', 'Escape');
+    ok(/Changed/.test(await fr.textContent('#wbPop .wb-chk')), tag + ': changing a checked note asks you to check it again');
+    await fr.evaluate(() => __bpwb.select(null));
 
     // Stickers, undo, redo.
     await fr.click('#wbBar [data-tool="stk"]');
@@ -142,7 +188,9 @@ const PFX = 'bpboard/cs-test/items/';
     await fr.waitForFunction(() => Object.values(__bpwb.items).some(i => i.ai && /mock explanation/.test(i.s) && i.chk && i.chk.v === 'correct'), null, { timeout: 8000 });
     const ex = await page.evaluate(() => window.__mock.bpexplain);
     ok(/Opening rule for part 2 of MADE-UP TWO/.test(ex) && /Use ONLY what is in the poster text and the cards/.test(ex), tag + ': 💡 explain sends the tapped point and keeps to the poster and cards');
-    ok(/Claude explains/.test(await fr.textContent('#wbLayer')), tag + ': the explanation is labelled as Claude\'s and fact-checked');
+    const exIt = await fr.evaluate(() => Object.values(__bpwb.items).find(i => i.ai));
+    ok(exIt.t === 'mk' && await fr.isVisible('#wbPop') && /CLAUDE EXPLAINS/.test(await fr.textContent('#wbPop')) && /mock explanation/.test(await fr.textContent('#wbPop .mb')), tag + ': the explanation is a 💡 marker whose box is labelled as Claude\'s and fact-checked');
+    await fr.evaluate(() => __bpwb.select(null));
 
     // Keys (laptop).
     if (!phone) {
@@ -151,12 +199,12 @@ const PFX = 'bpboard/cs-test/items/';
       await page.keyboard.press('Escape'); const t2 = await fr.evaluate(() => __bpwb.tool());
       ok(t1 === 'pen' && t2 === 'move' && await page.$('#bpOverlay'), tag + ': P picks the pen; Esc goes back to moving without closing');
       // Drag a note to move it.
-      const nb = await scr('.wb-note[data-id="' + noteId + '"] .wb-tx');
+      const nb = await scr('.wb-mk[data-id="' + noteId + '"]');
       const x0 = await fr.evaluate((id) => __bpwb.items[id].x, noteId);
       await drag([[nb.x, nb.y], [nb.x + 60, nb.y + 20], [nb.x + 120, nb.y + 30]]);
       await settle();
       const x1 = await fr.evaluate((id) => __bpwb.items[id].x, noteId);
-      ok(x1 > x0 && (await stored()).some(i => i.id === noteId && i.x === x1), tag + ': dragging a note moves it and saves where it is');
+      ok(x1 > x0 && (await stored()).some(i => i.id === noteId && i.x === x1) && await fr.isHidden('#wbPop'), tag + ': dragging a marker moves it and saves where it is (the note stays hidden)');
     }
 
     // Unlimited room: put a sticker far to the right of the poster; the space keeps growing.
@@ -200,7 +248,7 @@ const PFX = 'bpboard/cs-test/items/';
     await fr.waitForFunction((n) => Object.keys(__bpwb.items).length === n, before.split('|').length, { timeout: 4000 }).catch(() => {});
     const after = await fr.evaluate(() => Object.values(__bpwb.items).map(i => i.id + ':' + (i.s || i.k || '')).sort().join('|'));
     ok(before === after && before.split('|').length === 4, tag + ': close and reopen: everything you added is still there (' + before.split('|').length + ' items)');
-    ok(await fr.evaluate((id) => /Changed/.test(document.querySelector('.wb-note[data-id="' + id + '"] .wb-chk').textContent), noteId), tag + ': including the fact-check badges');
+    ok(await fr.evaluate((id) => !!document.querySelector('.wb-mk[data-id="' + id + '"] .v-stale'), noteId), tag + ': including the fact-check badges');
     const writes = await page.evaluate(() => window.__mock.writes.filter(w => w[1] && w[1].indexOf('bpboard/') === 0 && w[0] !== 'delete').map(w => w[2]));
     ok(writes.every(n => n < 40000), tag + ': each saved item is small (' + Math.max.apply(null, writes) + ' bytes max)');
     ok(errs.length === 0, tag + ': no page errors ' + errs.join(' | '));

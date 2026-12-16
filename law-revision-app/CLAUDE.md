@@ -164,7 +164,7 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   items (zoom-out/fit), `api.bnd` = that + 1.2 posters of free space each side (unlimited room that grows). Index tab "✎ Mine".
   ENGINE HOOKS (js_bigposter.js `api`): `hook.down/move/up/cancel/tap/key/esc` see gestures first; `topX/leftX` make room for the
   toolbar; `onApply`; `mineHTML/goMine`; the dotted table moves with the camera. STORAGE: one db doc per item,
-  `bpboard/<cheat id>/items/<item id>` {id, t pen|hl|arrow|box|ell|note|text|stk, c, p | x y w fs s f ai src | k sz lb, z, at, chk}
+  `bpboard/<cheat id>/items/<item id>` {id, t pen|hl|arrow|box|ell|note|text|stk|mk, c, p | x y w fs s f ai src | k sz lb | m s, z, at, chk}
   (`sanitizeBpItem`), written ~120 ms after a change (frame → 'put'/'del' message → `bpbWrite`; a failed write is retried at 2/5/15/30 s unless a newer change to that item was sent); `onSnapshot` sends 'items' (merge by
   `at`) and 'gone' (deleted elsewhere), so devices stay in sync. No db → localStorage `lawRevisionApp.v1.bpboard.<id>`. Writing here is
   the owner's request. FACT CHECK (`bpbCheck`): "POSTER NOTE FACT CHECK" (note + the poster text near it and matching it
@@ -179,6 +179,23 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   note being typed via `api.flushWb`, sends every waiting put/del and ticks) answers 'flushed' and only then is the frame removed
   (2 s fallback). Also flushed on pagehide / visibility hidden. Fact checks and 💡 explanations still running when the poster closes are
   NOT cancelled: `bpbLate` writes the result straight onto the saved item (check only if the note's text is unchanged).
+  LIVE INK (owner, 16 Dec: "a lot more seamless … the delay of the writing appearing … minimal so it feels like I am just
+  writing with a normal pen"): a pen/highlighter stroke is NOT built in the SVG while drawing. `inkPts` takes every point
+  (getCoalescedEvents; also `pointerrawupdate` where it exists, de-duplicated by timeStamp; 0.6 screen-px minimum) and `inkDraw`
+  redraws the stroke at once on `#wbInk` (a canvas over the poster, `desynchronized` 2D context, same quadratic curve as `pathD`)
+  plus a predicted tip (getPredictedEvents, ≤2 points, ≤40 px). On lift it becomes the saved SVG item (RDP 0.3 px) and the canvas
+  is cleared two frames later. A tap on the touch screen's follow-up mousedown is prevented on `#bpVp` (it stole focus from the
+  note box). Test: the first checks in tests/bpboard.js (ink visible before the pen lifts).
+  NOTE MARKERS (owner, 16 Dec: sticky notes "take up a lot of space … put a little marker (an asterix and different shapes for each
+  new one) … type it separately away from the poster … click on the little markers and then reveal the note … hidden again so no
+  space is taken up"): the ✱ tool (key N, was 🗒️ sticky note) places `t:'mk'` {x, y, c (INK), m shape, s, chk, ai, src}. Shapes
+  `MK` (ast, dot, tri, sq, dia, star, heart, plus, hex, moon; 💡 'bulb' for Claude's explanations); a new marker takes the least-used
+  shape after the newest one (`nextShape`) unless one is chosen in the tool options. Markers are 26 px on screen at any zoom
+  (`--ik` = 1/k). The note is typed and read in `#wbPop` (a box beside the marker, outside the poster): tap marker = open, tap
+  again or anywhere else = hidden; Edit, 🔎 Fact-check, verdict chip → panel, colours, ⟳ Shape, 🗑. A verdict dot sits on the marker.
+  `mkEdit`/`mkSave` (empty new = removed; emptied = deleted, undoable). 💡 Explain now makes a 💡 marker (saved at once, so a late
+  explanation lands). Old big notes still load; their menu has "✱ Make it a marker" and the ✱ tool options offer "Turn my N big
+  sticky notes into markers" (one undo step).
   CHECKLIST (owner, 16 Dec: "a checklist for each topic within the module … key principles … key cases and statutes/key sections …
   drop down menu within the big posters … tick off each part … save … remembers what I have done"; `src/js_bpcheck.js`).
   `bigPosterChecklist` (stringified, injected after the whiteboard; the engine calls `window.__bpCk(api)`): "✅ Checklist" in the top

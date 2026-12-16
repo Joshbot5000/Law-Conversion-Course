@@ -138,17 +138,17 @@ const LIST = { id: 'cs-test', module: 'tort', title: 'Made-up checklist', units:
     const h3 = await fr.evaluate(() => { const r = document.querySelector('.sheet[data-bp-id="s2"] .col:nth-child(2) h3:nth-of-type(2)').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
     const off = await page.evaluate(() => { const r = document.querySelector('#bpFrame').getBoundingClientRect(); return { x: r.left, y: r.top }; });
     if (phone) await page.touchscreen.tap(off.x + h3.x, off.y + h3.y + 40); else await page.mouse.click(off.x + h3.x, off.y + h3.y + 40);
-    await fr.waitForSelector('textarea.wb-ed');
-    await fr.type('textarea.wb-ed', 'Typed then closed at once');
+    await fr.waitForSelector('#wbPop textarea');
+    await fr.type('#wbPop textarea', 'Typed then closed at once');
     await close();
     await page.waitForTimeout(700);
     let notes = await page.evaluate(() => Object.keys(window.__mock.store).filter(k => k.indexOf('bpboard/cs-test/items/') === 0).map(k => window.__mock.store[k]));
-    ok(notes.some(n => n.t === 'note' && n.s === 'Typed then closed at once'), tag + ': a note still being typed when the poster closes is saved');
+    ok(notes.some(n => n.t === 'mk' && n.s === 'Typed then closed at once'), tag + ': a note still being typed when the poster closes is saved');
     ok(!(await page.$('#bpOverlayClosing')) && !(await page.$('#bpOverlay')), tag + ': the poster closes fully once everything is sent');
 
     // A fact check still running when the poster closes: the result is saved onto the note.
     fr = await open();
-    const nid = await fr.evaluate(() => Object.values(__bpwb.items).filter(i => i.t === 'note')[0].id);
+    const nid = await fr.evaluate(() => Object.values(__bpwb.items).filter(i => i.t === 'mk')[0].id);
     await page.evaluate(() => { window.__sampleDelay = 400; });
     await fr.evaluate((id) => __bpwb.check(id), nid);
     await fr.waitForTimeout(60);
@@ -158,15 +158,15 @@ const LIST = { id: 'cs-test', module: 'tort', title: 'Made-up checklist', units:
     ok(saved && saved.chk && /correct|partly|wrong|unsure/.test(saved.chk.v) && saved.chk.txt === 'Typed then closed at once', tag + ': a fact check that finishes after closing is saved on the note');
     await page.evaluate(() => { window.__sampleDelay = 0; });
     fr = await open();
-    await fr.waitForSelector('.wb-chk', { timeout: 4000 }).catch(() => {});
+    await fr.waitForSelector('.wb-mk .v', { timeout: 4000 }).catch(() => {});
     ok(await fr.evaluate((id) => !!(__bpwb.items[id] && __bpwb.items[id].chk && __bpwb.items[id].chk.v !== 'busy'), nid), tag + ': and it shows when you come back');
 
     // A failed save is retried.
     await page.evaluate(() => { window.__failSets = 1; });
-    await fr.evaluate((id) => __bpwb.startEdit(id), nid);
-    await fr.waitForSelector('textarea.wb-ed');
-    await fr.type('textarea.wb-ed', ' again');
-    await fr.press('textarea.wb-ed', 'Escape');
+    await fr.evaluate((id) => __bpwb.mkEdit(id), nid);
+    await fr.waitForSelector('#wbPop textarea');
+    await fr.type('#wbPop textarea', ' again');
+    await fr.press('#wbPop textarea', 'Escape');
     await fr.waitForFunction(() => /Not saved/.test(document.getElementById('wbSave').textContent), null, { timeout: 3000 }).catch(() => {});
     ok(/Not saved/.test(await fr.textContent('#wbSave')), tag + ': a failed save says so');
     await page.waitForFunction((id) => { const n = window.__mock.store['bpboard/cs-test/items/' + id]; return n && /again$/.test(n.s); }, nid, { timeout: 6000 }).catch(() => {});

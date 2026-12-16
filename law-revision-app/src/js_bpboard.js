@@ -27,12 +27,17 @@
       var STKMAP = {}; STK.forEach(function (s) { STKMAP[s[0]] = s; });
       var PEN_W = [2, 4, 8], HL_W = [14, 24, 38];
       var TOOLS = [['move', '✋', 'Move & select (V)'], ['pen', '✏️', 'Pen (P)'], ['hl', '🖍️', 'Highlighter (H)'], ['erase', '🧽', 'Eraser (E)'],
-        ['note', '🗒️', 'Sticky note (N)'], ['text', '🔤', 'Text (T)'], ['stk', '⭐', 'Stickers & stars (S)'], ['arrow', '↗️', 'Arrow (A)'],
+        ['note', '✱', 'Note marker (N): a small mark, tap it to read the note'], ['text', '🔤', 'Text (T)'], ['stk', '⭐', 'Stickers & stars (S)'], ['arrow', '↗️', 'Arrow (A)'],
         ['box', '▭', 'Box (B)'], ['explain', '💡', 'Explain a point (X)']];
       var KEYS = { v: 'move', p: 'pen', h: 'hl', e: 'erase', n: 'note', t: 'text', s: 'stk', a: 'arrow', b: 'box', x: 'explain' };
       var items = {}, els = {}, tool = 'move', sel = null, editing = null, undo = [], redo = [], hidden = false, caps = { sample: true, cloud: true };
-      var opt = { pen: { c: 'blue', w: 1 }, hl: { c: 'yellow', w: 1 }, shape: { c: 'orange' }, note: { c: 'yellow' }, text: { c: 'ink' }, stk: 'star' };
+      // Note markers (owner, 16 Dec: "put a little marker (i.e. an asterix and different shapes for each new one) … type it separately
+      // away from the poster … click on the little markers and then reveal the note … hidden again so no space is taken up").
+      var MK = [['ast', 'Asterisk'], ['dot', 'Circle'], ['tri', 'Triangle'], ['sq', 'Square'], ['dia', 'Diamond'], ['star', 'Star'], ['heart', 'Heart'], ['plus', 'Cross'], ['hex', 'Hexagon'], ['moon', 'Moon']];
+      var opt = { pen: { c: 'blue', w: 1 }, hl: { c: 'yellow', w: 1 }, shape: { c: 'orange' }, note: { c: 'yellow' }, text: { c: 'ink' }, stk: 'star', mk: { c: 'orange', m: '' } };
       try { var sv = JSON.parse(localStorage.getItem('lr-bp-wb-opt') || 'null'); if (sv && sv.pen) opt = sv; } catch (x) { /* sandbox */ }
+      if (!opt.mk || typeof opt.mk !== 'object') opt.mk = { c: 'orange', m: '' };
+      var mkEd = null, mkNew = null; // the marker whose note is being typed (in the box beside it, never on the poster)
       function saveOpt() { try { localStorage.setItem('lr-bp-wb-opt', JSON.stringify(opt)); } catch (x) { /* fine */ } }
       function k() { return view.k; }
       function nid() { return 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
@@ -70,6 +75,38 @@
         '.wb-stk .l{margin-top:.25em;font:400 .5em/1 "Archivo Black",sans-serif;color:#fff;background:#0b6fb8;border-radius:999px;padding:.35em .7em;white-space:nowrap;letter-spacing:.03em}',
         '.wb-stk.star .l{background:#ff6b1a}',
         '.wb-busy .wb-tx{opacity:.55}',
+        /* live ink: the stroke being drawn goes on a canvas straight away; it becomes a saved drawing when the pen lifts */
+        '#wbInk{position:absolute;left:0;top:0;pointer-events:none;z-index:1}',
+        '#wbInk.hl{mix-blend-mode:multiply}',
+        /* note markers: always the same small size on screen, whatever the zoom */
+        '.wb-mk{width:26px;height:26px;margin:-13px 0 0 -13px;transform:scale(var(--ik,1));cursor:pointer;filter:drop-shadow(0 1px 1.4px rgba(22,24,29,.45))}',
+        '.wb-mk::before{content:"";position:absolute;inset:-9px;border-radius:50%}',
+        '.wb-mk svg{display:block;width:100%;height:100%;overflow:visible}',
+        '.wb-it.wb-mk.sel{outline:0}',
+        '.wb-mk.sel::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2.5px solid #ff6b1a;background:rgba(255,107,26,.12)}',
+        '.wb-mk .v{position:absolute;right:-4px;top:-4px;width:10px;height:10px;border-radius:50%;border:2px solid #fff;box-sizing:border-box}',
+        '.wb-mk .v-correct{background:#1d7a46}.wb-mk .v-partly{background:#c45200}.wb-mk .v-wrong{background:#c3202c}.wb-mk .v-unsure,.wb-mk .v-stale,.wb-mk .v-busy{background:#8a909c}',
+        '#wbPop{width:min(340px,calc(100vw - 16px));background:#fff;border:1.6px solid #16181d;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);z-index:5;font:500 14.5px/1.45 Archivo,system-ui,sans-serif;display:flex;flex-direction:column;max-height:min(62vh,480px)}',
+        '#wbPop[hidden]{display:none}',
+        '#wbPop .mh{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;border-bottom:1.4px solid #e2ded7}',
+        '#wbPop .mh .ic{width:20px;height:20px;flex:none}#wbPop .mh .ic svg{width:100%;height:100%;overflow:visible}',
+        '#wbPop .mh b{flex:1;font:400 13px "Archivo Black",sans-serif;color:#0b6fb8;letter-spacing:.03em}',
+        '#wbPop .mh button{all:unset;cursor:pointer;width:32px;height:32px;border-radius:8px;display:grid;place-items:center;font-size:16px}',
+        '#wbPop .mh button:hover{background:#f3f1ed}',
+        '#wbPop .mb{padding:10px 12px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;flex:1;min-height:2.6em;overscroll-behavior:contain}',
+        '#wbPop .mb.empty{color:#8a909c}',
+        '#wbPop .ck{padding:0 12px 8px}',
+        '#wbPop textarea{display:block;width:100%;box-sizing:border-box;min-height:7.5em;max-height:38vh;border:1.4px solid #c3c8d2;border-radius:10px;padding:9px 10px;font:inherit;color:#16181d;resize:vertical;outline:0;white-space:pre-wrap}',
+        '#wbPop textarea:focus{border-color:#0b6fb8}',
+        '#wbPop .mf{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:6px 8px 8px;border-top:1.4px solid #e2ded7}',
+        '#wbPop .mf button{all:unset;cursor:pointer;height:32px;min-width:32px;padding:0 9px;box-sizing:border-box;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;gap:4px;font:600 13px Archivo,sans-serif;color:#16181d;white-space:nowrap}',
+        '#wbPop .mf button:hover{background:#f3f1ed}',
+        '#wbPop .mf button.pri{background:#0b6fb8;color:#fff}',
+        '#wbPop .mf .sw{width:20px;min-width:20px;height:20px;padding:0;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1.5px #c3c8d2}',
+        '#wbPop .mf .sw.on{box-shadow:0 0 0 2.5px #ff6b1a}',
+        '#wbOpts .shp{all:unset;cursor:pointer;width:30px;height:30px;border-radius:8px;display:grid;place-items:center}',
+        '#wbOpts .shp svg{width:20px;height:20px;overflow:visible}',
+        '#wbOpts .shp.on{background:#fff0e6;box-shadow:inset 0 0 0 2px #ff6b1a}',
         /* toolbar */
         '#wbBar{left:10px;top:70px;display:flex;flex-direction:column;gap:5px;background:#fff;border:1.6px solid #16181d;border-radius:14px;padding:5px;box-shadow:0 2px 10px rgba(0,0,0,.14);max-height:calc(100vh - 210px);overflow:auto;scrollbar-width:none}',
         '#wbBar button{all:unset;box-sizing:border-box;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-size:18px;cursor:pointer;flex:none;position:relative;font-family:"Archivo Black",sans-serif;color:#16181d}',
@@ -127,12 +164,13 @@
       var layer = d.createElement('div'); layer.id = 'wbLayer';
       var svg = d.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.id = 'wbSvg'; svg.setAttribute('aria-hidden', 'true');
       board.appendChild(layer); board.appendChild(svg);
+      var ink = d.createElement('canvas'); ink.id = 'wbInk'; ink.setAttribute('aria-hidden', 'true'); vp.appendChild(ink);
       var ui = d.createElement('div');
       ui.innerHTML = '<div id="wbBar" class="bp-ui" role="toolbar" aria-label="Whiteboard tools">' +
         TOOLS.map(function (t) { return '<button type="button" data-tool="' + t[0] + '" title="' + t[2] + '" aria-label="' + t[2] + '">' + t[1] + '</button>'; }).join('') +
         '<hr><button type="button" id="wbUndo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button type="button" id="wbRedo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">↷</button>' +
         '<button type="button" id="wbHide" title="Hide my notes and drawings" aria-label="Hide my notes and drawings">👁</button><div id="wbSave" aria-live="polite"></div></div>' +
-        '<div id="wbOpts" class="bp-ui"></div><div id="wbMenu" class="bp-ui" hidden></div><div id="wbToast" class="bp-ui" role="status"></div>' +
+        '<div id="wbOpts" class="bp-ui"></div><div id="wbMenu" class="bp-ui" hidden></div><div id="wbPop" class="bp-ui" hidden role="dialog" aria-label="Note"></div><div id="wbToast" class="bp-ui" role="status"></div>' +
         '<div id="wbPanel" class="bp-ui" aria-label="Fact check"><div class="ph"><b>🔎 Fact check</b><button type="button" class="bp-btn" id="wbPClose" aria-label="Close">✕</button></div><div id="wbPBody"></div></div>';
       while (ui.firstChild) d.body.appendChild(ui.firstChild);
       function layout() { var ph = api.phone(); api.topX = ph ? 48 : 0; api.leftX = ph ? 0 : 52; }
@@ -158,6 +196,89 @@
         })(0, n - 1);
         var out = []; for (var i = 0; i < n; i++) if (keep[i]) out.push(r1(p[i * 2]), r1(p[i * 2 + 1]));
         return out;
+      }
+      /* ---------- live ink (owner, 16 Dec: "a lot more seamless … the delay … minimal so it feels like I am just writing with a
+         normal pen") ----------
+         While the pen is down nothing on the poster is rebuilt: every point the device reports (all the in-between ones too, via
+         getCoalescedEvents, and pointerrawupdate where the browser has it) is drawn at once on a canvas laid over the poster (a
+         low-latency "desynchronized" canvas where supported), plus a short predicted tip (getPredictedEvents) so the line keeps up
+         with a fast pen. When the pen lifts the stroke becomes a normal saved drawing, drawn with the same curve, so nothing jumps. */
+      var ictx = null, inkDpr = 1, inkClr = 0;
+      function inkCtx() {
+        if (!ictx) { try { ictx = ink.getContext('2d', { desynchronized: true, alpha: true }); } catch (x) { ictx = null; } if (!ictx) ictx = ink.getContext('2d'); }
+        return ictx;
+      }
+      function inkSize() {
+        var dpr = Math.min(win.devicePixelRatio || 1, 3), w = vp.clientWidth || api.W(), h = vp.clientHeight || api.H();
+        if (ink.width !== Math.round(w * dpr) || ink.height !== Math.round(h * dpr)) { ink.width = Math.round(w * dpr); ink.height = Math.round(h * dpr); ink.style.width = w + 'px'; ink.style.height = h + 'px'; }
+        inkDpr = dpr;
+      }
+      function inkClear() { var c = inkCtx(); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, ink.width, ink.height); }
+      function inkDraw() {
+        var g = gx; if (!g || !g.ink) return;
+        var c = inkCtx(), p = g.it.p, q = g.pred && g.pred.length ? p.concat(g.pred) : p, kk = view.k * inkDpr, i;
+        inkClear();
+        c.setTransform(kk, 0, 0, kk, view.x * inkDpr, view.y * inkDpr);
+        c.lineWidth = g.it.w; c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = g.col; c.globalAlpha = g.t === 'hl' ? .42 : 1;
+        c.beginPath(); c.moveTo(q[0], q[1]);
+        if (q.length < 4) c.lineTo(q[0] + .01, q[1]);
+        else { for (i = 2; i < q.length - 2; i += 2) c.quadraticCurveTo(q[i], q[i + 1], (q[i] + q[i + 2]) / 2, (q[i + 1] + q[i + 3]) / 2); c.lineTo(q[q.length - 2], q[q.length - 1]); }
+        c.stroke();
+      }
+      function inkPts(e) {
+        var g = gx, list = null; if (!g || !g.ink) return false;
+        try { list = e.getCoalescedEvents && e.getCoalescedEvents(); } catch (x) { list = null; }
+        if (!list || !list.length) list = [e];
+        var p = g.it.p, added = false;
+        for (var i = 0; i < list.length; i++) {
+          var ev = list[i], ts = ev.timeStamp || 0;
+          if (ts && ts <= g.lt) continue; if (ts) g.lt = ts;
+          var x = (ev.clientX - view.x) / view.k, y = (ev.clientY - view.y) / view.k, lx = p[p.length - 2], ly = p[p.length - 1];
+          if (Math.hypot(x - lx, y - ly) * view.k < .6) continue;
+          p.push(r1(x), r1(y)); added = true;
+        }
+        var pr = null; try { pr = e.getPredictedEvents && e.getPredictedEvents(); } catch (x) { pr = null; }
+        g.pred = [];
+        if (pr && pr.length) {
+          var lx2 = p[p.length - 2], ly2 = p[p.length - 1];
+          for (var j = 0; j < Math.min(2, pr.length); j++) {
+            var px = (pr[j].clientX - view.x) / view.k, py = (pr[j].clientY - view.y) / view.k;
+            if (Math.hypot(px - lx2, py - ly2) * view.k > 40) break; // ignore wild guesses
+            g.pred.push(px, py);
+          }
+        }
+        return added || g.pred.length > 0;
+      }
+      // After a tap on a touch screen the browser sends a pretend mouse press, which would pull the focus out of the note box
+      // that tap just opened. The whiteboard already handles every press itself (pointer events), so that default is not needed.
+      vp.addEventListener('mousedown', function (e) { if (!(e.target.closest && e.target.closest('textarea,input,select,[contenteditable]'))) e.preventDefault(); });
+      if ('onpointerrawupdate' in win) vp.addEventListener('pointerrawupdate', function (e) { if (gx && gx.ink && e.pointerId === gx.pid && inkPts(e)) inkDraw(); });
+
+      function mkIdx(m) { for (var i = 0; i < MK.length; i++) if (MK[i][0] === m) return i; return 0; }
+      function mkSVG(m, col) {
+        var f = ' fill="' + col + '" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" paint-order="stroke"', h;
+        var poly = function (n, r1_, r2_, rot) { var a = [], i; for (i = 0; i < n * (r2_ ? 2 : 1); i++) { var ang = rot + Math.PI * 2 / (n * (r2_ ? 2 : 1)) * i, r = r2_ && i % 2 ? r2_ : r1_; a.push((r * Math.cos(ang)).toFixed(2) + ',' + (r * Math.sin(ang)).toFixed(2)); } return '<polygon points="' + a.join(' ') + '"' + f + '/>'; };
+        if (m === 'ast') h = '<g stroke-linecap="round"><path d="M0-8.5V8.5M-7.4-4.25 7.4 4.25M-7.4 4.25 7.4-4.25" stroke="#fff" stroke-width="7"/><path d="M0-8.5V8.5M-7.4-4.25 7.4 4.25M-7.4 4.25 7.4-4.25" stroke="' + col + '" stroke-width="3.8"/></g>';
+        else if (m === 'dot') h = '<circle r="7.6"' + f + '/>';
+        else if (m === 'tri') h = '<polygon points="0,-9 8.6,6.6 -8.6,6.6"' + f + '/>';
+        else if (m === 'sq') h = '<rect x="-7" y="-7" width="14" height="14" rx="1.6"' + f + '/>';
+        else if (m === 'dia') h = '<polygon points="0,-9.6 8,0 0,9.6 -8,0"' + f + '/>';
+        else if (m === 'star') h = poly(5, 9.6, 4, -Math.PI / 2);
+        else if (m === 'heart') h = '<path d="M0 8C-9.5 1.6-9-6.8-4.3-7.6-2-8-.5-6.4 0-4.9.5-6.4 2-8 4.3-7.6 9-6.8 9.5 1.6 0 8Z"' + f + '/>';
+        else if (m === 'plus') h = '<path d="M-2.8-8.6h5.6v5.8h5.8v5.6h-5.8v5.8h-5.6V2.8h-5.8v-5.6h5.8Z"' + f + '/>';
+        else if (m === 'hex') h = poly(6, 8.6, 0, 0);
+        else if (m === 'moon') h = '<path d="M2.5-8.6A8.6 8.6 0 1 0 8.6 4.2 7 7 0 0 1 2.5-8.6Z"' + f + '/>';
+        else if (m === 'bulb') h = '<circle r="9.4"' + f + '/><text y="4.6" text-anchor="middle" font-size="12.5">💡</text>';
+        else h = '<circle r="7.6"' + f + '/>';
+        return '<svg viewBox="-12 -12 24 24" aria-hidden="true">' + h + '</svg>';
+      }
+      function nextShape() {
+        // a different shape for each new marker: the least-used one, starting after the newest marker's shape
+        var cnt = MK.map(function () { return 0; }), newest = null;
+        Object.keys(items).forEach(function (id) { var it = items[id]; if (it.t !== 'mk' || it.m === 'bulb') return; cnt[mkIdx(it.m)]++; if (!newest || (it.at || 0) >= (newest.at || 0)) newest = it; });
+        var start = newest ? mkIdx(newest.m) + 1 : 0, best = -1;
+        for (var i = 0; i < MK.length; i++) { var j = (start + i) % MK.length; if (best < 0 || cnt[j] < cnt[best]) best = j; }
+        return MK[best][0];
       }
       function starSVG() {
         var pts = []; for (var i = 0; i < 10; i++) { var a = Math.PI / 5 * i - Math.PI / 2, r = i % 2 ? 19 : 46; pts.push((50 + r * Math.cos(a)).toFixed(1) + ',' + (52 + r * Math.sin(a)).toFixed(1)); }
@@ -187,6 +308,15 @@
           return el;
         }
         if (!el) { el = d.createElement('div'); el.setAttribute('data-id', it.id); layer.appendChild(el); els[it.id] = el; }
+        if (it.t === 'mk') {
+          var mcs = chkState(it);
+          el.style.cssText = 'left:' + it.x + 'px;top:' + it.y + 'px;z-index:' + (it.z || 0);
+          el.className = 'wb-it wb-mk' + (sel === it.id ? ' sel' : '');
+          el.title = it.ai ? 'Claude explains: tap to read' : 'Your note: tap to read';
+          el.innerHTML = mkSVG(it.ai ? 'bulb' : it.m, INK[it.c] || INK.orange) + (mcs ? '<i class="v v-' + mcs + '"></i>' : '');
+          return el;
+        }
+        el.removeAttribute('title');
         el.style.left = it.x + 'px'; el.style.top = it.y + 'px'; el.style.zIndex = it.z || 0;
         if (it.t === 'stk') {
           var s = STKMAP[it.k] || STKMAP.star;
@@ -220,6 +350,7 @@
           var w = (it.w || 2) / 2; return { x0: x0 - w, y0: y0 - w, x1: x1 + w, y1: y1 + w };
         }
         var el = els[it.id];
+        if (it.t === 'mk') { var mr = 16 / k(); return { x0: it.x - mr, y0: it.y - mr, x1: it.x + mr, y1: it.y + mr }; }
         if (it.t === 'stk') { var h = it.sz * 1.6; return { x0: it.x - h, y0: it.y - h, x1: it.x + h, y1: it.y + h }; }
         return { x0: it.x, y0: it.y, x1: it.x + (el ? el.offsetWidth : it.w), y1: it.y + (el ? el.offsetHeight : it.fs * 3) };
       }
@@ -258,7 +389,7 @@
       /* ---------- changes, undo, saving ---------- */
       var group = null, putT = {}, saving = 0;
       function set(id, it, quiet) {
-        if (it) { items[id] = it; render(it); } else { delete items[id]; unrender(id); if (sel === id) select(null); }
+        if (it) { items[id] = it; render(it); if (it.t === 'mk' && sel === id) pop(); } else { delete items[id]; unrender(id); if (sel === id) select(null); }
         bounds();
         if (!quiet) save(id);
         api.renderList();
@@ -292,6 +423,7 @@
       // Send everything still waiting at once (the app asks before the poster closes; also when the page is hidden).
       api.flushWb = function () {
         if (editing) finishEdit();
+        if (mkEd) mkSave();
         Object.keys(putT).forEach(function (id) {
           clearTimeout(putT[id]); delete putT[id];
           if (items[id]) { var it = clone(items[id]); if (it.chk && it.chk.v === 'busy') delete it.chk; send({ bp: 'put', item: it }); }
@@ -322,7 +454,12 @@
             HL_W.map(function (w, i) { return '<button type="button" class="sz' + (opt.hl.w === i ? ' on' : '') + '" data-o="hl.w" data-v="' + i + '" aria-label="Size ' + (i + 1) + '"><i style="height:' + (5 + i * 4) + 'px;background:' + HL[opt.hl.c] + '"></i></button>'; }).join('') +
             '<span class="tip">Drag over the poster to highlight.</span>';
         } else if (tool === 'note') {
-          h = Object.keys(NOTE).map(function (c) { return sw('', 'note.c', c, NOTE[c], opt.note.c === c); }).join('') + '<span class="tip">Tap anywhere to stick a note there.</span>';
+          h = Object.keys(INK).map(function (c) { return sw('', 'mk.c', c, INK[c], opt.mk.c === c); }).join('') + '<span class="gap"></span>' +
+            '<button type="button" class="st' + (opt.mk.m ? '' : ' on') + '" data-o="mk.m" data-v="" title="A different shape for each new note">🎲 New shape each time</button>' +
+            MK.map(function (m) { return '<button type="button" class="shp' + (opt.mk.m === m[0] ? ' on' : '') + '" data-o="mk.m" data-v="' + m[0] + '" title="' + m[1] + '" aria-label="' + m[1] + '">' + mkSVG(m[0], INK[opt.mk.c] || INK.orange) + '</button>'; }).join('') +
+            '<span class="tip">Tap the exact spot the note is about. A small marker goes there and you type the note in a box beside it. Tap the marker any time to read it; tap anywhere else and it hides again.</span>';
+          var big = Object.keys(items).filter(function (id) { return items[id].t === 'note'; }).length;
+          if (big) h += '<button type="button" class="st" data-o="allmk" data-v="1">✱ Turn my ' + big + ' big sticky note' + (big > 1 ? 's' : '') + ' into markers</button>';
         } else if (tool === 'text') {
           h = Object.keys(INK).map(function (c) { return sw('', 'text.c', c, INK[c], opt.text.c === c); }).join('') + '<span class="tip">Tap anywhere to write.</span>';
         } else if (tool === 'stk') {
@@ -334,6 +471,7 @@
       $('wbOpts').addEventListener('click', function (e) {
         var b = e.target.closest('[data-o]'); if (!b) return;
         var o = b.getAttribute('data-o'), v = b.getAttribute('data-v');
+        if (o === 'allmk') return allToMarkers();
         if (o === 'stk') opt.stk = v; else { var p = o.split('.'); opt[p[0]][p[1]] = /^\d+$/.test(v) ? +v : v; }
         saveOpt(); opts();
       });
@@ -346,27 +484,31 @@
       $('wbUndo').addEventListener('click', function () { undoRedo(true); });
       $('wbRedo').addEventListener('click', function () { undoRedo(false); });
       $('wbHide').addEventListener('click', function () {
-        hidden = !hidden; if (hidden) { if (editing) finishEdit(); select(null); tool = 'move'; opts(); }
+        hidden = !hidden; if (hidden) { if (editing) finishEdit(); if (mkEd) mkSave(); select(null); tool = 'move'; opts(); }
         board.classList.toggle('wb-hide', hidden); tools();
         toast(hidden ? 'Your notes are hidden. Tap 🙈 to bring them back.' : 'Your notes are back.');
       });
 
       /* ---------- selection menu ---------- */
       function select(id) {
+        if (mkEd && mkEd !== id) mkSave();
         if (sel && els[sel]) els[sel].classList.remove('sel');
         sel = id && items[id] ? id : null;
         if (sel) els[sel].classList.add('sel');
         menu();
       }
       function menu() {
-        var m = $('wbMenu'); if (!sel) { m.hidden = true; return; }
+        var m = $('wbMenu'); if (!sel) { m.hidden = true; pop(); return; }
         var it = items[sel], h = '';
+        if (it.t === 'mk') { m.hidden = true; pop(); return; }
+        $('wbPop').hidden = true;
         if (it.t === 'note' || it.t === 'text') {
           h += '<button type="button" data-m="edit">✎ Edit</button><button type="button" class="pri" data-m="check">🔎 Fact-check</button>';
           var pal = it.t === 'note' ? NOTE : INK;
           h += Object.keys(pal).map(function (c) { return '<button type="button" class="sw' + (it.c === c ? ' on' : '') + '" data-m="c" data-v="' + c + '" style="background:' + pal[c] + '" aria-label="' + c + '"></button>'; }).join('');
           h += '<button type="button" data-m="font" title="Neat or handwritten">' + (it.f === 'h' ? 'Aa Neat' : '✍ Handwritten') + '</button>';
           h += '<button type="button" data-m="smaller" aria-label="Smaller text">A−</button><button type="button" data-m="bigger" aria-label="Bigger text">A+</button>';
+          if (it.t === 'note') h += '<button type="button" data-m="tomk" title="Shrink it to a small marker; tap the marker to read it">✱ Make it a marker</button>';
         } else if (it.t === 'stk') {
           h += '<button type="button" data-m="smaller">−</button><button type="button" data-m="bigger">＋</button><button type="button" data-m="label">✎ Label</button>';
         } else {
@@ -385,12 +527,102 @@
         m.style.left = x + 'px'; m.style.top = y + 'px';
       }
       api.onApply.push(placeMenu);
+      api.onApply.push(function () { layer.style.setProperty('--ik', (1 / k()).toFixed(5)); });
+      layer.style.setProperty('--ik', (1 / k()).toFixed(5));
+
+      /* ---------- note markers: the note opens in a box beside the marker, never on the poster ---------- */
+      function toMarker(it) {
+        var mk = { id: it.id, t: 'mk', c: INK[it.c] ? it.c : (it.ai ? 'blue' : 'orange'), m: it.ai ? 'bulb' : nextShape(), x: r1(it.x + 10 / k()), y: r1(it.y + 10 / k()), s: it.s || '', z: it.z || 0 };
+        if (it.ai) { mk.ai = true; mk.src = it.src || ''; }
+        if (it.chk) mk.chk = clone(it.chk);
+        return mk;
+      }
+      function allToMarkers() {
+        var ids = Object.keys(items).filter(function (id) { return items[id].t === 'note'; }); if (!ids.length) return;
+        select(null); begin(); ids.forEach(function (id) { change(id, toMarker(items[id])); }); end(); opts();
+        toast(ids.length + ' note' + (ids.length > 1 ? 's are' : ' is') + ' now small markers. Tap one to read it (↶ undoes this).', 4200);
+      }
+      function mkEdit(id, isNew) {
+        if (!items[id]) return;
+        if (mkEd && mkEd !== id) mkSave();
+        if (editing) finishEdit();
+        mkEd = id; if (isNew) mkNew = id;
+        if (sel !== id) select(id); else pop();
+      }
+      function mkSave() {
+        var id = mkEd; if (!id) return;
+        var P = $('wbPop'), ta = P._ed === id ? P.querySelector('textarea') : null, it = items[id], isNew = mkNew === id;
+        mkEd = null; mkNew = null; P._ed = null;
+        if (!it) return;
+        var val = (ta ? ta.value : it.s || '').replace(/\s+$/, '');
+        if (!val.trim()) {
+          if (isNew) { set(id, null, true); return; }
+          change(id, null); toast('Note deleted (↶ brings it back).', 2400); return;
+        }
+        var after = clone(it); after.s = val.slice(0, 4000);
+        if (isNew) { change(id, after, null); if (caps.sample) toast('Saved. Tap the marker any time to read it; 🔎 Fact-check checks it.', 3200); }
+        else if (after.s !== it.s) change(id, after);
+        if (sel === id) pop();
+      }
+      function pop() {
+        var P = $('wbPop'), it = sel && items[sel];
+        if (!it || it.t !== 'mk' || hidden) { P.hidden = true; P._ed = null; P._id = null; return; }
+        var ed = mkEd === sel;
+        if (ed && P._ed === sel && !P.hidden) return placePop(); // already typing in it: don't disturb
+        var cs = chkState(it), col = INK[it.c] || INK.orange;
+        var h = '<div class="mh"><span class="ic">' + mkSVG(it.ai ? 'bulb' : it.m, col) + '</span><b>' + (it.ai ? '💡 CLAUDE EXPLAINS' : 'MY NOTE') + '</b><button type="button" data-k="close" title="Hide (Esc)" aria-label="Hide the note">✕</button></div>';
+        if (ed) h += '<div class="mb"><textarea aria-label="Your note" placeholder="Write your note… (you can fact-check it after)"></textarea></div>';
+        else h += '<div class="mb' + (it.s ? '' : ' empty') + '"></div>' + (cs ? '<div class="ck"><button type="button" class="wb-chk v-' + cs + '" data-k="panel">' + esc(CHK[cs]) + '</button></div>' : '');
+        h += '<div class="mf">' + (ed ? '<button type="button" class="pri" data-k="done">✓ Done</button>' : (it.ai && !it.s ? '' : '<button type="button" data-k="edit">✎ Edit</button><button type="button" class="pri" data-k="check">🔎 Fact-check</button>')) +
+          Object.keys(INK).map(function (c) { return '<button type="button" class="sw' + (it.c === c ? ' on' : '') + '" data-k="c" data-v="' + c + '" style="background:' + INK[c] + '" aria-label="' + c + '"></button>'; }).join('') +
+          (it.ai ? '' : '<button type="button" data-k="shape" title="Change the shape">⟳ Shape</button>') + '<button type="button" data-k="del" title="Delete" aria-label="Delete">🗑</button></div>';
+        P.innerHTML = h; P.hidden = false; P._id = sel; P._ed = ed ? sel : null;
+        if (ed) {
+          var ta = P.querySelector('textarea'), id = sel; ta.value = it.s || '';
+          ta.addEventListener('keydown', function (e) { if (e.key === 'Escape' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey))) { e.preventDefault(); e.stopPropagation(); mkSave(); } });
+          ta.addEventListener('blur', function () { setTimeout(function () { if (mkEd === id && d.activeElement !== ta) mkSave(); }, 0); });
+          placePop();
+          try { ta.focus({ preventScroll: true }); ta.setSelectionRange(ta.value.length, ta.value.length); } catch (x) { ta.focus(); }
+          return;
+        }
+        P.querySelector('.mb').textContent = it.s || (it.ai && it.chk && it.chk.v === 'busy' ? '💡 Writing a plain-English explanation…' : 'No words yet. Tap ✎ Edit to write your note.');
+        placePop();
+      }
+      function placePop() {
+        var P = $('wbPop'); if (P.hidden || !sel || !els[sel]) return;
+        var r = els[sel].getBoundingClientRect(), W = api.W(), H = api.H(), pw = P.offsetWidth, ph = P.offsetHeight, top = api.topH() + 6, bot = H - api.botH() - 6;
+        var x = r.right + 12, y = r.top + r.height / 2 - 26;
+        if (x + pw > W - 8) x = r.left - 12 - pw;
+        if (x < 8 + api.leftX) { x = Math.max(8, Math.min(W - pw - 8, r.left + r.width / 2 - pw / 2)); y = r.bottom + 12; if (y + ph > bot) y = r.top - 12 - ph; }
+        y = Math.max(top, Math.min(bot - ph, y));
+        P.style.left = Math.round(x) + 'px'; P.style.top = Math.round(y) + 'px';
+      }
+      api.onApply.push(placePop);
+      $('wbPop').addEventListener('mousedown', function (e) { if (e.target.closest('button')) e.preventDefault(); }); // keep the typing box focused
+      $('wbPop').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-k]'); if (!b || !sel) return;
+        var a = b.getAttribute('data-k'), id = sel;
+        if (a === 'done') return mkSave();
+        if (mkEd) mkSave();
+        if (!items[id]) return;
+        if (a === 'close') return select(null);
+        if (a === 'edit') return mkEdit(id);
+        if (a === 'check') return check(id);
+        if (a === 'panel') return openPanel(id);
+        if (a === 'del') { change(id, null); return toast('Note deleted (↶ brings it back).', 2400); }
+        var it = clone(items[id]);
+        if (a === 'c') it.c = b.getAttribute('data-v');
+        else if (a === 'shape') it.m = MK[(mkIdx(it.m) + 1) % MK.length][0];
+        else return;
+        change(id, it);
+      });
       $('wbMenu').addEventListener('click', function (e) {
         var b = e.target.closest('[data-m]'); if (!b || !sel) return;
         var a = b.getAttribute('data-m'), it = clone(items[sel]), id = sel;
         if (a === 'edit') return startEdit(id);
         if (a === 'check') return check(id);
         if (a === 'del') { change(id, null); return; }
+        if (a === 'tomk') { change(id, toMarker(it)); select(null); toast('Now a small marker. Tap it to read the note.', 2600); return; }
         if (a === 'c') it.c = b.getAttribute('data-v');
         else if (a === 'font') it.f = it.f === 'h' ? 'n' : 'h';
         else if (a === 'smaller' || a === 'bigger') {
@@ -446,8 +678,11 @@
         down: function (e, pt) {
           if (hidden || e.button === 1) return false;
           if (editing) finishEdit();
+          if (mkEd) mkSave();
           var itEl = e.target.closest && e.target.closest('.wb-it'), id = itEl && itEl.getAttribute('data-id');
           var t = tool; if (t === 'move' && e.pointerType === 'pen' && !itEl) t = 'pen'; // Apple Pencil writes straight away
+          if (itEl && itEl.classList.contains('wb-mk') && t !== 'erase') t = 'move'; // a marker is always tapped (to read it) or dragged
+          if (t !== 'move' && sel) select(null); // tapping anywhere else hides an open note
           gx = { t: t, sx: e.clientX, sy: e.clientY, p0: pt, moved: 0, target: e.target };
           if (t === 'move') {
             if (id && items[id]) {
@@ -461,7 +696,10 @@
           if (t === 'pen' || t === 'hl') {
             var o = opt[t];
             gx.it = { id: nid(), t: t, c: o.c, w: r1(t === 'pen' ? sizeW(o.w) : HL_W[o.w] / k()), p: [r1(pt.x), r1(pt.y)], z: 0 };
-            items[gx.it.id] = gx.it; render(gx.it); return true;
+            gx.ink = true; gx.pid = e.pointerId; gx.lt = e.timeStamp || 0; gx.pred = [];
+            gx.col = t === 'hl' ? HL[o.c] || HL.yellow : INK[o.c] || INK.blue;
+            inkSize(); ink.className = t === 'hl' ? 'hl' : ''; inkDraw(); // the dot shows the moment the pen touches
+            return true;
           }
           if (t === 'erase') { begin(); erase(pt); return true; }
           if (t === 'arrow' || t === 'box') {
@@ -483,13 +721,9 @@
               else it.w = r1(Math.max(gx.start.fs * 5, gx.start.w + dx));
             } else if (it.p) it.p = gx.start.p.map(function (v, i) { return r1(v + (i % 2 ? dy : dx)); });
             else { it.x = r1(gx.start.x + dx); it.y = r1(gx.start.y + dy); }
-            items[it.id] = it; render(it); placeMenu(); $('wbMenu').hidden = true;
-          } else if (gx.t === 'pen' || gx.t === 'hl') {
-            var p = gx.it.p, lx = p[p.length - 2], ly = p[p.length - 1];
-            if (Math.hypot(pt.x - lx, pt.y - ly) * k() < 1.5) return;
-            p.push(r1(pt.x), r1(pt.y));
-            if (gx.t === 'hl' && p.length === 4 && Math.abs(pt.y - p[1]) < Math.abs(pt.x - p[0]) * .3) gx.flat = true;
-            render(gx.it);
+            items[it.id] = it; render(it); placeMenu(); $('wbMenu').hidden = true; $('wbPop').hidden = true;
+          } else if (gx.ink) {
+            if (inkPts(e)) inkDraw();
           } else if (gx.t === 'erase') erase(pt);
           else if (gx.it) { gx.it.p[2] = r1(pt.x); gx.it.p[3] = r1(pt.y); if (gx.moved > 4) { items[gx.it.id] = gx.it; render(gx.it); } }
         },
@@ -499,18 +733,22 @@
           if (g.t === 'move' && g.id) {
             if (g.moved < 5) {
               items[g.id] = g.start; render(g.start);
+              if (g.start.t === 'mk') return select(sel === g.id ? null : g.id); // tap = show the note; tap again = hide it
               if (g.chip) return openPanel(g.id);
               if (sel === g.id && /^(note|text)$/.test(g.start.t)) return startEdit(g.id);
               return select(g.id);
             }
-            change(g.id, clone(items[g.id]), g.start); select(g.id); return;
+            change(g.id, clone(items[g.id]), g.start); select(g.start.t === 'mk' ? null : g.id); return;
           }
-          if (g.t === 'pen' || g.t === 'hl') {
-            var it = g.it; delete items[it.id];
+          if (g.ink) {
+            var it = g.it;
+            if (e && e.clientX != null && !(e.timeStamp && e.timeStamp <= g.lt)) { var ux = r1(pt.x), uy = r1(pt.y); if (Math.hypot(ux - it.p[it.p.length - 2], uy - it.p[it.p.length - 1]) * k() >= .6) it.p.push(ux, uy); }
             if (it.p.length === 2) it.p.push(r1(it.p[0] + .4 / k()), r1(it.p[1]));
-            it.p = simplify(it.p, .6 / k());
-            if (it.t === 'hl' && it.p.length >= 4) { /* keep */ }
-            change(it.id, it, null); return;
+            it.p = simplify(it.p, .3 / k());
+            change(it.id, it, null);
+            // the saved drawing is on screen now; wipe the live ink a frame later (unless a new stroke has started)
+            var ic = ++inkClr; requestAnimationFrame(function () { requestAnimationFrame(function () { if (ic === inkClr && !(gx && gx.ink)) inkClear(); }); });
+            return;
           }
           if (g.t === 'erase') return end();
           if (g.t === 'arrow' || g.t === 'box') {
@@ -518,7 +756,11 @@
             delete items[g.it.id]; change(g.it.id, g.it, null); return;
           }
           if (g.moved > 12) return; // that was a drag, not a tap
-          if (g.t === 'note' || g.t === 'text') {
+          if (g.t === 'note') {
+            var mk = { id: nid(), t: 'mk', c: opt.mk.c, m: opt.mk.m || nextShape(), x: r1(pt.x), y: r1(pt.y), s: '', z: topZ() };
+            set(mk.id, mk, true); setTool('move'); mkEdit(mk.id, true); return;
+          }
+          if (g.t === 'text') {
             var n = { id: nid(), t: g.t, c: g.t === 'note' ? opt.note.c : opt.text.c, x: r1(pt.x), y: r1(pt.y), fs: r1(Math.max(4, 16 / k())), s: '', z: topZ() };
             n.w = r1(n.fs * (g.t === 'note' ? 14 : 16)); if (g.t === 'note') { n.x = r1(n.x - n.w / 2); n.y = r1(n.y - n.fs * 1.2); }
             set(n.id, n, true); setTool('move'); startEdit(n.id, true); return;
@@ -531,6 +773,7 @@
         },
         cancel: function (g) {
           g = g || gx; gx = null; if (!g) return;
+          if (g.ink) { inkClr++; inkClear(); return; }
           if (g.it) { unrender(g.it.id); delete items[g.it.id]; }
           if (g.t === 'move' && g.id && g.start) { items[g.id] = g.start; render(g.start); }
           if (g.t === 'erase') end();
@@ -550,12 +793,14 @@
           if (mod || e.altKey) return false;
           if ((e.key === 'Delete' || e.key === 'Backspace') && sel) { e.preventDefault(); change(sel, null); return true; }
           if (e.key === 'Enter' && sel && /^(note|text)$/.test(items[sel].t)) { e.preventDefault(); startEdit(sel); return true; }
+          if (e.key === 'Enter' && sel && items[sel].t === 'mk' && !(items[sel].ai && !items[sel].s)) { e.preventDefault(); mkEdit(sel); return true; }
           if (KEYS[key]) { setTool(KEYS[key]); return true; }
           return false;
         },
         esc: function () {
           if ($('wbPanel').classList.contains('open')) { openPanel(null); return true; }
           if (editing) { finishEdit(); return true; }
+          if (mkEd) { mkSave(); return true; }
           if (sel) { select(null); return true; }
           if (tool !== 'move') { setTool('move'); return true; }
           return false;
@@ -608,11 +853,11 @@
         if (!el) { var near = poster().map(function (b) { if (!b.r) b.r = api.rectOf([b.el]) || { x: 0, y: 0, w: 0, h: 0 }; return b; }).filter(function (b) { return pt.x >= b.r.x - 6 && pt.x <= b.r.x + b.r.w + 6 && pt.y >= b.r.y - 6 && pt.y <= b.r.y + b.r.h + 6; })[0]; el = near && near.el; }
         if (!el) return toast('Tap a point on the poster itself to explain it.');
         if (!caps.sample) return toast('Explaining needs Claude, which isn\'t available here.');
-        var r = api.rectOf([el]), fs = r1(Math.max(4, 15 / k())), text = txt(el);
-        var n = { id: nid(), t: 'note', c: 'blue', x: r1(r.x + r.w + 10 / k()), y: r1(r.y), fs: fs, w: r1(fs * 16), s: '', ai: true, src: text.slice(0, 120), z: topZ(), chk: { v: 'busy', txt: '' } };
-        set(n.id, n, true);
-        var tx = els[n.id].querySelector('.wb-tx'); if (tx) tx.textContent = '💡 Writing a plain-English explanation…';
-        setTool('move');
+        var r = api.rectOf([el]), text = txt(el);
+        // a 💡 marker beside the point; the explanation opens in the box beside it (no big note covering the poster)
+        var n = { id: nid(), t: 'mk', c: 'blue', m: 'bulb', x: r1(r.x + r.w + 16 / k()), y: r1(r.y + 12 / k()), s: '', ai: true, src: text.slice(0, 120), z: topZ(), chk: { v: 'busy', txt: '' } };
+        set(n.id, n); // saved now, so an explanation that arrives after the poster is closed still lands on it
+        setTool('move'); select(n.id);
         send({ bp: 'explain', id: n.id, text: text.slice(0, 1500), ctx: contextFor({ s: text, x: r.x, y: r.y, w: r.w, fs: 1, t: 'note' }) });
       }
       function applyCheck(id, res, txtWas) {
@@ -631,12 +876,12 @@
         var m = e.data; if (!m || typeof m.bp !== 'string') return;
         if (m.bp === 'caps') { caps = { sample: !!m.sample, cloud: !!m.cloud }; if (!m.cloud) status('local'); }
         else if (m.bp === 'items') load(m.items || [], m.full);
-        else if (m.bp === 'gone') (m.ids || []).forEach(function (id) { if (items[id] && id !== editing && !(gx && gx.id === id)) set(id, null, true); });
+        else if (m.bp === 'gone') (m.ids || []).forEach(function (id) { if (items[id] && id !== editing && id !== mkEd && !(gx && gx.id === id)) set(id, null, true); });
         else if (m.bp === 'saved') status('ok');
         else if (m.bp === 'saveerr') status('err');
         else if (m.bp === 'checked') applyCheck(m.id, m.res, m.text);
         else if (m.bp === 'checkfail') {
-          var it = items[m.id]; if (it) { var n = clone(it); delete n.chk; if (it.ai && !it.s) { set(m.id, null, true); } else set(m.id, n, true); }
+          var it = items[m.id]; if (it) { var n = clone(it); delete n.chk; if (it.ai && !it.s) { set(m.id, null); } else set(m.id, n, true); }
           toast(m.msg || 'The check didn\'t work this time. Try again.', 5000);
         } else if (m.bp === 'explained') {
           var x = items[m.id]; if (!x) return;
@@ -648,7 +893,7 @@
       function load(list, full) {
         list.forEach(function (it) {
           var cur = items[it.id];
-          if (it.id === editing || (gx && gx.id === it.id)) return;
+          if (it.id === editing || it.id === mkEd || (gx && gx.id === it.id)) return;
           if (!cur || (it.at || 0) > (cur.at || 0)) { if (cur && cur.chk && cur.chk.v === 'busy' && !(it.chk && it.chk.txt === cur.chk.txt)) it.chk = cur.chk; set(it.id, it, true); }
         });
         if (full) status(list.length ? 'ok' : '');
@@ -696,11 +941,11 @@
 
       /* ---------- index: ✎ Mine ---------- */
       api.mineHTML = function () {
-        var ids = Object.keys(items).filter(function (id) { return /^(note|text|stk)$/.test(items[id].t); });
-        if (!ids.length) return '<p style="padding:10px">Nothing yet. Use 🗒️ notes, 🔤 text and ⭐ stickers from the toolbar; they will be listed here.</p>';
+        var ids = Object.keys(items).filter(function (id) { return /^(note|text|stk|mk)$/.test(items[id].t); });
+        if (!ids.length) return '<p style="padding:10px">Nothing yet. Use ✱ note markers, 🔤 text and ⭐ stickers from the toolbar; they will be listed here.</p>';
         var stars = ids.filter(function (id) { return items[id].t === 'stk'; }), notes = ids.filter(function (id) { return items[id].t !== 'stk'; });
         var row = function (id) {
-          var it = items[id], cs = chkState(it), lab = it.t === 'stk' ? ((STKMAP[it.k] || STKMAP.star)[0] === 'star' ? '⭐ ' : (STKMAP[it.k] || STKMAP.star)[1] + ' ') + (it.lb || (STKMAP[it.k] || STKMAP.star)[2]) : (it.ai ? '💡 ' : '🗒️ ') + (it.s || '(empty)').slice(0, 90);
+          var it = items[id], cs = chkState(it), lab = it.t === 'stk' ? ((STKMAP[it.k] || STKMAP.star)[0] === 'star' ? '⭐ ' : (STKMAP[it.k] || STKMAP.star)[1] + ' ') + (it.lb || (STKMAP[it.k] || STKMAP.star)[2]) : (it.ai ? '💡 ' : it.t === 'mk' ? '✱ ' : '🗒️ ') + (it.s || '(empty)').slice(0, 90);
           return '<button type="button" data-mine="' + id + '">' + esc(lab) + (cs && cs !== 'busy' ? '<span class="cnt">' + esc(CHK[cs].split(' ')[0]) + '</span>' : '') + '</button>';
         };
         return (notes.length ? '<div class="g">Notes &amp; text (' + notes.length + ')</div>' + notes.map(row).join('') : '') + (stars.length ? '<div class="g">Stickers &amp; stars (' + stars.length + ')</div>' + stars.map(row).join('') : '');
@@ -713,13 +958,14 @@
 
       tools(); opts(); bounds();
       win.__bpwb = { items: items, tool: function () { return tool; }, setTool: setTool, sel: function () { return sel; }, select: select, check: check, openPanel: openPanel,
-        undo: function () { undoRedo(true); }, redo: function () { undoRedo(false); }, hidden: function () { return hidden; }, startEdit: startEdit, finishEdit: finishEdit, contextFor: contextFor };
+        undo: function () { undoRedo(true); }, redo: function () { undoRedo(false); }, hidden: function () { return hidden; }, startEdit: startEdit, finishEdit: finishEdit, contextFor: contextFor,
+        mkEdit: mkEdit, mkSave: mkSave, nextShape: nextShape };
     };
   }
 
   /* ---------- app side: storage + Claude ---------- */
   var bpb = { c: null, frame: null };
-  var BP_TYPES = ['pen', 'hl', 'arrow', 'box', 'ell', 'note', 'text', 'stk'];
+  var BP_TYPES = ['pen', 'hl', 'arrow', 'box', 'ell', 'note', 'text', 'stk', 'mk'];
   function sanitizeBpItem(it) {
     if (!it || typeof it.id !== 'string' || !/^[a-z0-9]{4,40}$/i.test(it.id) || BP_TYPES.indexOf(it.t) === -1) return null;
     var num = function (v) { return typeof v === 'number' && isFinite(v) ? Math.round(v * 10) / 10 : 0; };
@@ -735,8 +981,11 @@
     }
     o.x = num(it.x); o.y = num(it.y);
     if (it.t === 'stk') { o.k = str(it.k, 12) || 'star'; o.sz = Math.max(0.5, num(it.sz) || 15); if (it.lb) o.lb = str(it.lb, 40); return o; }
-    o.w = Math.max(5, num(it.w) || 200); o.fs = Math.max(0.5, num(it.fs) || 16); o.s = str(it.s, 4000);
-    if (it.f === 'h') o.f = 'h';
+    if (it.t === 'mk') { o.m = typeof it.m === 'string' && /^[a-z]{2,8}$/.test(it.m) ? it.m : 'ast'; o.s = str(it.s, 4000); }
+    else {
+      o.w = Math.max(5, num(it.w) || 200); o.fs = Math.max(0.5, num(it.fs) || 16); o.s = str(it.s, 4000);
+      if (it.f === 'h') o.f = 'h';
+    }
     if (it.ai) { o.ai = true; o.src = str(it.src, 120); }
     var c = it.chk;
     if (c && typeof c === 'object' && /^(correct|partly|wrong|unsure)$/.test(c.v)) {
