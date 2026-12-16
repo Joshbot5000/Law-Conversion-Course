@@ -1,0 +1,210 @@
+// Big poster whiteboard: draw, notes, stickers, eraser, undo/redo, fact check, explain, saving + reloading, sync, phone.
+const { chromium } = require('playwright');
+const path = require('path');
+const T = __dirname;
+const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process.exitCode = 1; };
+function sheet(n, name) {
+  const col = (j) => '<div class="col"><h2>Part ' + n + '.' + j + ' question?</h2><p>Opening rule for part ' + j + ' of ' + name + '.</p>' +
+    '<h3 class="t">Sub-point ' + j + '</h3><ul><li><b class="c">Madeup v Example ' + n + '</b> <span class="y">[2001]</span>: a made-up holding about widgets.</li>' +
+    '<li>Second line about <b class="c">Pretend Ltd v Nobody</b>.</li></ul><h3 class="t">Another bit ' + j + '</h3><p>More words here.</p></div>';
+  return '<div class="fit"><div class="sheet"><header class="mast"><h1>' + name + '</h1><div class="sub">Made-up subtitle</div></header>' +
+    '<div class="cols" style="display:grid;grid-template-columns:1fr 1fr 1fr">' + col(1) + col(2) + col(3) + '</div><div class="foot"><span class="k">REMEMBER</span><span>Made-up reminder ' + n + '.</span></div></div></div>';
+}
+const HTML = '<!doctype html><html><head><title>Made-up sheet</title><style>.sheet{width:297mm;height:210mm;padding:7mm;box-sizing:border-box;background:#fff;overflow:hidden}</style></head><body>' +
+  sheet(1, 'MADE-UP ONE') + sheet(2, 'MADE-UP TWO') + sheet(3, 'MADE-UP THREE') + '</body></html>';
+const DOC = { id: 'cs-test', title: 'Made-up cheat sheet', module: 'tort', pages: 3, updatedAt: '2026-01-01T00:00:00Z', html: HTML };
+const PFX = 'bpboard/cs-test/items/';
+
+(async () => {
+  const b = await chromium.launch();
+  for (const tag of ['laptop', 'phone']) {
+    const phone = tag === 'phone';
+    const ctx = await b.newContext(phone ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: 1360, height: 900 } });
+    await ctx.route(/cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|fonts\.g/, r => r.abort());
+    await ctx.addInitScript({ path: path.join(T, 'sample_seed.js') });
+    await ctx.addInitScript({ path: path.join(T, 'mockclaude.js') });
+    const page = await ctx.newPage(); const errs = [];
+    page.on('pageerror', e => errs.push(e.message));
+    await page.goto('file://' + path.join(T, 'online_wrapped.html'));
+    await page.evaluate(() => { sessionStorage.removeItem('__mockdb'); });
+    await page.reload();
+    await page.waitForFunction(() => document.querySelector('#statTotal').textContent !== '0');
+    await page.evaluate(async (d) => { const db = await window.claude.use('db'); await db.collection('cheatsheet').doc(d.id).set(d); }, DOC);
+    await page.evaluate(() => document.querySelector('#rnBtn').click());
+    await page.waitForSelector('#rnBody [data-rn="chbig"]', { timeout: 5000 });
+    const open = async () => {
+      await page.evaluate(() => document.querySelector('#rnBody [data-rn="chbig"]').click());
+      const fr = await (await page.waitForSelector('#bpFrame')).contentFrame();
+      await fr.waitForFunction(() => window.__bpwb && window.__bp, null, { timeout: 8000 });
+      await fr.evaluate(() => { window.__bpInstant = 1; });
+      await fr.waitForTimeout(150);
+      return fr;
+    };
+    const stored = () => page.evaluate((p) => Object.keys(window.__mock.store).filter(k => k.indexOf(p) === 0).map(k => window.__mock.store[k]), PFX);
+    const settle = () => page.waitForTimeout(800);
+    let fr = await open();
+    const off = await page.evaluate(() => { const r = document.querySelector('#bpFrame').getBoundingClientRect(); return { x: r.left, y: r.top }; });
+    const cdp = phone ? await ctx.newCDPSession(page) : null;
+    const touch = async (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map((p, i) => ({ x: p[0], y: p[1], id: i })) });
+    const drag = async (pts) => {
+      if (phone) { await touch('touchStart', [pts[0]]); for (const q of pts.slice(1)) await touch('touchMove', [q]); await touch('touchEnd', []); }
+      else { await page.mouse.move(pts[0][0], pts[0][1]); await page.mouse.down(); for (const q of pts.slice(1)) await page.mouse.move(q[0], q[1], { steps: 3 }); await page.mouse.up(); }
+    };
+    const tapAt = async (x, y) => { if (phone) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y); };
+    const scr = async (sel) => fr.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height, l: r.left, t: r.top }; }, sel);
+    // Zoom to one column so there is room to work.
+    await fr.evaluate(() => __bp.tap('.sheet[data-bp-id="s2"] .col:nth-child(2) h3'));
+    await fr.evaluate(() => __bp.tap('.sheet[data-bp-id="s2"] .col:nth-child(2) h3'));
+    await fr.waitForTimeout(100);
+    ok(await fr.isVisible('#wbBar') && (await fr.$$('#wbBar [data-tool]')).length === 10, tag + ': the whiteboard toolbar has 10 tools');
+
+    // Pen.
+    await fr.click('#wbBar [data-tool="pen"]');
+    const li = await scr('.sheet[data-bp-id="s2"] .col:nth-child(2) li');
+    await drag([[li.x - 40, li.y + 30], [li.x, li.y + 50], [li.x + 40, li.y + 30], [li.x + 60, li.y + 60]]);
+    let its = await fr.evaluate(() => Object.values(__bpwb.items));
+    ok(its.length === 1 && its[0].t === 'pen' && its[0].p.length >= 4, tag + ': the pen draws a line');
+    await settle();
+    ok((await stored()).some(i => i.t === 'pen'), tag + ': the drawing is saved to the database');
+
+    // Two fingers while the pen is out = pinch, not a line.
+    if (phone) {
+      const k0 = await fr.evaluate(() => __bp.view.k);
+      await touch('touchStart', [[150, 500], [240, 500]]); for (let i = 1; i <= 5; i++) await touch('touchMove', [[150 - i * 10, 500], [240 + i * 10, 500]]); await touch('touchEnd', []);
+      await fr.waitForTimeout(50);
+      ok((await fr.evaluate(() => Object.keys(__bpwb.items).length)) === 1 && (await fr.evaluate(() => __bp.view.k)) > k0, tag + ': two fingers zoom instead of drawing');
+      await fr.evaluate(() => { __bp.tap('.sheet[data-bp-id="s2"] .col:nth-child(2) h3'); }); await fr.waitForTimeout(80);
+    }
+
+    // Sticky note: tap to place, type, done.
+    await fr.click('#wbBar [data-tool="note"]');
+    const h3 = await scr('.sheet[data-bp-id="s2"] .col:nth-child(2) h3:nth-of-type(2)');
+    await tapAt(h3.x, h3.y + 40);
+    await fr.waitForSelector('textarea.wb-ed');
+    await fr.type('textarea.wb-ed', 'Madeup v Example 2 was decided in 1066 about widgets.');
+    await fr.press('textarea.wb-ed', 'Escape');
+    its = await fr.evaluate(() => Object.values(__bpwb.items).filter(i => i.t === 'note'));
+    ok(its.length === 1 && /1066/.test(its[0].s), tag + ': a sticky note holds what you typed');
+    ok(await fr.evaluate(() => __bpwb.tool()) === 'move', tag + ': after placing a note you are back to moving');
+    const noteId = its[0].id;
+    await settle();
+    ok((await stored()).some(i => i.id === noteId && /1066/.test(i.s)), tag + ': the note is saved to the database');
+
+    // Fact check (mock says 1066 is wrong; first check + review = 2 calls).
+    await fr.evaluate((id) => __bpwb.select(id), noteId);
+    await fr.click('#wbMenu [data-m="check"]');
+    await fr.waitForSelector('.wb-chk.v-wrong', { timeout: 6000 });
+    const checks = await page.evaluate(() => window.__mock.bpchecks || []);
+    ok(checks.length === 2 && /POSTER NOTE FACT CHECK REVIEW/.test(checks[1]), tag + ': the fact check runs twice (check + independent review)');
+    ok(/Madeup v Example 2/.test(checks[0]) && /THE POSTER NEAR THE NOTE/.test(checks[0]), tag + ': it sends the note and the nearby poster text');
+    ok(/✗ Not right/.test(await fr.textContent('.wb-chk')), tag + ': the note shows "✗ Not right"');
+    const chk = await fr.evaluate((id) => __bpwb.items[id].chk, noteId);
+    ok(chk.double && chk.cards.length === 0 && chk.refs[0] === 'Madeup v Example 1' && chk.basis.indexOf('general') !== -1, tag + ': the result is double-checked, keeps its authorities, and drops unknown card ids');
+    await fr.click('.wb-chk');
+    await fr.waitForSelector('#wbPanel.open');
+    const ptxt = await fr.textContent('#wbPBody');
+    ok(/Made-up wrong year/.test(ptxt) && /Corrected wording/.test(ptxt) && /general knowledge/.test(ptxt) && /Double-checked/.test(ptxt), tag + ': the panel explains what to change, the corrected wording and what it was checked against');
+    await fr.click('#wbPBody [data-p="use"]');
+    ok(/2001/.test(await fr.evaluate((id) => __bpwb.items[id].s, noteId)) && /✓ Looks right/.test(await fr.textContent('.wb-chk')), tag + ': "Use this wording" fixes the note');
+    await fr.click('#wbPClose');
+    await settle();
+    ok((await stored()).some(i => i.id === noteId && i.chk && i.chk.v === 'correct' && /2001/.test(i.s)), tag + ': the fact-check result is saved with the note');
+    // Editing the text again makes the badge "changed".
+    await fr.evaluate((id) => __bpwb.startEdit(id), noteId);
+    await fr.type('textarea.wb-ed', ' Extra.');
+    await fr.press('textarea.wb-ed', 'Escape');
+    ok(/Changed/.test(await fr.textContent('.wb-chk')), tag + ': changing a checked note asks you to check it again');
+
+    // Stickers, undo, redo.
+    await fr.click('#wbBar [data-tool="stk"]');
+    await tapAt(li.x + 80, li.y - 10);
+    ok(await fr.evaluate(() => Object.values(__bpwb.items).filter(i => i.t === 'stk' && i.k === 'star').length) === 1 && /Important/.test(await fr.textContent('.wb-stk')), tag + ': a ⭐ Important sticker goes on');
+    await settle();
+    const stkId = await fr.evaluate(() => Object.keys(__bpwb.items).find(i => __bpwb.items[i].t === 'stk'));
+    await fr.click('#wbUndo'); await settle();
+    ok(!(await fr.evaluate((id) => !!__bpwb.items[id], stkId)) && !(await stored()).some(i => i.id === stkId), tag + ': undo takes it off (and out of the database)');
+    await fr.click('#wbRedo'); await settle();
+    ok(await fr.evaluate((id) => !!__bpwb.items[id], stkId) && (await stored()).some(i => i.id === stkId), tag + ': redo puts it back');
+
+    // Eraser rubs out the drawing (not the note).
+    await fr.click('#wbBar [data-tool="erase"]');
+    await drag([[li.x - 60, li.y + 40], [li.x + 70, li.y + 45], [li.x + 70, li.y + 55], [li.x - 60, li.y + 50]]);
+    await settle();
+    ok(!(await fr.evaluate(() => Object.values(__bpwb.items).some(i => i.t === 'pen'))) && !(await stored()).some(i => i.t === 'pen'), tag + ': the eraser removes the drawing');
+    ok(await fr.evaluate((id) => !!__bpwb.items[id], noteId), tag + ': and leaves the note alone');
+    ok(await fr.evaluate(() => document.querySelectorAll('.sheet:not(.bp-hero) li').length) === 18, tag + ': the poster itself is never erased');
+
+    // Explain: tap a point, Claude explains (poster + cards only) and it is checked.
+    await page.evaluate(() => { window.__mock.bpchecks = []; });
+    await fr.click('#wbBar [data-tool="explain"]');
+    const p2 = await scr('.sheet[data-bp-id="s2"] .col:nth-child(2) > p');
+    await tapAt(p2.x, p2.y);
+    await fr.waitForFunction(() => Object.values(__bpwb.items).some(i => i.ai && /mock explanation/.test(i.s) && i.chk && i.chk.v === 'correct'), null, { timeout: 8000 });
+    const ex = await page.evaluate(() => window.__mock.bpexplain);
+    ok(/Opening rule for part 2 of MADE-UP TWO/.test(ex) && /Use ONLY what is in the poster text and the cards/.test(ex), tag + ': 💡 explain sends the tapped point and keeps to the poster and cards');
+    ok(/Claude explains/.test(await fr.textContent('#wbLayer')), tag + ': the explanation is labelled as Claude\'s and fact-checked');
+
+    // Keys (laptop).
+    if (!phone) {
+      await fr.click('#wbBar [data-tool="move"]');
+      await page.keyboard.press('p'); const t1 = await fr.evaluate(() => __bpwb.tool());
+      await page.keyboard.press('Escape'); const t2 = await fr.evaluate(() => __bpwb.tool());
+      ok(t1 === 'pen' && t2 === 'move' && await page.$('#bpOverlay'), tag + ': P picks the pen; Esc goes back to moving without closing');
+      // Drag a note to move it.
+      const nb = await scr('.wb-note[data-id="' + noteId + '"] .wb-tx');
+      const x0 = await fr.evaluate((id) => __bpwb.items[id].x, noteId);
+      await drag([[nb.x, nb.y], [nb.x + 60, nb.y + 20], [nb.x + 120, nb.y + 30]]);
+      await settle();
+      const x1 = await fr.evaluate((id) => __bpwb.items[id].x, noteId);
+      ok(x1 > x0 && (await stored()).some(i => i.id === noteId && i.x === x1), tag + ': dragging a note moves it and saves where it is');
+    }
+
+    // Unlimited room: put a sticker far to the right of the poster; the space keeps growing.
+    const bw = await fr.evaluate(() => __bp.BW);
+    await fr.evaluate((bw) => { const a = __bp.api; a.bnd.x1 = bw * 3; const k = a.view.k; a.view.x = a.W() / 2 - (bw + 600) * k; a.apply(); }, bw);
+    await fr.click('#wbBar [data-tool="stk"]');
+    await tapAt(phone ? 195 : 680, 450);
+    await fr.waitForTimeout(100);
+    const far = await fr.evaluate(() => { const s = Object.values(__bpwb.items).filter(i => i.t === 'stk').sort((a, b) => b.x - a.x)[0]; const a = __bp.api; return { x: s.x, cnt: a.cnt.x1, bnd: a.bnd.x1 }; });
+    ok(far.x > bw + 300 && far.cnt >= far.x && far.bnd > far.cnt + bw, tag + ': space beyond the poster is unlimited (it grows with what you add) ' + JSON.stringify(far));
+    await fr.click('#wbBar [data-tool="move"]');
+
+    // Hide my notes.
+    await fr.click('#wbHide');
+    const shown = () => fr.evaluate(() => getComputedStyle(document.querySelector('#wbLayer')).display !== 'none');
+    ok(!(await shown()) && (await fr.isDisabled('#wbBar [data-tool="pen"]')), tag + ': 👁 hides your notes and drawings');
+    await fr.click('#wbHide');
+    ok(await shown(), tag + ': and shows them again');
+
+    // Index: ✎ Mine lists notes and stickers.
+    await fr.click('#bpIdx'); await fr.click('.bp-tabs [data-tab="mine"]');
+    const mine = await fr.textContent('#bpList');
+    ok(/Notes & text \(2\)/.test(mine) && /Stickers & stars \(2\)/.test(mine) && /2001/.test(mine), tag + ': the index lists your notes and stickers');
+    await fr.click('#bpList [data-mine="' + noteId + '"]');
+    await fr.waitForTimeout(100);
+    ok(await fr.evaluate(() => __bpwb.sel()) === noteId, tag + ': choosing one flies to it');
+    if (await fr.isVisible('#bpDrawer.open')) await fr.click('#bpDClose');
+
+    // Another device adds and removes things: it shows up live.
+    await page.evaluate(async (p) => { const db = await window.claude.use('db'); await db.collection('bpboard/cs-test/items').doc('wremote1').set({ id: 'wremote1', t: 'text', c: 'blue', x: 100, y: 100, w: 300, fs: 20, s: 'From my other device', at: Date.now() + 5000 }); }, PFX);
+    await fr.waitForFunction(() => __bpwb.items.wremote1, null, { timeout: 4000 });
+    await page.evaluate(async () => { const db = await window.claude.use('db'); await db.collection('bpboard/cs-test/items').doc('wremote1').delete(); });
+    await fr.waitForFunction(() => !__bpwb.items.wremote1, null, { timeout: 4000 });
+    ok(true, tag + ': changes from another device appear (and disappear) live');
+
+    // Close, reopen: everything is still there.
+    await settle();
+    const before = await fr.evaluate(() => Object.values(__bpwb.items).map(i => i.id + ':' + (i.s || i.k || '')).sort().join('|'));
+    await page.click('#bpClose');
+    fr = await open();
+    await fr.waitForFunction((n) => Object.keys(__bpwb.items).length === n, before.split('|').length, { timeout: 4000 }).catch(() => {});
+    const after = await fr.evaluate(() => Object.values(__bpwb.items).map(i => i.id + ':' + (i.s || i.k || '')).sort().join('|'));
+    ok(before === after && before.split('|').length === 4, tag + ': close and reopen: everything you added is still there (' + before.split('|').length + ' items)');
+    ok(await fr.evaluate((id) => /Changed/.test(document.querySelector('.wb-note[data-id="' + id + '"] .wb-chk').textContent), noteId), tag + ': including the fact-check badges');
+    const writes = await page.evaluate(() => window.__mock.writes.filter(w => w[1] && w[1].indexOf('bpboard/') === 0 && w[0] !== 'delete').map(w => w[2]));
+    ok(writes.every(n => n < 40000), tag + ': each saved item is small (' + Math.max.apply(null, writes) + ' bytes max)');
+    ok(errs.length === 0, tag + ': no page errors ' + errs.join(' | '));
+    await ctx.close();
+  }
+  await b.close();
+})();

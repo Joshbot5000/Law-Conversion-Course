@@ -17,6 +17,7 @@
   }
   function startCheatCloud(db) {
     if (!chOn()) return;
+    ch.db = db;
     db.collection('cheatsheet').onSnapshot(function (snap) {
       state.cheats = snap.docs.map(function (d) { return sanitizeCheat(d.data()); }).filter(Boolean)
         .sort(function (a, b) { return a.title.localeCompare(b.title); });
@@ -92,7 +93,8 @@
   function bigPosterDoc(c) {
     var mod = c.module && MODULE_LABEL[c.module] ? MODULE_LABEL[c.module] : '';
     var cfg = { title: c.title, big: (mod || c.title.replace(/\s*cheat sheet\s*$/i, '')).toUpperCase(), lp: 52 };
-    var add = '<script>(' + bigPosterEngine.toString() + ')(' + JSON.stringify(cfg).replace(/</g, '\\u003c') + ');<\/script>';
+    var add = '<script>(' + bigPosterWhiteboard.toString() + ')();<\/script>' +
+      '<script>(' + bigPosterEngine.toString() + ')(' + JSON.stringify(cfg).replace(/</g, '\\u003c') + ');<\/script>';
     return /<\/body>/i.test(c.html) ? c.html.replace(/<\/body>/i, add + '</body>') : c.html + add;
   }
   function openBigPoster(c) {
@@ -102,12 +104,13 @@
       '<button type="button" class="bp-close" id="bpClose" aria-label="Close the big poster" title="Close (Esc)">✕</button>';
     document.body.appendChild(o);
     document.documentElement.classList.add('bp-lock');
-    var f = $('#bpFrame'); f.srcdoc = bigPosterDoc(c);
+    var f = $('#bpFrame'); bpbOpen(c, f); f.srcdoc = bigPosterDoc(c);
     f.addEventListener('load', function () { try { f.focus(); } catch (e) { /* fine */ } });
     $('#bpClose').addEventListener('click', closeBigPoster);
   }
   function closeBigPoster() {
     var o = $('#bpOverlay'); if (!o) return;
+    bpbClose();
     o.remove(); document.documentElement.classList.remove('bp-lock');
   }
   window.addEventListener('message', function (e) {

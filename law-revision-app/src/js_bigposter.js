@@ -191,27 +191,33 @@
       '<div id="bpCrumb" class="bp-ui off"><span id="bpWhere"></span><button type="button" class="bp-btn pri" id="bpBack">◀ Out</button></div>' +
       '<div id="bpHint" class="bp-ui">Tap any part to zoom in · tap again to get closer<br>Drag to move · pinch or scroll to zoom · ◀ Out to step back</div>' +
       '<div id="bpDrawer" class="bp-ui" aria-label="Index"><div class="bp-dh"><b>Index</b><button type="button" class="bp-btn" id="bpDClose" aria-label="Close the index">✕</button></div>' +
-      '<div class="bp-tabs"><button type="button" data-tab="sec" class="on">Sections</button><button type="button" data-tab="acr">Acronyms</button><button type="button" data-tab="case">Cases</button></div><div id="bpList"></div></div>';
+      '<div class="bp-tabs"><button type="button" data-tab="sec" class="on">Sections</button><button type="button" data-tab="acr">Acronyms</button><button type="button" data-tab="case">Cases</button><button type="button" data-tab="mine">✎ Mine</button></div><div id="bpList"></div></div>';
     while (ui.firstChild) d.body.appendChild(ui.firstChild);
     function $(s) { return d.getElementById(s); }
 
     /* ---------- camera ---------- */
     var view = { x: 0, y: 0, k: 1 }, anim = null, idleT = null, focus = null;
+    // `api` is how the whiteboard layer (bigPosterWhiteboard) plugs in: bounds grow with your notes, hooks see gestures first.
+    var api = { hook: null, bnd: { x0: 0, y0: 0, x1: BW, y1: BH }, cnt: { x0: 0, y0: 0, x1: BW, y1: BH }, topX: 0, leftX: 0, onApply: [] };
     function W() { return vp.clientWidth; } function H() { return vp.clientHeight; }
     function phone() { return W() < 700; }
-    function topH() { return 62; } function botH() { return phone() ? 64 : 70; }
+    function topH() { return 62 + api.topX; } function botH() { return phone() ? 64 : 70; }
     function fitK() { return Math.min((W() - 24) / BW, (H() - topH() - botH()) / BH); }
-    function kMin() { return fitK() * 0.7; } function kMax() { return phone() ? 7 : 5; }
+    function kMin() { var b = api.cnt; return Math.min(fitK() * 0.7, Math.min((W() - 24) / (b.x1 - b.x0), (H() - topH() - botH()) / (b.y1 - b.y0)) * 0.9); } function kMax() { return phone() ? 7 : 5; }
     function clampV(v) {
       v.k = Math.max(kMin(), Math.min(kMax(), v.k));
       var cx = (W() / 2 - v.x) / v.k, cy = (H() / 2 - v.y) / v.k;
-      cx = Math.max(0, Math.min(BW, cx)); cy = Math.max(0, Math.min(BH, cy));
+      var b = api.bnd; cx = Math.max(b.x0, Math.min(b.x1, cx)); cy = Math.max(b.y0, Math.min(b.y1, cy));
       v.x = W() / 2 - cx * v.k; v.y = H() / 2 - cy * v.k; return v;
     }
     function apply(moving) {
       board.style.transform = 'translate(' + view.x + 'px,' + view.y + 'px) scale(' + view.k + ')';
       if (moving) { board.classList.add('mv'); clearTimeout(idleT); idleT = setTimeout(function () { board.classList.remove('mv'); }, 180); }
+      // the dotted table moves with the poster (dots stay 12-32 px apart on screen)
+      var gs = 16 * view.k; while (gs < 12) gs *= 2; while (gs > 32) gs /= 2;
+      vp.style.backgroundSize = gs + 'px ' + gs + 'px'; vp.style.backgroundPosition = view.x + 'px ' + view.y + 'px';
       drawMini();
+      api.onApply.forEach(function (f) { f(); });
     }
     function rectOf(els) {
       var r = null;
@@ -223,10 +229,10 @@
       return r && { x: r.x0, y: r.y0, w: r.x1 - r.x0, h: r.y1 - r.y0 };
     }
     function viewFor(r, kCap) {
-      var m = phone() ? 10 : 28, aw = W() - 2 * m, ah = H() - topH() - botH() - 2 * m;
+      var m = phone() ? 10 : 28, aw = W() - 2 * m - api.leftX, ah = H() - topH() - botH() - 2 * m;
       var k = Math.min(aw / r.w, ah / r.h, kCap || (phone() ? 4.5 : 3)); k = Math.max(kMin(), k);
       var cx = r.x + r.w / 2, cy = r.y + r.h / 2;
-      return { x: W() / 2 - cx * k, y: topH() + m + ah / 2 - cy * k, k: k };
+      return { x: (W() + api.leftX) / 2 - cx * k, y: topH() + m + ah / 2 - cy * k, k: k };
     }
     function ease(t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
     function stopAnim() { if (anim) { cancelAnimationFrame(anim.raf); anim = null; } }
@@ -257,7 +263,7 @@
       var bx = (px - view.x) / view.k, by = (py - view.y) / view.k;
       view.k = k; view.x = px - bx * k; view.y = py - by * k; clampV(view); apply(true);
     }
-    function fitAll(ms) { setFocus(null); fly(viewFor({ x: 0, y: 0, w: BW, h: BH }), ms); }
+    function fitAll(ms) { setFocus(null); var c = api.cnt; fly(viewFor({ x: c.x0, y: c.y0, w: c.x1 - c.x0, h: c.y1 - c.y0 }), ms); }
 
     /* ---------- focus: sheet → column → section → block ---------- */
     function isHead(e) { return /^H[23]$/.test(e.tagName); }
@@ -330,20 +336,26 @@
 
     /* ---------- gestures ---------- */
     var pts = {}, g = null, vel = { x: 0, y: 0, t: 0 }, inert = null;
+    function toBoard(x, y) { return { x: (x - view.x) / view.k, y: (y - view.y) / view.k }; }
     function count() { return Object.keys(pts).length; }
     function two() { var k = Object.keys(pts), a = pts[k[0]], b = pts[k[1]]; return { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; }
     vp.addEventListener('pointerdown', function (e) {
-      if (e.button !== undefined && e.button > 0) return;
+      if (e.button !== undefined && e.button > 1) return;
+      if (e.button === 1) e.preventDefault();
       try { vp.setPointerCapture(e.pointerId); } catch (x) { /* fine */ }
+      if (e.target.closest && e.target.closest('textarea,input,select,[contenteditable],.wb-free')) return;
       pts[e.pointerId] = { x: e.clientX, y: e.clientY };
       stopAnim(); if (inert) { cancelAnimationFrame(inert); inert = null; }
-      if (count() === 1) g = { m: 'pan', sx: e.clientX, sy: e.clientY, vx: view.x, vy: view.y, t: performance.now(), moved: 0, target: e.target };
+      if (count() === 1 && api.hook && api.hook.down(e, toBoard(e.clientX, e.clientY))) g = { m: 'hook' };
+      else if (count() === 2 && g && g.m === 'hook') { api.hook.cancel(); var p0 = two(); g = { m: 'pinch', d0: p0.d || 1, x0: p0.x, y0: p0.y, v0: { x: view.x, y: view.y, k: view.k }, moved: 99 }; }
+      else if (count() === 1) g = { m: 'pan', sx: e.clientX, sy: e.clientY, vx: view.x, vy: view.y, t: performance.now(), moved: 0, target: e.target };
       else if (count() === 2) { var p = two(); g = { m: 'pinch', d0: p.d || 1, x0: p.x, y0: p.y, v0: { x: view.x, y: view.y, k: view.k }, moved: 99 }; }
     });
     vp.addEventListener('pointermove', function (e) {
       if (!pts[e.pointerId] || !g) return;
       var lx = pts[e.pointerId].x, ly = pts[e.pointerId].y;
       pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+      if (g.m === 'hook') { api.hook.move(e, toBoard(e.clientX, e.clientY)); return; }
       if (g.m === 'pan') {
         var dx = e.clientX - g.sx, dy = e.clientY - g.sy; g.moved = Math.max(g.moved, Math.hypot(dx, dy));
         if (g.moved < 6) return;
@@ -361,8 +373,9 @@
       if (!pts[e.pointerId]) return;
       delete pts[e.pointerId]; vp.classList.remove('drag');
       if (!g) return;
+      if (g.m === 'hook') { if (!count()) { api.hook.up(e, toBoard(e.clientX, e.clientY), e.type === 'pointercancel'); g = null; } return; }
       if (g.m === 'pan' && count() === 0) {
-        if (g.moved < 8 && performance.now() - g.t < 600) tap(g.target);
+        if (g.moved < 8 && performance.now() - g.t < 600) { if (!(api.hook && api.hook.tap && api.hook.tap(g.target, toBoard(e.clientX, e.clientY)))) tap(g.target); }
         else if (performance.now() - vel.t < 80 && Math.hypot(vel.x, vel.y) > 0.25) {
           var vx = vel.x * 16, vy = vel.y * 16;
           var spin = function () { vx *= 0.92; vy *= 0.92; view.x += vx; view.y += vy; clampV(view); apply(true); if (Math.hypot(vx, vy) > 0.4) inert = requestAnimationFrame(spin); else inert = null; };
@@ -414,7 +427,7 @@
       q = q.trim();
       if (q.length >= 2) {
         var re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+'), 'gi'), nodes = [];
-        var tw = d.createTreeWalker(board, NodeFilter.SHOW_TEXT, { acceptNode: function (nd) { return nd.parentElement.closest('.bp-hero,svg,#bpRing') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; } });
+        var tw = d.createTreeWalker(board, NodeFilter.SHOW_TEXT, { acceptNode: function (nd) { return nd.parentElement.closest('.bp-hero,svg,#bpRing,.wb-chk,.wb-ed') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; } });
         while (tw.nextNode()) nodes.push(tw.currentNode);
         nodes.forEach(function (nd) {
           var s = nd.nodeValue, m, last = 0, frag = null; re.lastIndex = 0;
@@ -474,6 +487,7 @@
         });
       });
       else if (tab === 'acr') h = acrs.length ? acrs.map(function (a, i) { return '<button type="button" class="ac" data-go="acr-' + i + '"><b>' + esc(a.word) + '</b>' + esc(a.parts.map(function (p) { return p[1]; }).join(' · ')) + '</button>'; }).join('') : '<p>No acronyms on this poster.</p>';
+      else if (tab === 'mine') h = api.mineHTML ? api.mineHTML() : '';
       else h = caseList().map(function (c, i) { return '<button type="button" data-case="' + i + '">' + esc(c.name) + (c.els.length > 1 ? '<span class="cnt">' + c.els.length + ' places</span>' : '') + '</button>'; }).join('') || '<p>No cases found.</p>';
       L.innerHTML = h; L.scrollTop = 0;
     }
@@ -488,6 +502,7 @@
       var b = e.target.closest('button'); if (!b) return;
       if (phone()) openIdx(false);
       if (b.hasAttribute('data-go')) return goTo(b.getAttribute('data-go'));
+      if (b.hasAttribute('data-mine') && api.goMine) return api.goMine(b.getAttribute('data-mine'));
       if (b.hasAttribute('data-h3')) {
         var p = b.getAttribute('data-h3').split(':'), col = board.querySelector('[data-bp-id="' + p[0] + '"]'), h3 = col && col.querySelectorAll(':scope > h3')[+p[1]];
         if (h3) { var ch = chainFor(h3); goLevel(ch, ch.length - 1); } return;
@@ -507,10 +522,11 @@
     $('bpFit').addEventListener('click', function () { hideHint(); fitAll(); });
     $('bpBack').addEventListener('click', function () { back(); });
     d.addEventListener('keydown', function (e) {
-      if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+      if (e.target && (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.isContentEditable)) return;
+      if (api.hook && api.hook.key && api.hook.key(e)) return;
       var step = 90;
       if (e.key === '/') { e.preventDefault(); $('bpQ').focus(); }
-      else if (e.key === 'Escape') { if ($('bpDrawer').classList.contains('open')) openIdx(false); else if (focus) back(); else if (win.parent !== win) win.parent.postMessage({ bp: 'close' }, '*'); }
+      else if (e.key === 'Escape') { if (api.hook && api.hook.esc && api.hook.esc()) return; if ($('bpDrawer').classList.contains('open')) openIdx(false); else if (focus) back(); else if (win.parent !== win) win.parent.postMessage({ bp: 'close' }, '*'); }
       else if (e.key === '+' || e.key === '=') centreZoom(1.4);
       else if (e.key === '-' || e.key === '_') centreZoom(1 / 1.4);
       else if (e.key === '0') fitAll();
@@ -526,6 +542,13 @@
       var f = viewFor({ x: 0, y: 0, w: BW, h: BH }); view.x = f.x; view.y = f.y; view.k = f.k; apply();
       win.__bp = { view: view, BW: BW, BH: BH, tiles: n, acrs: acrs.length, cases: function () { return caseList().length; }, hits: function () { return hits.length; },
         where: function () { return focus ? $('bpWhere').textContent : ''; }, goTo: goTo, back: back, fitAll: fitAll, tap: function (sel) { var e = board.querySelector(sel); if (e) tap(e); } };
+      api.board = board; api.vp = vp; api.view = view; api.apply = apply; api.clampV = clampV; api.fly = fly; api.viewFor = viewFor;
+      api.rectOf = rectOf; api.W = W; api.H = H; api.topH = topH; api.botH = botH; api.phone = phone; api.setFocus = setFocus; api.hideHint = hideHint;
+      api.BW = BW; api.BH = BH; api.txt = txt; api.esc = esc; api.stopAnim = stopAnim; api.toBoard = toBoard; api.hero = hero; api.title = title;
+      api.chainFor = chainFor; api.goLevel = goLevel; api.renderList = function () { if ($('bpDrawer').classList.contains('open') && tab === 'mine') renderList(); };
+      api.openIdx = openIdx; api.cfg = cfg;
+      if (typeof win.__bpWb === 'function') win.__bpWb(api);
+      win.__bp.api = api;
       try { win.parent.postMessage({ bp: 'ready' }, '*'); } catch (x) { /* fine */ }
     }
     var started = false;

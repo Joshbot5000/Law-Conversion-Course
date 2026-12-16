@@ -152,6 +152,28 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   moving so text stays crisp. Search (marks every hit, n of m, ▲▼/Enter), ☰ Index (Sections / Acronyms / Cases, cases cycle through
   their places), minimap. Updating a sheet updates its big poster automatically. Test hooks `window.__bp`, `__bpInstant`.
   Test: tests/bigposter.js (laptop + phone).
+  WHITEBOARD (owner, 16 Dec: "edit the big poster like you can do on a whiteboard app … the edits stay there … write and draw …
+  unlimited space … stickers, stars for important things, a fact checker for any points I add myself"; `src/js_bpboard.js`).
+  `bigPosterWhiteboard` (stringified, injected BEFORE the engine; the engine calls `window.__bpWb(api)` at start) adds a toolbar
+  (left on laptops, a row under the search on phones): ✋ move/select, ✏️ pen (6 inks, 3 sizes), 🖍️ highlighter, 🧽 eraser (only
+  your own items), 🗒️ sticky note (6 colours), 🔤 text, ⭐ stickers (riso star "Important", 💯 🔥 📌 ⚠️ ❓ ✅ 🧠 🔗 ❤️, editable
+  label), ↗️ arrow, ▭ box/circle, 💡 explain; ↶ ↷ undo/redo (200 steps), 👁 hide mine. Keys V P H E N T S A B X, Ctrl+Z/Y, Del,
+  Enter = edit, Esc steps back (edit → selection → tool → focus → close). Apple Pencil (pointerType 'pen') draws in move mode; two
+  fingers always pinch. Selecting an item shows a menu (edit, 🔎 fact-check, colours, ✍ handwritten font (Caveat), A−/A+,
+  duplicate, to front, delete). Items live in POSTER coordinates (sizes set from the zoom they were made at); `api.cnt` = poster ∪
+  items (zoom-out/fit), `api.bnd` = that + 1.2 posters of free space each side (unlimited room that grows). Index tab "✎ Mine".
+  ENGINE HOOKS (js_bigposter.js `api`): `hook.down/move/up/cancel/tap/key/esc` see gestures first; `topX/leftX` make room for the
+  toolbar; `onApply`; `mineHTML/goMine`; the dotted table moves with the camera. STORAGE: one db doc per item,
+  `bpboard/<cheat id>/items/<item id>` {id, t pen|hl|arrow|box|ell|note|text|stk, c, p | x y w fs s f ai src | k sz lb, z, at, chk}
+  (`sanitizeBpItem`), written 450 ms after a change (frame → 'put'/'del' message → `bpbWrite`); `onSnapshot` sends 'items' (merge by
+  `at`) and 'gone' (deleted elsewhere), so devices stay in sync. No db → localStorage `lawRevisionApp.v1.bpboard.<id>`. Writing here is
+  the owner's request. FACT CHECK (`bpbCheck`): "POSTER NOTE FACT CHECK" (note + the poster text near it and matching it
+  (`contextFor`) + up to 5 cards from `vdSearch`) → "POSTER NOTE FACT CHECK REVIEW" (checks the checker) → {v correct|partly|wrong|
+  unsure, sum, probs[{claim, issue, right}], fix, basis poster|cards|general, refs, cards (only ids sent), double}, kept on the note
+  with `txt` (edit the note → "↻ Changed: check again"). Panel: what to change, corrected wording ("Use this wording"), what it
+  was checked against, and a plain warning that general-knowledge points should be confirmed (the page can't browse). 💡 EXPLAIN
+  (`bpbExplain`, "POSTER EXPLAIN"): tap a point → a blue note "💡 Claude explains" written ONLY from the poster + cards (50-100
+  words, ends "Exam tip:"), then fact-checked like any note. Mock flags `__bpCheckFail`. Test: tests/bpboard.js (laptop + phone).
 - J.U.R.I.S. KNOWLEDGE HUB (`src/js_juris.js`, MAIN edition only, `jrOn`). "Judicial Understanding & Recall Intelligence
   System": toolbar "🧠 J.U.R.I.S." opens full-screen `#jrRoot`. V1 (15 Dec) was a 2D force-graph "spider-web brain"; the owner
   hated the shaking. V2 (owner, 15 Dec: "make the bubbles planets … the most high-definition cool looking 3D graphics … realistic

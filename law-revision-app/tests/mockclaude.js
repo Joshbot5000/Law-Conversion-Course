@@ -96,6 +96,15 @@
       if (window.__vdLong) sc.forEach(function (s) { if (s.kind !== 'quiz') s.narration += ' ' + Array(70).join('This is extra detail that runs on. '); });
       return JSON.stringify({ title: 'Mock explainer', scenes: sc });
     }
+    if (text.indexOf('POSTER NOTE FACT CHECK') !== -1) {
+      var rev = text.indexOf('POSTER NOTE FACT CHECK REVIEW') !== -1;
+      window.__mock.bpchecks = (window.__mock.bpchecks || []).concat([text]);
+      if (window.__bpCheckFail) return 'not json';
+      var note = (text.split('THE NOTE:\n')[1] || '').split('\n\nTHE POSTER')[0];
+      if (/1066/.test(note)) return JSON.stringify({ verdict: 'wrong', summary: 'The year is wrong' + (rev ? ' (reviewed).' : '.'), problems: [{ claim: '1066', issue: 'Made-up wrong year.', right: 'Made-up right year 2001.' }], fix: 'Made-up corrected note: it was 2001.', basis: ['poster', 'general'], refs: ['Madeup v Example 1'], cards: ['not-a-card'], agree: !rev });
+      return JSON.stringify({ verdict: 'correct', summary: 'This matches your poster.', problems: [], fix: '', basis: ['poster'], refs: [], cards: [], agree: true });
+    }
+    if (text.indexOf('POSTER EXPLAIN') !== -1) { window.__mock.bpexplain = text; return JSON.stringify({ text: 'Plain-English mock explanation of the tapped point. Exam tip: use it in order.', cards: [] }); }
     if (text.indexOf('JURIS BRIEFING CHECK') !== -1) {
       window.__mock.jrcheck = text; window.__mock.jrchecks = (window.__mock.jrchecks || 0) + 1;
       if (window.__jrCheckFail) return 'not json at all';
