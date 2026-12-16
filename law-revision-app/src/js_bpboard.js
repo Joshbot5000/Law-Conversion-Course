@@ -42,6 +42,7 @@
       function k() { return view.k; }
       // a note marker's scale on the board: 22 board px (≈1.7 lines of poster text) → 22·k on screen, kept to 8-34 screen px
       var MK_BOARD = 22, MK_MIN = 8, MK_MAX = 34;
+      var ARW_W = 1.6, ARW_HEAD = 7; // arrows: poster px (about the poster's own line weight; head ≈ a small letter)
       function mkScale() { var K = k(); return Math.min(MK_MAX, Math.max(MK_MIN, MK_BOARD * K)) / (26 * K); }
       function nid() { return 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
       function clone(o) { return o ? JSON.parse(JSON.stringify(o)) : null; }
@@ -302,9 +303,12 @@
           el.setAttribute('class', it.t === 'hl' ? 'hl' : '');
           if (it.t === 'pen' || it.t === 'hl') h = '<path d="' + pathD(p) + '" fill="none" stroke="' + col + '" stroke-width="' + it.w + '" stroke-linecap="round" stroke-linejoin="round"' + (it.t === 'hl' ? ' stroke-opacity=".42"' : '') + '/>';
           else if (it.t === 'arrow') {
-            var a = Math.atan2(p[3] - p[1], p[2] - p[0]), hl = Math.max(it.w * 4.5, 10 / k()), hx = p[2] - Math.cos(a) * hl * .7, hy = p[3] - Math.sin(a) * hl * .7;
-            h = '<path d="M' + r1(p[0]) + ' ' + r1(p[1]) + ' L' + r1(hx) + ' ' + r1(hy) + '" stroke="' + col + '" stroke-width="' + it.w + '" stroke-linecap="round" fill="none"/>' +
-              '<path d="M' + r1(p[2]) + ' ' + r1(p[3]) + ' L' + r1(p[2] - hl * Math.cos(a - .45)) + ' ' + r1(p[3] - hl * Math.sin(a - .45)) + ' L' + r1(p[2] - hl * Math.cos(a + .45)) + ' ' + r1(p[3] - hl * Math.sin(a + .45)) + 'Z" fill="' + col + '" stroke="' + col + '" stroke-width="' + it.w * .6 + '" stroke-linejoin="round"/>';
+            // ONE standard small size on the poster (owner: arrows "stay a standard small size so they don't block other parts"),
+            // never taken from the zoom: the head was 10 screen px at whatever zoom it was drawn, huge on a zoomed-out phone.
+            var a = Math.atan2(p[3] - p[1], p[2] - p[0]), alen = Math.hypot(p[2] - p[0], p[3] - p[1]),
+              hl = Math.min(ARW_HEAD, alen * .4), hx = p[2] - Math.cos(a) * hl * .7, hy = p[3] - Math.sin(a) * hl * .7;
+            h = '<path d="M' + r1(p[0]) + ' ' + r1(p[1]) + ' L' + r1(hx) + ' ' + r1(hy) + '" stroke="' + col + '" stroke-width="' + ARW_W + '" stroke-linecap="round" fill="none"/>' +
+              '<path d="M' + r1(p[2]) + ' ' + r1(p[3]) + ' L' + r1(p[2] - hl * Math.cos(a - .42)) + ' ' + r1(p[3] - hl * Math.sin(a - .42)) + ' L' + r1(p[2] - hl * Math.cos(a + .42)) + ' ' + r1(p[3] - hl * Math.sin(a + .42)) + 'Z" fill="' + col + '" stroke="' + col + '" stroke-width="' + r1(ARW_W * .5) + '" stroke-linejoin="round"/>';
           } else {
             var x0 = Math.min(p[0], p[2]), y0 = Math.min(p[1], p[3]), w = Math.abs(p[2] - p[0]), hh = Math.abs(p[3] - p[1]);
             h = it.t === 'box' ? '<rect x="' + r1(x0) + '" y="' + r1(y0) + '" width="' + r1(w) + '" height="' + r1(hh) + '" rx="' + r1(Math.min(w, hh) * .08) + '" fill="none" stroke="' + col + '" stroke-width="' + it.w + '"/>'
@@ -354,7 +358,7 @@
         if (it.p) {
           var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
           for (var i = 0; i < it.p.length; i += 2) { x0 = Math.min(x0, it.p[i]); x1 = Math.max(x1, it.p[i]); y0 = Math.min(y0, it.p[i + 1]); y1 = Math.max(y1, it.p[i + 1]); }
-          var w = (it.w || 2) / 2; return { x0: x0 - w, y0: y0 - w, x1: x1 + w, y1: y1 + w };
+          var w = (it.t === 'arrow' ? ARW_HEAD : it.w || 2) / 2; return { x0: x0 - w, y0: y0 - w, x1: x1 + w, y1: y1 + w };
         }
         var el = els[it.id];
         if (it.t === 'mk') { var mr = 16 * mkScale(); return { x0: it.x - mr, y0: it.y - mr, x1: it.x + mr, y1: it.y + mr }; }
@@ -381,7 +385,7 @@
       function hit(it, x, y, r) {
         var p = it.p, w = (it.w || 2) / 2 + r, i;
         if (it.t === 'pen' || it.t === 'hl') { if (p.length === 2) return Math.hypot(x - p[0], y - p[1]) < w; for (i = 0; i < p.length - 2; i += 2) if (segDist(x, y, p[i], p[i + 1], p[i + 2], p[i + 3]) < w) return true; return false; }
-        if (it.t === 'arrow') return segDist(x, y, p[0], p[1], p[2], p[3]) < w + r;
+        if (it.t === 'arrow') return segDist(x, y, p[0], p[1], p[2], p[3]) < ARW_W + r;
         if (it.t === 'box' || it.t === 'ell') {
           var x0 = Math.min(p[0], p[2]), y0 = Math.min(p[1], p[3]), x1 = Math.max(p[0], p[2]), y1 = Math.max(p[1], p[3]);
           if (it.t === 'box') return x > x0 - w && x < x1 + w && y > y0 - w && y < y1 + w && !(x > x0 + w && x < x1 - w && y > y0 + w && y < y1 - w);
@@ -713,7 +717,7 @@
           }
           if (t === 'erase') { begin(); erase(pt); return true; }
           if (t === 'arrow' || t === 'box') {
-            gx.it = { id: nid(), t: t === 'box' && opt.shape.e ? 'ell' : t, c: opt.shape.c, w: r1(3 / k()), p: [r1(pt.x), r1(pt.y), r1(pt.x), r1(pt.y)] };
+            gx.it = { id: nid(), t: t === 'box' && opt.shape.e ? 'ell' : t, c: opt.shape.c, w: t === 'arrow' ? ARW_W : r1(3 / k()), p: [r1(pt.x), r1(pt.y), r1(pt.x), r1(pt.y)] };
             return true;
           }
           return true; // note, text, stk, explain: placed on release

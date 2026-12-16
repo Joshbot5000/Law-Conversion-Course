@@ -256,6 +256,31 @@ const PFX = 'bpboard/cs-test/items/';
     ok(await fr.evaluate((id) => !!document.querySelector('.wb-mk[data-id="' + id + '"] .v-stale'), noteId), tag + ': including the fact-check badges');
     const writes = await page.evaluate(() => window.__mock.writes.filter(w => w[1] && w[1].indexOf('bpboard/') === 0 && w[0] !== 'delete').map(w => w[2]));
     ok(writes.every(n => n < 40000), tag + ': each saved item is small (' + Math.max.apply(null, writes) + ' bytes max)');
+    // Arrows (owner, 16 Dec: "stay a standard small size so they don't block other parts of the poster"): the same small
+    // line and head on the poster whatever the zoom when drawn or viewed; old arrows saved thick are drawn the standard size too.
+    const arrowSize = (id) => fr.evaluate((id) => { const g = document.querySelector('#wbSvg g[data-id="' + id + '"]'); const ps = g.querySelectorAll('path');
+      const n = ps[1].getAttribute('d').match(/-?[\d.]+/g).map(Number); return { w: +ps[0].getAttribute('stroke-width'), head: Math.hypot(n[0] - n[2], n[1] - n[3]) }; }, id);
+    const drawArrow = async () => {
+      await fr.evaluate(() => __bpwb.setTool('arrow'));
+      const vp = await scr('#bpVp'); const ids0 = await fr.evaluate(() => Object.keys(__bpwb.items));
+      await drag([[vp.x - 60, vp.y + 20], [vp.x - 20, vp.y + 10], [vp.x + 60, vp.y - 20]]); await fr.waitForTimeout(120);
+      return fr.evaluate((ids0) => Object.values(__bpwb.items).filter(i => i.t === 'arrow' && ids0.indexOf(i.id) < 0)[0], ids0);
+    };
+    await fr.evaluate(() => __bp.fitAll(0)); await fr.waitForTimeout(150);
+    const kOut = await fr.evaluate(() => __bp.view.k);
+    const aOut = await drawArrow();
+    await fr.evaluate(() => __bp.tap('.sheet[data-bp-id="s2"] .col:nth-child(2) h3')); await fr.evaluate(() => __bp.tap('.sheet[data-bp-id="s2"] .col:nth-child(2) h3')); await fr.waitForTimeout(150);
+    const kIn = await fr.evaluate(() => __bp.view.k);
+    const aIn = await drawArrow();
+    ok(aOut && aIn && aOut.w === 1.6 && aIn.w === 1.6, tag + ': arrows drawn zoomed out (×' + kOut.toFixed(2) + ') and zoomed in (×' + kIn.toFixed(2) + ') have the same thin line');
+    const sOut = await arrowSize(aOut.id), sIn = await arrowSize(aIn.id);
+    ok(sOut.w === 1.6 && sIn.w === 1.6 && Math.abs(sIn.head - 7) < 0.3 && sOut.head <= 7.3, tag + ': and the same small head on the poster (' + sOut.head.toFixed(1) + ' / ' + sIn.head.toFixed(1) + ' poster px)');
+    await fr.evaluate(() => __bp.fitAll(0)); await fr.waitForTimeout(150);
+    ok(Math.abs((await arrowSize(aIn.id)).head - sIn.head) < 0.05, tag + ': the head stays the same size when you zoom out to view it');
+    await page.evaluate(async () => { const db = await window.claude.use('db'); await db.collection('bpboard/cs-test/items').doc('woldarrow').set({ id: 'woldarrow', t: 'arrow', c: 'orange', w: 9, p: [200, 200, 230, 240], z: 0, at: Date.now() + 5000 }); });
+    await fr.waitForFunction(() => document.querySelector('#wbSvg g[data-id="woldarrow"]'), null, { timeout: 4000 });
+    const old = await arrowSize('woldarrow');
+    ok(old.w === 1.6 && old.head <= 7.3, tag + ': an arrow saved thick earlier is drawn the standard size (' + old.w + ', head ' + old.head.toFixed(1) + ')');
     ok(errs.length === 0, tag + ': no page errors ' + errs.join(' | '));
     await ctx.close();
   }

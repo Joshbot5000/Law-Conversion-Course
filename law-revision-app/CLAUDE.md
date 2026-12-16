@@ -174,6 +174,12 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   was checked against, and a plain warning that general-knowledge points should be confirmed (the page can't browse). 💡 EXPLAIN
   (`bpbExplain`, "POSTER EXPLAIN"): tap a point → a blue note "💡 Claude explains" written ONLY from the poster + cards (50-100
   words, ends "Exam tip:"), then fact-checked like any note. Mock flags `__bpCheckFail`. Test: tests/bpboard.js (laptop + phone).
+  ARROWS (owner, 16 Dec: on the phone they looked "very messy and muddled"; they must "stay a standard small size so they don't
+  block other parts of the poster … make sure the arrows follow this formatting rule moving forward"): RULE — every arrow is drawn at
+  ONE standard size in poster px, `ARW_W` 1.6 line + `ARW_HEAD` 7 head (≤ 40% of a short arrow), NEVER from the zoom. (The head used to
+  be 10 SCREEN px at whatever zoom it was drawn or viewed: ~83 poster px on a zoomed-out phone.) The stored `w` is ignored for arrows
+  (old saved arrows draw at the standard size); new ones save `w: 1.6`. Hit-testing and bounds use the same sizes. Don't add size
+  options or zoom-based sizes for arrows. Test: the arrow checks in tests/bpboard.js (drawn zoomed out vs in, viewed zoomed out, old thick arrow).
   NEVER LOSE AN EDIT (owner, 16 Dec: "any time I come back to the poster … it will remember the changes … they won't
   disappear"): `closeBigPoster` hides the overlay at once, posts {bp:'flush'}; the frame (`flushAll` in js_bpcheck.js: finishes a
   note being typed via `api.flushWb`, sends every waiting put/del and ticks) answers 'flushed' and only then is the frame removed
@@ -221,7 +227,8 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   Contract 1 sheet, Tort 3, Criminal 5 (A4 portrait). Each svg's viewBox is cropped to its drawing, every chart is scaled so its text is
   the same size (~5.2-6.3 pt), cards (number, title, textbook page, "poster: <heading>") are packed tightly (MaxRects) with the figures
   split into sheets in textbook order (boundaries balanced so the smallest text is as big as possible), each sheet then enlarged to fill;
-  card title heights are measured in the browser and fed back; checked for overflow, overlap and titles over charts. Listed in their own "▦ Flowchart
+  card titles (6 pt, own strip ABOVE the chart in normal flow, so a title can never sit on a chart) are measured in the
+  browser with AND without the web fonts (the app's frame may fall back to Arial, which wrapped titles onto charts) and the taller used; checked for overflow, overlap and titles over charts. Listed in their own "▦ Flowchart
   posters" section under the cheat sheets (View / ⬇ PDF / ⬇ HTML; no Big poster). A db record holds at most 256 KB, so a bigger
   document keeps the rest of its html in `cheatpart/<id>-1 … -<more>` {id, i, html} with `more` on the main doc (`cheatFull` joins
   them on View / ⬇ HTML). When updating, rewrite every part (and delete parts no longer needed). CONTENT never in this repo. Test: tests/cheat.js.
