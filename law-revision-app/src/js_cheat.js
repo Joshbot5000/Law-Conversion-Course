@@ -72,8 +72,8 @@
       'to explore the whole module on one zoomable poster (laptop or phone).</p><div class="rn-list">' +
       sheets.map(cheatRowHTML).join('') + '</div></section>' : '') +
       (flows.length ? '<section class="ch-sec"><h3 class="ch-h">▦ Flowchart posters</h3><p class="muted ch-note">Every flowchart from ' +
-      'your textbook for each module, in the same blue and orange style, on printable A4 pages with a contents page. The wording is ' +
-      'exactly as printed in the book, and each one says which part of your poster it belongs to.</p><div class="rn-list">' +
+      'your textbook for each module, in the same blue and orange style, packed onto as few A4 sheets as will still print clearly. ' +
+      'The wording is exactly as printed in the book, and each card gives the textbook page and the part of your poster it belongs to.</p><div class="rn-list">' +
       flows.map(cheatRowHTML).join('') + '</div></section>' : '') +
       '<h3 class="ch-h">Your revision posters</h3>';
   }

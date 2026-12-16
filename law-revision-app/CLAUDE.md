@@ -216,12 +216,15 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   FLOWCHART POSTERS (owner, 16 Dec: "combine all of the flowcharts into one A4 printable document for each module … clear and
   easy to read and not covering each other … called "flowchart posters" … in the revision posters section"): db `cheatsheet/fp-tort`,
   `fp-contract`, `fp-criminal` with `kind: 'flow'` (same fields as a cheat sheet + kind; up to 80 pages, html ≤1.5 MB) and a PDF asset.
-  Built by Claude Code from the SAME `bpflow` svgs (content unchanged): contents page, one card per flowchart (FLOWCHART n, title,
-  textbook page, "On your poster: <heading>"), packed in figure order onto portrait A4 pages (landscape only for a chart too wide),
-  each page's charts scaled up together to fill it (max ×1.4), checked for overflow and overlap. Listed in their own "▦ Flowchart
+  Built by Claude Code from the SAME `bpflow` svgs (content unchanged). V2 (owner, 16 Dec: "ideally 1 (or 2 if absolutely necessary)
+  A4 poster rather than one page per flowchart"; told that 1-2 pages meant 3.7-4.9 pt text, they chose "fewest pages, still readable"):
+  Contract 1 sheet, Tort 3, Criminal 5 (A4 portrait). Each svg's viewBox is cropped to its drawing, every chart is scaled so its text is
+  the same size (~5.2-6.3 pt), cards (number, title, textbook page, "poster: <heading>") are packed tightly (MaxRects) with the figures
+  split into sheets in textbook order (boundaries balanced so the smallest text is as big as possible), each sheet then enlarged to fill;
+  card title heights are measured in the browser and fed back; checked for overflow, overlap and titles over charts. Listed in their own "▦ Flowchart
   posters" section under the cheat sheets (View / ⬇ PDF / ⬇ HTML; no Big poster). A db record holds at most 256 KB, so a bigger
   document keeps the rest of its html in `cheatpart/<id>-1 … -<more>` {id, i, html} with `more` on the main doc (`cheatFull` joins
-  them on View / ⬇ HTML; fp-criminal has more: 2). When updating, rewrite every part. CONTENT never in this repo. Test: tests/cheat.js.
+  them on View / ⬇ HTML). When updating, rewrite every part (and delete parts no longer needed). CONTENT never in this repo. Test: tests/cheat.js.
   CHECKLIST (owner, 16 Dec: "a checklist for each topic within the module … key principles … key cases and statutes/key sections …
   drop down menu within the big posters … tick off each part … save … remembers what I have done"; `src/js_bpcheck.js`).
   `bigPosterChecklist` (stringified, injected after the whiteboard; the engine calls `window.__bpCk(api)`): "✅ Checklist" in the top
