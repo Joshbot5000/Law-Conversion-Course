@@ -12,7 +12,9 @@
   function sanitizeCheat(d) {
     if (!d || typeof d.id !== 'string' || typeof d.html !== 'string' || !d.html) return null;
     return { id: d.id.slice(0, 80), title: String(d.title || 'Cheat sheet').slice(0, 120), module: modId(String(d.module || '')),
-      pages: Math.max(1, Math.min(6, Number(d.pages) || 1)), updatedAt: String(d.updatedAt || ''), html: d.html.slice(0, 600000),
+      kind: d.kind === 'flow' ? 'flow' : 'sheet',
+      pages: Math.max(1, Math.min(d.kind === 'flow' ? 80 : 6, Number(d.pages) || 1)), updatedAt: String(d.updatedAt || ''),
+      html: d.html.slice(0, d.kind === 'flow' ? 1500000 : 600000),
       pdf: typeof d.pdf === 'string' && /^\/_blob\/[0-9a-f]{32}$/.test(d.pdf) ? d.pdf : '' };
   }
   function startCheatCloud(db) {
@@ -25,19 +27,29 @@
       if (!$('#rnModal').hidden && rn.view === 'list') renderRn();
     }, function () { /* stays as it is */ });
   }
+  function cheatRowHTML(c) {
+    var flow = c.kind === 'flow';
+    return '<div class="rn-item ch-item"><div class="rn-item-text"><b>' + esc(c.title) + '</b><span>' + (c.module ? esc(MODULE_LABEL[c.module] || '') + ' · ' : '') +
+      plural(c.pages, 'A4 page') + (flow ? ' · ready to print' : ' · landscape') + '</span></div><div class="rn-item-tools">' +
+      (flow ? '' : '<button type="button" class="btn btn-sm btn-primary" data-rn="chbig" data-id="' + esc(c.id) + '">🔍 Big poster</button>') +
+      '<button type="button" class="btn btn-sm' + (flow ? ' btn-primary' : '') + '" data-rn="chopen" data-id="' + esc(c.id) + '">View</button>' +
+      (c.pdf ? '<button type="button" class="btn btn-sm" data-rn="chpdf" data-id="' + esc(c.id) + '">⬇ PDF</button>' : '') +
+      '<button type="button" class="btn btn-sm' + (c.pdf || flow ? '' : ' btn-primary') + '" data-rn="chsave" data-id="' + esc(c.id) + '">⬇ ' + (c.pdf ? 'HTML' : 'Download') + '</button></div></div>';
+  }
+  /* Flowchart posters (kind 'flow'): every textbook flowchart of a module on A4 pages, same riso style. */
   function cheatListHTML() {
     if (!chOn() || !state.cheats.length) return '';
-    return '<section class="ch-sec"><h3 class="ch-h">📌 Exam cheat sheets</h3><p class="muted ch-note">Your whole module on ' +
+    var sheets = state.cheats.filter(function (c) { return c.kind !== 'flow'; }),
+      flows = state.cheats.filter(function (c) { return c.kind === 'flow'; });
+    return (sheets.length ? '<section class="ch-sec"><h3 class="ch-h">📌 Exam cheat sheets</h3><p class="muted ch-note">Your whole module on ' +
       'a few A4 pages: acronyms, flowcharts and the cases, fact-checked. Print them for your exam desk, or open the 🔍 Big poster ' +
       'to explore the whole module on one zoomable poster (laptop or phone).</p><div class="rn-list">' +
-      state.cheats.map(function (c) {
-        return '<div class="rn-item ch-item"><div class="rn-item-text"><b>' + esc(c.title) + '</b><span>' + (c.module ? esc(MODULE_LABEL[c.module] || '') + ' · ' : '') +
-          plural(c.pages, 'A4 page') + ' · landscape</span></div><div class="rn-item-tools">' +
-          '<button type="button" class="btn btn-sm btn-primary" data-rn="chbig" data-id="' + esc(c.id) + '">🔍 Big poster</button>' +
-          '<button type="button" class="btn btn-sm" data-rn="chopen" data-id="' + esc(c.id) + '">View</button>' +
-          (c.pdf ? '<button type="button" class="btn btn-sm" data-rn="chpdf" data-id="' + esc(c.id) + '">⬇ PDF</button>' : '') +
-          '<button type="button" class="btn btn-sm' + (c.pdf ? '' : ' btn-primary') + '" data-rn="chsave" data-id="' + esc(c.id) + '">⬇ ' + (c.pdf ? 'HTML' : 'Download') + '</button></div></div>';
-      }).join('') + '</div></section><h3 class="ch-h">Your revision posters</h3>';
+      sheets.map(cheatRowHTML).join('') + '</div></section>' : '') +
+      (flows.length ? '<section class="ch-sec"><h3 class="ch-h">▦ Flowchart posters</h3><p class="muted ch-note">Every flowchart from ' +
+      'your textbook for each module, in the same blue and orange style, on printable A4 pages with a contents page. The wording is ' +
+      'exactly as printed in the book, and each one says which part of your poster it belongs to.</p><div class="rn-list">' +
+      flows.map(cheatRowHTML).join('') + '</div></section>' : '') +
+      '<h3 class="ch-h">Your revision posters</h3>';
   }
   // The sheet runs in a sandboxed frame (its own scripts scale it to fit); a message asks it to print.
   function cheatDoc(c) {
@@ -46,14 +58,14 @@
   }
   function cheatViewHTML(c) {
     return '<div class="ch-view"><iframe class="ch-frame" id="chFrame" title="' + esc(c.title) + '" sandbox="allow-scripts allow-modals"></iframe></div>' +
-      '<p class="muted ch-tip">' + (c.pdf ? 'To print: "⬇ PDF" and print it at actual size (100%) on A4 landscape.' : 'To print: "🖨 Print", or download it and open it in your browser. Choose A4 landscape and turn on "Background graphics".') + '</p>';
+      '<p class="muted ch-tip">' + (c.pdf ? (c.kind === 'flow' ? 'To print: "⬇ PDF" and print it at actual size (100%) on A4 (the pages turn the right way by themselves).' : 'To print: "⬇ PDF" and print it at actual size (100%) on A4 landscape.') : 'To print: "🖨 Print", or download it and open it in your browser. Choose A4 landscape and turn on "Background graphics".') + '</p>';
   }
   function showCheat(c) {
     var body = $('#rnBody'), foot = $('#rnFoot');
     body.innerHTML = cheatViewHTML(c);
     $('#chFrame').srcdoc = cheatDoc(c);
     foot.innerHTML = '<button type="button" class="btn" data-rn="list">← All posters</button><span class="spacer"></span>' +
-      '<button type="button" class="btn" data-rn="chbig" data-id="' + esc(c.id) + '">🔍 Big poster</button>' +
+      (c.kind === 'flow' ? '' : '<button type="button" class="btn" data-rn="chbig" data-id="' + esc(c.id) + '">🔍 Big poster</button>') +
       (c.pdf ? '<button type="button" class="btn" data-rn="chsave" data-id="' + esc(c.id) + '">⬇ HTML</button>' +
         '<button type="button" class="btn btn-primary" data-rn="chpdf" data-id="' + esc(c.id) + '">⬇ PDF</button>' :
         '<button type="button" class="btn" data-rn="chprint">🖨 Print</button>' +
@@ -78,7 +90,7 @@
   function cheatAction(a, el) {
     var id = el && el.getAttribute('data-id'), c = state.cheats.filter(function (x) { return x.id === id; })[0];
     if (a === 'chopen' && c) { ch.cur = c; rn.view = 'cheat'; renderRn(); }
-    else if (a === 'chbig' && c) openBigPoster(c);
+    else if (a === 'chbig' && c && c.kind !== 'flow') openBigPoster(c);
     else if (a === 'chsave' && c) saveCheat(c);
     else if (a === 'chpdf' && c && c.pdf) saveCheat(c, true);
     else if (a === 'chprint') {

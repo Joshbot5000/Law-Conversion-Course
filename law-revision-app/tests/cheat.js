@@ -51,6 +51,19 @@ const DOC = { id: 'cs-test', title: 'Made-up cheat sheet', module: 'tort', pages
   await page.click('[data-rn="list"]'); await page.waitForTimeout(300);
   ok(!(await page.$('#rnBody [data-rn="chpdf"]')), 'only the app\'s own stored files count as the PDF');
   ok(/Exam cheat sheets/.test(await page.textContent('#rnBody')), 'back to the list');
+  // Flowchart posters (kind 'flow'): their own section, no Big poster button, many A4 pages allowed.
+  const FLOW = { id: 'fp-test', kind: 'flow', title: 'Made-up flowchart posters', module: 'tort', pages: 16, updatedAt: '2026-01-01T00:00:00Z',
+    html: '<!doctype html><html><body><div class="page"><h1>MADE-UP FLOWCHART POSTERS</h1></div></body></html>', pdf: '/_blob/0123456789abcdef0123456789abcdef' };
+  await page.evaluate(async (d) => { const db = await window.claude.use('db'); await db.collection('cheatsheet').doc(d.id).set(d); }, FLOW);
+  await page.waitForFunction(() => /Made-up flowchart posters/.test(document.querySelector('#rnBody').textContent), null, { timeout: 5000 });
+  const t2 = await page.textContent('#rnBody');
+  ok(/▦ Flowchart posters/.test(t2) && /16 A4 pages/.test(t2) && t2.indexOf('Flowchart posters') > t2.indexOf('Exam cheat sheets'), 'flowchart posters get their own section after the cheat sheets ' + t2.slice(0, 80));
+  ok((await page.$$('#rnBody [data-rn="chbig"]')).length === 1, 'only the cheat sheet has a Big poster button');
+  ok(!!(await page.$('#rnBody [data-rn="chpdf"][data-id="fp-test"]')), 'the flowchart posters offer ⬇ PDF');
+  await page.click('#rnBody [data-rn="chopen"][data-id="fp-test"]'); await page.waitForSelector('#chFrame');
+  ok(/MADE-UP FLOWCHART POSTERS/.test(await page.frameLocator('#chFrame').locator('h1').textContent()), 'the flowchart posters open in the window');
+  ok(!(await page.$('#rnFoot [data-rn="chbig"]')) && /on A4 \(the pages/.test(await page.textContent('#rnBody')), 'no Big poster button and an A4 print tip');
+  await page.click('[data-rn="list"]'); await page.waitForTimeout(200);
   ok(errs.length === 0, 'no page errors ' + errs.join(' | '));
   await b.close();
 })();

@@ -213,6 +213,13 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   the exact view you came from. `api.flBox` widens `api.cnt`/`bnd` (`api.refreshBounds`). Index tab "▦ Flowcharts". Search skips
   `#flLayer`. svgs are sanitised in the frame (svg/path/text/g/tspan + drawing attributes only). App: `bpflOpen` (snapshot → 'fl'
   {list}, `bpflClean`). Test: tests/bpflow.js (made-up drawings).
+  FLOWCHART POSTERS (owner, 16 Dec: "combine all of the flowcharts into one A4 printable document for each module … clear and
+  easy to read and not covering each other … called "flowchart posters" … in the revision posters section"): db `cheatsheet/fp-tort`,
+  `fp-contract`, `fp-criminal` with `kind: 'flow'` (same fields as a cheat sheet + kind; up to 80 pages, html ≤1.5 MB) and a PDF asset.
+  Built by Claude Code from the SAME `bpflow` svgs (content unchanged): contents page, one card per flowchart (FLOWCHART n, title,
+  textbook page, "On your poster: <heading>"), packed in figure order onto portrait A4 pages (landscape only for a chart too wide),
+  each page's charts scaled up together to fill it (max ×1.4), checked for overflow and overlap. Listed in their own "▦ Flowchart
+  posters" section under the cheat sheets (View / ⬇ PDF / ⬇ HTML; no Big poster). CONTENT never in this repo. Test: tests/cheat.js.
   CHECKLIST (owner, 16 Dec: "a checklist for each topic within the module … key principles … key cases and statutes/key sections …
   drop down menu within the big posters … tick off each part … save … remembers what I have done"; `src/js_bpcheck.js`).
   `bigPosterChecklist` (stringified, injected after the whiteboard; the engine calls `window.__bpCk(api)`): "✅ Checklist" in the top
