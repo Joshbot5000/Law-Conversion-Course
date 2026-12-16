@@ -190,12 +190,29 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   new one) … type it separately away from the poster … click on the little markers and then reveal the note … hidden again so no
   space is taken up"): the ✱ tool (key N, was 🗒️ sticky note) places `t:'mk'` {x, y, c (INK), m shape, s, chk, ai, src}. Shapes
   `MK` (ast, dot, tri, sq, dia, star, heart, plus, hex, moon; 💡 'bulb' for Claude's explanations); a new marker takes the least-used
-  shape after the newest one (`nextShape`) unless one is chosen in the tool options. Markers are 26 px on screen at any zoom
-  (`--ik` = 1/k). The note is typed and read in `#wbPop` (a box beside the marker, outside the poster): tap marker = open, tap
+  shape after the newest one (`nextShape`) unless one is chosen in the tool options. Markers SCALE WITH THE TEXT (owner, 16 Dec: at a constant
+  screen size they got "messy and jumbled" zoomed out): 22 board px (`mkScale`, `--mks`), kept to 8-34 px on screen, with a white
+  disc + pulsing orange glow behind them so they stay noticeable. The note is typed and read in `#wbPop` (a box beside the marker, outside the poster): tap marker = open, tap
   again or anywhere else = hidden; Edit, 🔎 Fact-check, verdict chip → panel, colours, ⟳ Shape, 🗑. A verdict dot sits on the marker.
   `mkEdit`/`mkSave` (empty new = removed; emptied = deleted, undoable). 💡 Explain now makes a 💡 marker (saved at once, so a late
   explanation lands). Old big notes still load; their menu has "✱ Make it a marker" and the ✱ tool options offer "Turn my N big
   sticky notes into markers" (one undo step).
+  TEXTBOOK FLOWCHARTS (owner, 16 Dec: "extract all of the flowcharts (only the ones relevant to the topics in my big posters) from
+  each of these 3 textbooks … match the style of the posters … dot them around the edge … a little interactive marker next to where
+  it discusses it … whisks me to the relevant flowchart … you must not change any of the content"; `src/js_bpflow.js`). CONTENT is
+  the owner's textbook material: db only, `bpflow/<cheat id>/items/<id>` {id f0401, n, title, page, book, anchor (a poster heading),
+  svg, w, h, at}, never in this repo. Each svg was redrawn by Claude Code from the PDF's own vector paths and text (PyMuPDF; every
+  word copied character for character with its position, bold/italic/underline kept; only colours, line weights and font changed:
+  blue boxes, orange lines/arrows, grey fills → white / pale orange / pale blue), and each one compared side by side with the page.
+  68 placed (tort 16, contract 10, criminal 42); left out as not on the posters: tort 1.1, 5.2, 5.3, 6.1, contract 1.1, 4.2, 8.1,
+  criminal 8.1, 10.2. `bigPosterFlows` (injected after the checklist; engine calls `window.__bpFl(api)`): cards (riso card, "FLOWCHART
+  n", title, "From your … textbook, Figure n, p X · wording exactly as printed", "◀ Back to “heading”") in lanes around the board,
+  each on the side nearest its heading (top/bottom lanes may run past the corners; lanes added until each fits; no overlaps); one
+  small orange tab after each heading's words (badge on the heading's top corner if no room; "×n" when several share a heading →
+  `#flPick` list). Tap → fly to the card (`api.preTap`, before the whiteboard; whiteboard `hook.down` ignores `[data-fl]`), Back →
+  the exact view you came from. `api.flBox` widens `api.cnt`/`bnd` (`api.refreshBounds`). Index tab "▦ Flowcharts". Search skips
+  `#flLayer`. svgs are sanitised in the frame (svg/path/text/g/tspan + drawing attributes only). App: `bpflOpen` (snapshot → 'fl'
+  {list}, `bpflClean`). Test: tests/bpflow.js (made-up drawings).
   CHECKLIST (owner, 16 Dec: "a checklist for each topic within the module … key principles … key cases and statutes/key sections …
   drop down menu within the big posters … tick off each part … save … remembers what I have done"; `src/js_bpcheck.js`).
   `bigPosterChecklist` (stringified, injected after the whiteboard; the engine calls `window.__bpCk(api)`): "✅ Checklist" in the top

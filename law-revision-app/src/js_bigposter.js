@@ -90,7 +90,7 @@
       '#bpDrawer.open{transform:none}',
       '.bp-dh{display:flex;align-items:center;gap:8px;padding:12px;border-bottom:1.6px solid #16181d}',
       '.bp-dh b{font:400 16px "Archivo Black",sans-serif;color:' + BLUE + ';flex:1}',
-      '.bp-tabs{display:flex;gap:6px;padding:10px 12px 0}',
+      '.bp-tabs{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px 0}','.bp-tabs button[hidden]{display:none}',
       '.bp-tabs button{all:unset;cursor:pointer;font:700 13px Archivo,sans-serif;padding:8px 12px;border-radius:999px;border:1.4px solid #c3c8d2}',
       '.bp-tabs button.on{border-color:' + ORG + ';color:' + ORG + '}',
       '#bpList{flex:1;overflow:auto;padding:8px 12px 24px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}',
@@ -192,7 +192,7 @@
       '<div id="bpCrumb" class="bp-ui off"><span id="bpWhere"></span><button type="button" class="bp-btn pri" id="bpBack">◀ Out</button></div>' +
       '<div id="bpHint" class="bp-ui">Tap any part to zoom in · tap again to get closer<br>Drag to move · pinch or scroll to zoom · ◀ Out to step back</div>' +
       '<div id="bpDrawer" class="bp-ui" aria-label="Index"><div class="bp-dh"><b>Index</b><button type="button" class="bp-btn" id="bpDClose" aria-label="Close the index">✕</button></div>' +
-      '<div class="bp-tabs"><button type="button" data-tab="sec" class="on">Sections</button><button type="button" data-tab="acr">Acronyms</button><button type="button" data-tab="case">Cases</button><button type="button" data-tab="mine">✎ Mine</button></div><div id="bpList"></div></div>';
+      '<div class="bp-tabs"><button type="button" data-tab="sec" class="on">Sections</button><button type="button" data-tab="acr">Acronyms</button><button type="button" data-tab="case">Cases</button><button type="button" data-tab="mine">✎ Mine</button><button type="button" data-tab="fl" id="bpFlTab" hidden>▦ Flowcharts</button></div><div id="bpList"></div></div>';
     while (ui.firstChild) d.body.appendChild(ui.firstChild);
     function $(s) { return d.getElementById(s); }
 
@@ -376,7 +376,7 @@
       if (!g) return;
       if (g.m === 'hook') { if (!count()) { api.hook.up(e, toBoard(e.clientX, e.clientY), e.type === 'pointercancel'); g = null; } return; }
       if (g.m === 'pan' && count() === 0) {
-        if (g.moved < 8 && performance.now() - g.t < 600) { if (!(api.hook && api.hook.tap && api.hook.tap(g.target, toBoard(e.clientX, e.clientY)))) tap(g.target); }
+        if (g.moved < 8 && performance.now() - g.t < 600) { if (!(api.preTap && api.preTap(g.target)) && !(api.hook && api.hook.tap && api.hook.tap(g.target, toBoard(e.clientX, e.clientY)))) tap(g.target); }
         else if (performance.now() - vel.t < 80 && Math.hypot(vel.x, vel.y) > 0.25) {
           var vx = vel.x * 16, vy = vel.y * 16;
           var spin = function () { vx *= 0.92; vy *= 0.92; view.x += vx; view.y += vy; clampV(view); apply(true); if (Math.hypot(vx, vy) > 0.4) inert = requestAnimationFrame(spin); else inert = null; };
@@ -428,7 +428,7 @@
       q = q.trim();
       if (q.length >= 2) {
         var re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+'), 'gi'), nodes = [];
-        var tw = d.createTreeWalker(board, NodeFilter.SHOW_TEXT, { acceptNode: function (nd) { return nd.parentElement.closest('.bp-hero,svg,#bpRing,.wb-chk,.wb-ed') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; } });
+        var tw = d.createTreeWalker(board, NodeFilter.SHOW_TEXT, { acceptNode: function (nd) { return nd.parentElement.closest('.bp-hero,svg,#bpRing,.wb-chk,.wb-ed,#flLayer') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; } });
         while (tw.nextNode()) nodes.push(tw.currentNode);
         nodes.forEach(function (nd) {
           var s = nd.nodeValue, m, last = 0, frag = null; re.lastIndex = 0;
@@ -489,6 +489,7 @@
       });
       else if (tab === 'acr') h = acrs.length ? acrs.map(function (a, i) { return '<button type="button" class="ac" data-go="acr-' + i + '"><b>' + esc(a.word) + '</b>' + esc(a.parts.map(function (p) { return p[1]; }).join(' · ')) + '</button>'; }).join('') : '<p>No acronyms on this poster.</p>';
       else if (tab === 'mine') h = api.mineHTML ? api.mineHTML() : '';
+      else if (tab === 'fl') h = api.flHTML ? api.flHTML() : '';
       else h = caseList().map(function (c, i) { return '<button type="button" data-case="' + i + '">' + esc(c.name) + (c.els.length > 1 ? '<span class="cnt">' + c.els.length + ' places</span>' : '') + '</button>'; }).join('') || '<p>No cases found.</p>';
       L.innerHTML = h; L.scrollTop = 0;
     }
@@ -504,6 +505,7 @@
       if (phone()) openIdx(false);
       if (b.hasAttribute('data-go')) return goTo(b.getAttribute('data-go'));
       if (b.hasAttribute('data-mine') && api.goMine) return api.goMine(b.getAttribute('data-mine'));
+      if (b.hasAttribute('data-flgo') && api.flGo) return api.flGo(b.getAttribute('data-flgo'));
       if (b.hasAttribute('data-h3')) {
         var p = b.getAttribute('data-h3').split(':'), col = board.querySelector('[data-bp-id="' + p[0] + '"]'), h3 = col && col.querySelectorAll(':scope > h3')[+p[1]];
         if (h3) { var ch = chainFor(h3); goLevel(ch, ch.length - 1); } return;
@@ -546,11 +548,13 @@
       api.board = board; api.vp = vp; api.view = view; api.apply = apply; api.clampV = clampV; api.fly = fly; api.viewFor = viewFor;
       api.rectOf = rectOf; api.W = W; api.H = H; api.topH = topH; api.botH = botH; api.phone = phone; api.setFocus = setFocus; api.hideHint = hideHint;
       api.BW = BW; api.BH = BH; api.txt = txt; api.esc = esc; api.stopAnim = stopAnim; api.toBoard = toBoard; api.hero = hero; api.title = title;
-      api.chainFor = chainFor; api.goLevel = goLevel; api.renderList = function () { if ($('bpDrawer').classList.contains('open') && tab === 'mine') renderList(); };
+      api.chainFor = chainFor; api.goLevel = goLevel; api.renderList = function () { if ($('bpDrawer').classList.contains('open') && (tab === 'mine' || tab === 'fl')) renderList(); };
+      api.showFlTab = function (n) { $('bpFlTab').hidden = !n; };
       api.openIdx = openIdx; api.cfg = cfg;
       api.search = function (q) { var i = $('bpQ'); i.value = q; i._q = q; clearTimeout(qT); find(q); if (hits.length) showHit(0); return hits.length; };
       if (typeof win.__bpWb === 'function') win.__bpWb(api);
       if (typeof win.__bpCk === 'function') win.__bpCk(api);
+      if (typeof win.__bpFl === 'function') win.__bpFl(api);
       win.__bp.api = api;
       try { win.parent.postMessage({ bp: 'ready' }, '*'); } catch (x) { /* fine */ }
     }

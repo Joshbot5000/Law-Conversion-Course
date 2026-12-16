@@ -97,7 +97,7 @@ const PFX = 'bpboard/cs-test/items/';
     ok(await fr.evaluate(() => __bpwb.tool()) === 'move', tag + ': after placing a note you are back to moving');
     const noteId = its[0].id;
     const mkBox = await scr('.wb-mk[data-id="' + noteId + '"]');
-    ok(mkBox.w <= 32 && mkBox.h <= 32 && !(await fr.evaluate(() => /1066/.test(document.querySelector('#bpBoard').textContent))), tag + ': on the poster it is only a small marker (' + Math.round(mkBox.w) + 'px); the words are not on the poster');
+    ok(mkBox.w <= 35 && mkBox.h <= 35 && !(await fr.evaluate(() => /1066/.test(document.querySelector('#bpBoard').textContent))), tag + ': on the poster it is only a small marker (' + Math.round(mkBox.w) + 'px); the words are not on the poster');
     await settle();
     ok((await stored()).some(i => i.id === noteId && i.t === 'mk' && /1066/.test(i.s)), tag + ': the note is saved to the database');
     // Hidden until you tap the marker; tap elsewhere and it hides again.
@@ -108,12 +108,17 @@ const PFX = 'bpboard/cs-test/items/';
     ok(await fr.isVisible('#wbPop') && /1066/.test(await fr.textContent('#wbPop .mb')), tag + ': tapping the marker reveals the note');
     await tapAt(mkBox.x, mkBox.y); await fr.waitForTimeout(80);
     ok(await fr.isHidden('#wbPop'), tag + ': tapping it again hides it');
-    // Zooming keeps markers the same small size on screen.
+    // Markers grow and shrink with the poster's text (22 board px), kept between 8 and 34 px on screen.
     const k1 = await fr.evaluate(() => __bp.view.k);
-    await fr.evaluate(() => { const a = __bp.api; a.view.k *= 0.5; a.apply(); });
-    const mk2 = await scr('.wb-mk[data-id="' + noteId + '"]');
+    const sizes = [];
+    for (const kk of [0.05, 0.2, 0.6, 1.2, 4]) {
+      await fr.evaluate((kk) => { const a = __bp.api; a.view.k = kk; a.apply(); }, kk);
+      const b = await scr('.wb-mk[data-id="' + noteId + '"]');
+      sizes.push([kk, b.w, Math.min(34, Math.max(8, 22 * kk))]);
+    }
     await fr.evaluate((k) => { const a = __bp.api; a.view.k = k; a.apply(); }, k1);
-    ok(Math.abs(mk2.w - mkBox.w) < 1.5, tag + ': markers stay the same size when you zoom');
+    ok(sizes.every(x => Math.abs(x[1] - x[2]) < 1.5), tag + ': markers scale with the text, 8-34 px on screen (' + sizes.map(x => x[0] + '→' + Math.round(x[1])).join(', ') + ')');
+    ok(sizes[0][1] < sizes[2][1] && sizes[2][1] < sizes[4][1], tag + ': zoomed far out the markers get smaller, so they no longer pile up');
     // A second note gets a different shape; delete it from its box.
     await fr.click('#wbBar [data-tool="note"]');
     await tapAt(h3.x + 50, h3.y + 70);

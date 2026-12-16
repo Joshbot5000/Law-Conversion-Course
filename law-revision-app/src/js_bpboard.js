@@ -40,6 +40,9 @@
       var mkEd = null, mkNew = null; // the marker whose note is being typed (in the box beside it, never on the poster)
       function saveOpt() { try { localStorage.setItem('lr-bp-wb-opt', JSON.stringify(opt)); } catch (x) { /* fine */ } }
       function k() { return view.k; }
+      // a note marker's scale on the board: 22 board px (≈1.7 lines of poster text) → 22·k on screen, kept to 8-34 screen px
+      var MK_BOARD = 22, MK_MIN = 8, MK_MAX = 34;
+      function mkScale() { var K = k(); return Math.min(MK_MAX, Math.max(MK_MIN, MK_BOARD * K)) / (26 * K); }
       function nid() { return 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
       function clone(o) { return o ? JSON.parse(JSON.stringify(o)) : null; }
       function r1(v) { return Math.round(v * 10) / 10; }
@@ -78,13 +81,17 @@
         /* live ink: the stroke being drawn goes on a canvas straight away; it becomes a saved drawing when the pen lifts */
         '#wbInk{position:absolute;left:0;top:0;pointer-events:none;z-index:1}',
         '#wbInk.hl{mix-blend-mode:multiply}',
-        /* note markers: always the same small size on screen, whatever the zoom */
-        '.wb-mk{width:26px;height:26px;margin:-13px 0 0 -13px;transform:scale(var(--ik,1));cursor:pointer;filter:drop-shadow(0 1px 1.4px rgba(22,24,29,.45))}',
-        '.wb-mk::before{content:"";position:absolute;inset:-9px;border-radius:50%}',
-        '.wb-mk svg{display:block;width:100%;height:100%;overflow:visible}',
+        /* note markers: grow and shrink with the poster's text (about 1.7× a line of text), but never smaller than 8 px or
+           bigger than 34 px on screen, so zooming out doesn't leave them huge and jumbled; a white disc and an orange glow
+           make them easy to spot */
+        '.wb-mk{width:26px;height:26px;margin:-13px 0 0 -13px;transform:scale(var(--mks,1));cursor:pointer}',
+        '.wb-mk::before{content:"";position:absolute;inset:-8px;border-radius:50%;background:radial-gradient(circle,#fff 0 52%,rgba(255,107,26,.42) 56%,rgba(255,107,26,0) 72%);animation:wbMkGlow 2.6s ease-in-out infinite}',
+        '@keyframes wbMkGlow{0%,100%{opacity:1}50%{opacity:.55}}',
+        '@media (prefers-reduced-motion:reduce){.wb-mk::before{animation:none}}',
+        '.wb-mk svg{position:relative;display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 1px 1.2px rgba(22,24,29,.4))}',
         '.wb-it.wb-mk.sel{outline:0}',
         '.wb-mk.sel::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2.5px solid #ff6b1a;background:rgba(255,107,26,.12)}',
-        '.wb-mk .v{position:absolute;right:-4px;top:-4px;width:10px;height:10px;border-radius:50%;border:2px solid #fff;box-sizing:border-box}',
+        '.wb-mk .v{z-index:1;position:absolute;right:-4px;top:-4px;width:10px;height:10px;border-radius:50%;border:2px solid #fff;box-sizing:border-box}',
         '.wb-mk .v-correct{background:#1d7a46}.wb-mk .v-partly{background:#c45200}.wb-mk .v-wrong{background:#c3202c}.wb-mk .v-unsure,.wb-mk .v-stale,.wb-mk .v-busy{background:#8a909c}',
         '#wbPop{width:min(340px,calc(100vw - 16px));background:#fff;border:1.6px solid #16181d;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);z-index:5;font:500 14.5px/1.45 Archivo,system-ui,sans-serif;display:flex;flex-direction:column;max-height:min(62vh,480px)}',
         '#wbPop[hidden]{display:none}',
@@ -350,15 +357,17 @@
           var w = (it.w || 2) / 2; return { x0: x0 - w, y0: y0 - w, x1: x1 + w, y1: y1 + w };
         }
         var el = els[it.id];
-        if (it.t === 'mk') { var mr = 16 / k(); return { x0: it.x - mr, y0: it.y - mr, x1: it.x + mr, y1: it.y + mr }; }
+        if (it.t === 'mk') { var mr = 16 * mkScale(); return { x0: it.x - mr, y0: it.y - mr, x1: it.x + mr, y1: it.y + mr }; }
         if (it.t === 'stk') { var h = it.sz * 1.6; return { x0: it.x - h, y0: it.y - h, x1: it.x + h, y1: it.y + h }; }
         return { x0: it.x, y0: it.y, x1: it.x + (el ? el.offsetWidth : it.w), y1: it.y + (el ? el.offsetHeight : it.fs * 3) };
       }
       var bT = 0;
+      api.refreshBounds = function () { bounds(); };
       function bounds() {
         if (bT) return; bT = requestAnimationFrame(function () {
           bT = 0;
-          var c = { x0: 0, y0: 0, x1: api.BW, y1: api.BH };
+          var c = { x0: 0, y0: 0, x1: api.BW, y1: api.BH }, fb = api.flBox;
+          if (fb) c = { x0: Math.min(0, fb.x0), y0: Math.min(0, fb.y0), x1: Math.max(api.BW, fb.x1), y1: Math.max(api.BH, fb.y1) };
           Object.keys(items).forEach(function (id) { var b = bbox(items[id]); c.x0 = Math.min(c.x0, b.x0); c.y0 = Math.min(c.y0, b.y0); c.x1 = Math.max(c.x1, b.x1); c.y1 = Math.max(c.y1, b.y1); });
           // unlimited room: there is always more than a whole poster of free space beyond your furthest note
           var M = Math.max(api.BW, api.BH) * 1.2;
@@ -527,8 +536,8 @@
         m.style.left = x + 'px'; m.style.top = y + 'px';
       }
       api.onApply.push(placeMenu);
-      api.onApply.push(function () { layer.style.setProperty('--ik', (1 / k()).toFixed(5)); });
-      layer.style.setProperty('--ik', (1 / k()).toFixed(5));
+      api.onApply.push(function () { layer.style.setProperty('--ik', (1 / k()).toFixed(5)); layer.style.setProperty('--mks', mkScale().toFixed(5)); });
+      layer.style.setProperty('--ik', (1 / k()).toFixed(5)); layer.style.setProperty('--mks', mkScale().toFixed(5));
 
       /* ---------- note markers: the note opens in a box beside the marker, never on the poster ---------- */
       function toMarker(it) {
@@ -677,6 +686,7 @@
       api.hook = {
         down: function (e, pt) {
           if (hidden || e.button === 1) return false;
+          if (e.target.closest && e.target.closest('[data-fl]')) return false; // textbook flowcharts and their tabs: the engine taps them
           if (editing) finishEdit();
           if (mkEd) mkSave();
           var itEl = e.target.closest && e.target.closest('.wb-it'), id = itEl && itEl.getAttribute('data-id');
@@ -1007,6 +1017,7 @@
     bpbClose();
     bpb = { c: c, frame: frame, ready: false, q: [], known: {}, loaded: false, unsub: null, local: null };
     bpckOpen(c);
+    bpflOpen(c);
     var db = ch.db;
     if (db) {
       try {
@@ -1028,7 +1039,7 @@
   function bpbClose() {
     if (bpb.unsub && typeof bpb.unsub === 'function') try { bpb.unsub(); } catch (e) { /* fine */ }
     // Fact checks and explanations still running are NOT cancelled: they finish and are saved straight to the db (bpbLate).
-    bpckStop();
+    bpckStop(); bpflStop();
     bpb = { c: null, frame: null };
   }
   // Every change is written at once; a failed write is retried (2 s, 5 s, 15 s, 30 s…) unless a newer change to the same item has

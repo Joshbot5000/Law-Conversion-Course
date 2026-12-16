@@ -95,6 +95,7 @@
     var cfg = { title: c.title, big: (mod || c.title.replace(/\s*cheat sheet\s*$/i, '')).toUpperCase(), lp: 52 };
     var add = '<script>(' + bigPosterWhiteboard.toString() + ')();<\/script>' +
       '<script>(' + bigPosterChecklist.toString() + ')();<\/script>' +
+      '<script>(' + bigPosterFlows.toString() + ')();<\/script>' +
       '<script>(' + bigPosterEngine.toString() + ')(' + JSON.stringify(cfg).replace(/</g, '\\u003c') + ');<\/script>';
     return /<\/body>/i.test(c.html) ? c.html.replace(/<\/body>/i, add + '</body>') : c.html + add;
   }
