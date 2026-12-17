@@ -535,6 +535,22 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   `SO_CASE_RARE` 12% of calls; choosing it yourself still works); other modules as before (50%). Rounds without it tell Claude
   "NO CASE-MATCHING", and `soDropCaseSorts` removes any classification whose categories are case names (" v ", "Re ", "R (")
   or that asks "which case" (top-ups refill). Tests fix the roll with window.__soCaseRnd; mock flag __sortCaseSort.
+- PAST PAPERS (`src/js_papers.js`, both editions; owner, 17 Dec: "put them into the law revision app … its own section like
+  JURIS, the quick tests, sort it"): toolbar "📜 Past papers" → `#ppModal`. The CONTENT is the hub's own practice papers in
+  `law-conversion-hub/past-papers/<module>/` (README + paper-N/1-advance-documentation, 2-question-paper, 3-mark-scheme .md;
+  written by Claude Code, quotes verified, labelled not official ULaw). `src/make_papers.py` (run by build.py) turns them into
+  `src/papers_data.js` (`PP_DATA` {modules[{key, label, readme, papers[{n, map (Part A/B1/B2 cells of the README's paper map),
+  ad, qp, qpTail, ms}]}], sched}); the question paper's Schedule (which repeats the pre-reading) is stored as head + tail and
+  `ppQuestionPaper` puts the pre-reading back (demoted headings), checked byte for byte at build time. Edit papers in the hub,
+  never in papers_data.js. Add a module by adding it to `MODULES` in make_papers.py. Shown with a small escaped Markdown
+  renderer (`ppMd`: headings with ids, lists (nested by indent), tables, blockquotes, hr, bold/italic/code, links: paper files
+  → that paper's tab, README#anchor → the guide, https → new tab, others plain text). NOTHING goes to Claude or the database:
+  per paper (localStorage `lawRevisionApp.v1.pastpapers` {"tort-N": {a, b, bq B1|B2, started, since, used, finished, toldUp,
+  marks[{at, a /60, b /40, bq, words}] (last 20)}}) — tabs Pre-reading / Question paper / Mark scheme / My answer (paper beside
+  the two answer boxes, live word count vs 3,500). "⏱ Start a timed attempt": 2 h clock from timestamps (keeps running when the
+  window is closed), ⏸ pause, "Time is up" toast, mark scheme LOCKED (🔒) until "✓ Finish"; then "Mark yourself" (Part A /60 +
+  Part B /40 saved). A new attempt clears the answer (asks first), never the marks. Test: tests/papers.js (laptop + phone).
+  Toolbar spacing is tightened between 641 and 1500 px so the extra button doesn't wrap the toolbar at 1280 px.
 - SBAQ FEEDBACK (owner, 11 Dec: feedback said "option 0-4" and mixed them up — the options are SHUFFLED after writing, so
   Claude's numbers pointed at the wrong ones): the prompt forbids letters/numbers for options and asks for "explanation" (key point,
   40-80 words) + "why" (5 beginner-level reasons in options order: why the best is right, why each wrong one is wrong + the trap).

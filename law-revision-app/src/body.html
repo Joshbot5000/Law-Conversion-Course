@@ -95,6 +95,7 @@
         <button class="btn btn-flash" id="flashBtn" type="button" title="Generate a random principle, case or statute to test yourself">⚡ <span class="btn-label">Quick test</span></button>
         <button class="btn btn-juris" id="jrBtn" type="button" hidden title="J.U.R.I.S.: your whole library as a living web — grab, throw and dive into it">🧠 <span class="btn-label">J.U.R.I.S.</span></button>
         <button class="btn btn-sort" id="sortBtn" type="button" hidden title="Sort it: quick-fire rounds sorting situations into the right category">🗂 <span class="btn-label">Sort it</span></button>
+        <button class="btn btn-papers" id="ppBtn" type="button" hidden title="Past papers: full practice exam papers with pre-reading and mark schemes">📜 <span class="btn-label">Past papers</span></button>
         <button class="btn btn-exam" id="mockBtn" type="button">✎ <span class="btn-label">Mock exam</span></button>
       </div>
     </header>
@@ -492,6 +493,16 @@
 <!-- ================================================================
      MODAL: SORT IT (quick-fire categorising game; main edition only)
      ================================================================ -->
+<div class="modal" id="ppModal" hidden role="dialog" aria-modal="true" aria-labelledby="ppTitleH">
+  <div class="modal-box modal-wide pp-box">
+    <div class="modal-head">
+      <h2 id="ppTitleH">📜 Past papers</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body" id="ppBody"></div>
+    <div class="modal-foot" id="ppFoot"></div>
+  </div>
+</div>
 <div class="modal" id="sortModal" hidden role="dialog" aria-modal="true" aria-labelledby="sortTitleH">
   <div class="modal-box modal-wide">
     <div class="modal-head">
