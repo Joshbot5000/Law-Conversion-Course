@@ -63,19 +63,9 @@ With reference to the Advance Documentation, critically evaluate whether this di
 
 ### Question B1
 
-> "… the state of scientific and technical knowledge at the relevant time was not such that a producer of products of the same description as the product in question might be expected to have discovered the defect if it had existed in his products while they were under his control …"
->
-> Consumer Protection Act 1987, section 4(1)(e)
+> "The Consumer Protection Act 1987 promised people injured by defective products a regime of strict liability. In practice, the way 'defect' has been interpreted and the defences available to producers leave a claimant in little better a position than if they had sued in negligence."
 
-Critically evaluate whether the "development risks" defence in section 4(1)(e) of the Consumer Protection Act 1987 strikes a fair balance between the interests of people injured by defective products and the interests of producers.
-
-In your answer you should consider:
-
-i. how the defence has been interpreted, including the relationship between the defence and the meaning of "defect" in section 3;
-
-AND
-
-ii. whether the defence undermines the strict liability that Part I of the Act was intended to introduce, and whether it should be retained, narrowed or abolished.
+Critically evaluate this statement.
 
 **Total marks for this question: 40 marks.**
 

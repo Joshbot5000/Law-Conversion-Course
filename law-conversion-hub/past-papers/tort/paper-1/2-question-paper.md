@@ -65,19 +65,9 @@ With reference to the Advance Documentation, critically evaluate whether the dec
 
 ### Question B1
 
-> "Responsibility for determining the nature and extent of a person's rights rests with the courts, not with the medical professions."
->
-> *Montgomery v Lanarkshire Health Board* [2015] UKSC 11, [83] (Lord Kerr and Lord Reed)
+> "The standard of care in negligence is said to be objective: a defendant is judged against the reasonable person, not against their own abilities. In reality, the courts adjust the standard so readily, for children, for professionals, for people acting in emergencies and for those engaged in useful activities, that it is better described as a flexible standard shaped by policy."
 
-Critically evaluate the extent to which, when deciding whether a defendant has breached the duty of care, it is now the courts rather than the defendant's profession that set the standard of care expected of professional defendants.
-
-In your answer you should consider:
-
-i. the *Bolam* test and the qualification of it in *Bolitho v City and Hackney Health Authority*;
-
-AND
-
-ii. the decision in *Montgomery v Lanarkshire Health Board* and whether its reasoning has been, or should be, applied beyond advice about the risks of treatment.
+Critically evaluate this statement. You should reach your own view on whether the way the courts set the standard of care is fair to both claimants and defendants.
 
 **Total marks for this question: 40 marks.**
 

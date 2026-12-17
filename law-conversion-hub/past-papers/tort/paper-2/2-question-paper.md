@@ -88,11 +88,7 @@ Advise Sam and Chloe as to their potential claims in tort, explaining the issues
 
 ### Question B2
 
-> "It has therefore become clear that, although it may require cautious incremental development in order to fit cases to which it does not readily apply, this concept remains the foundation of the liability."
->
-> *Steel v NRAM Ltd* [2018] UKSC 13, [24] (Lord Wilson), referring to the concept of an assumption of responsibility.
-
-Critically evaluate the extent to which the concept of an "assumption of responsibility" provides a coherent and principled basis for deciding when a duty of care is owed in negligence to avoid causing pure economic loss.
+Critically evaluate the justifications for and against the general rule that pure economic loss is not recoverable in the tort of negligence. You should aim to reach your own view on the issues discussed.
 
 **Total marks for this question: 40 marks.**
 

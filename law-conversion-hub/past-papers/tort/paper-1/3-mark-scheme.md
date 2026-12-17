@@ -185,62 +185,84 @@ Explain your own conclusion based on the content of your answer. For example: th
 
 ## PART B – one question from two, marked out of 40
 
-### Question B1 — the standard of care for professionals (essay)
+### Question B1 — is the standard of care really objective? (essay)
+
+*There is no pre-reading for Part B. This is a general question on Unit 1 (breach of duty), answerable from what you have studied. You are not expected to know every case below: they show the range of material a good answer might draw on. Credit any accurate, relevant authority.*
 
 #### Context and law
-- Breach is judged objectively: the standard of the reasonable person, or the reasonably competent member of the relevant profession (*Blyth v Birmingham Waterworks Co* (1856) 11 Ex 781; *Nettleship v Weston* [1971] 2 QB 691). Inexperience is no excuse (*Wilsher v Essex AHA* [1987] QB 730).
-- ***Bolam v Friern Hospital Management Committee* [1957] 1 WLR 582:** a professional is not negligent if they act in accordance with a practice accepted as proper by a responsible body of professional opinion, even if others disagree (*Maynard v West Midlands RHA* [1984] 1 WLR 634). *Bolam* has been applied well beyond medicine.
-- ***Bolitho v City and Hackney HA* [1998] AC 232:** the professional opinion must have a logical basis, which means the experts must have weighed the risks and benefits. Only in "rare" cases will the court reject it.
-- ***Sidaway* [1985] AC 871** applied *Bolam* to the disclosure of risks. ***Montgomery v Lanarkshire Health Board* [2015] UKSC 11** replaced it for advice:
-  - a doctor must take reasonable care to ensure the patient is aware of any **material risks** and of reasonable alternatives ([87]);
-  - a risk is material if a reasonable person in the patient's position would attach significance to it, **or** the doctor knows or should know that this particular patient would;
-  - the court sets this standard, not the profession ([83]);
-  - there is a narrow "therapeutic exception".
-- **Beyond advice:**
-  - *McCulloch v Forth Valley Health Board* [2023] UKSC 26: whether an alternative treatment is "reasonable", and so must be mentioned, is judged by the professional practice test. *Bolam* survives at this stage.
-  - *Duce v Worcestershire Acute Hospitals NHS Trust* [2018] EWCA Civ 1307: what risks are known is a matter for professional expertise.
-  - *Darnley v Croydon Health Services NHS Trust* [2018] UKSC 50: no lower standard for non-clinical staff giving information.
+- **The objective standard.** Breach is judged against what the reasonable person would have done in the defendant's position (*Blyth v Birmingham Waterworks Co* (1856) 11 Ex 781; *Glasgow Corporation v Muir* [1943] AC 448). It is not about whether this defendant did their personal best.
+- **No allowance for inexperience:**
+  - *Nettleship v Weston* [1971] 2 QB 691: a learner driver is judged by the standard of the reasonably competent driver;
+  - *Wilsher v Essex AHA* [1987] QB 730: the standard attaches to the post the doctor holds, not to the doctor's experience.
+- **Factors the court weighs in deciding what the reasonable person would have done:**
+  - likelihood of harm (*Bolton v Stone* [1951] AC 850);
+  - seriousness of harm (*Paris v Stepney BC* [1951] AC 367);
+  - cost and practicality of precautions (*Latimer v AEC Ltd* [1953] AC 643);
+  - social value of the activity (*Watt v Hertfordshire CC* [1954] 1 WLR 835; *Daborn v Bath Tramways* [1946] 2 All ER 333);
+  - knowledge at the time (*Roe v Minister of Health* [1954] 2 QB 66).
+- **Where the standard is adjusted:**
+  - **Children** are judged against a reasonable child of the same age (*Mullin v Richards* [1998] 1 WLR 1304; *Orchard v Lee* [2009] EWCA Civ 295).
+  - **Skilled defendants** are judged against the reasonably competent member of the trade or profession (*Bolam v Friern HMC* [1957] 1 WLR 582, qualified by *Bolitho v City and Hackney HA* [1998] AC 232). For advice about risks, the courts set the standard (*Montgomery v Lanarkshire HB* [2015] UKSC 11).
+  - **Amateurs doing skilled tasks** are judged against a reasonable amateur doing that task (*Wells v Cooper* [1958] 2 QB 265; *Philips v William Whiteley Ltd* [1938] 1 All ER 566).
+  - **Illness:**
+    - *Roberts v Ramsbottom* [1980] 1 WLR 823: liable, because he carried on driving after he was aware that he was unwell;
+    - *Mansfield v Weetabix Ltd* [1998] 1 WLR 1263: not liable, because he did not know of his condition and could not have known;
+    - *Dunnage v Randall* [2015] EWCA Civ 673: the standard is not lowered for mental illness unless all control is lost.
+  - **Sport** is judged by the standard of a reasonable participant in the circumstances (*Condon v Basi* [1985] 1 WLR 866).
+  - **Useful activities and emergencies:**
+    - *Tomlinson v Congleton BC* [2003] UKHL 47;
+    - Compensation Act 2006, s 1 (the court may have regard to whether requiring the steps might prevent "a desirable activity" or discourage people from taking part in it);
+    - Social Action, Responsibility and Heroism Act 2015, ss 2–4 (the court must have regard to whether the defendant was acting for the benefit of society, had shown "a predominantly responsible approach" to others' safety, or was acting heroically in an emergency).
 
-#### Critical evaluation: arguments that the courts now set the standard
-1. *Bolitho* establishes that the court has the final word and can reject illogical opinion.
-2. *Montgomery* [83] expressly moves responsibility for patients' rights from the profession to the courts, based on patient **autonomy**.
-3. *Darnley* shows the court setting standards for information-giving without deferring to practice.
-4. Treating *Bolam* as conclusive would let professions set their own standards, which conflicts with the objective standard of care.
+#### Critical evaluation: arguments that it is a flexible standard shaped by policy
+1. **Policy is openly at work.** In *Nettleship*, the learner was held to a standard they could not meet, partly because of compulsory insurance. This is about who should bear the loss, not about personal fault.
+2. **Children and illness bring in personal characteristics** (age; a condition the defendant did not know about). This is hard to square with a purely objective test.
+3. **Professions** largely set their own standard under *Bolam*, and the courts rarely reject expert opinion under *Bolitho*.
+4. **The useful-activities cases and the 2006 and 2015 Acts** let the court lower expectations where it values the activity, for example *Watt* (the fire service) and *Tomlinson* (recreation).
+5. **The result can look inconsistent:** a learner driver gets no allowance, but a child or an amateur does.
 
-#### Critical evaluation: arguments that the profession still largely sets it
-1. *Bolitho* is rarely applied in practice. Courts seldom find a responsible body of opinion illogical.
-2. Diagnosis and treatment remain governed by *Bolam*.
-3. *McCulloch* returns the identification of reasonable alternatives to professional practice, which limits *Montgomery*.
-4. **Policy:** defensive medicine, the cost to the NHS, and courts' lack of technical expertise justify deference.
-5. Causation limits the practical effect of *Montgomery* (*Chester v Afshar* [2004] UKHL 41 was a narrow exception).
+#### Critical evaluation: arguments that it remains essentially objective
+1. **The adjustments describe the class or activity, not the individual:**
+   - a reasonable 15-year-old, not this 15-year-old;
+   - a reasonably competent doctor in that post, not this doctor (*Wilsher*).
+2. **Inexperience and personal weakness are still not excused** (*Nettleship*, *Wilsher*, *Dunnage*). This protects claimants.
+3. **The court keeps the final word.** *Bolitho* lets it reject illogical professional opinion, and *Montgomery* puts information about risks in the court's hands.
+4. **The balancing factors are part of the objective test.** They are how the reasonable person decides what precautions to take. The Compensation Act 2006, s 1 is generally seen as restating that approach rather than changing the standard.
+5. **Certainty.** An objective standard lets people know what is expected and avoids investigating each defendant's abilities.
+
+#### Fairness to claimants and defendants (the second part of the question)
+- **To claimants:** the objective standard protects them. A victim of a learner driver or a junior doctor is compensated.
+- **To defendants:** it can mean liability without moral fault (*Nettleship*; *Dunnage*). This is easier to accept where insurance spreads the loss than where it does not.
+- **Allowances for children and sport** reflect what others can reasonably expect, so they are arguably fair to both sides.
 
 #### Conclusion
-Answer "to what extent". For example: the courts set the standard for **advice**, the profession largely sets it for **technical judgement**, and *McCulloch* shows that the boundary is drawn in the profession's favour.
+Answer the statement directly. For example: the standard is objective in form but flexible in content. The flexibility is mainly principled (it describes the class and the activity), though policy, especially insurance, explains where the lines fall. Fairness to defendants is sometimes sacrificed for compensation.
 
 #### Guide to the marks
 
 | Point | Marks |
 |---|---|
-| Objective standard; introduction and thesis | 4 |
-| *Bolam*, *Maynard* and criticism | 7 |
-| *Bolitho*: logic, risk–benefit, rarity | 7 |
-| *Sidaway* to *Montgomery*: materiality, autonomy, [83]-[87] | 9 |
-| Beyond advice: *McCulloch*, *Duce*, *Darnley* | 7 |
-| Evaluation and conclusion | 6 |
+| Introduction: the objective standard, a thesis on the statement | 5 |
+| Inexperience, children and illness | 8 |
+| Professionals and amateurs (*Bolam*, *Bolitho*, *Montgomery*, *Wells*) | 7 |
+| The balancing factors; useful activities; the 2006 and 2015 Acts | 8 |
+| Evaluation: policy v principle, fairness to both sides | 8 |
+| Conclusion answering the statement | 4 |
 | **Total** | **40** |
 
 #### Where answers go wrong (B1)
-- **Saying *Montgomery* abolished *Bolam*.** It did not: *Bolam* still governs diagnosis and treatment.
-- **Missing *McCulloch*.**
-- **Misstating the materiality test.** It has two limbs.
-- **A history of the cases with no argument.**
+- **A list of cases with no argument.** Each case should be used to support or test the statement.
+- **Writing only about professionals.** The statement covers children, illness, emergencies and useful activities too.
+- **Confusing breach with duty or causation.**
+- **Ignoring the fairness part of the question**, or giving no view of your own.
+- **Saying *Montgomery* abolished *Bolam*.** It did not.
 
 #### Band descriptors (B1, out of 40)
-- **Distinction (29–34+):** clear thesis sustained throughout. Accurate, selective use of all four main cases and *McCulloch*. Weighs policy and reaches a nuanced conclusion.
-- **Commendation (25–27):** accurate law and good comment, with a less developed argument.
-- **Pass (21–23):** accurate account of the cases. Limited evaluation.
-- **Marginal fail (17–19):** largely descriptive, with errors.
-- **Clear fail (0–15):** significant inaccuracy, or writes about duty rather than breach.
+- **Distinction (29–34+):** a clear thesis sustained throughout, using a range of accurate authority across several categories, with a reasoned view on fairness.
+- **Commendation (25–27):** accurate law across most categories, with good comment but a less developed argument.
+- **Pass (21–23):** an accurate account of the main categories, with limited evaluation.
+- **Marginal fail (17–19):** largely descriptive, narrow (for example only *Bolam*), or with errors.
+- **Clear fail (0–15):** significant inaccuracy, or does not address breach.
 
 ### Question B2 — Hollybrook Farm Park (problem)
 

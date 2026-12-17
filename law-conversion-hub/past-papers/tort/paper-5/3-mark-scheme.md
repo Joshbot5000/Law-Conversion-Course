@@ -166,62 +166,82 @@ Give your own reasoned view. For example: the distinction is defensible as a sta
 
 ## PART B – one question from two, marked out of 40
 
-### Question B1 — the development risks defence (essay)
+### Question B1 — does the Consumer Protection Act 1987 really give strict liability? (essay)
+
+*There is no pre-reading for Part B. This is a general question on Unit 7 (product liability), answerable from what you have studied. You are not expected to know every case below: credit any accurate, relevant authority and sensible argument.*
 
 #### Context and law
-- **Part I of the Consumer Protection Act 1987 (CPA)** implements the Product Liability Directive (85/374/EEC). Producers are liable for damage caused by defective products **without proof of fault** (s 2), subject to the defences in s 4.
-- **s 4(1)(e)** (quoted in the question) is the **development risks defence**. The burden of proving it is on the producer.
-- **The Directive (art 7(e))** refers to the state of scientific and technical knowledge being such as not to enable the existence of the defect to be discovered. The UK wording refers to what "a producer of products of the same description … might be expected to have discovered", which was criticised as introducing a negligence-style test.
-- ***European Commission v United Kingdom* (Case C-300/95) [1997] ECR I-2649:**
-  - the UK wording could be read compatibly with the Directive;
-  - the relevant knowledge is the **most advanced** knowledge, not what is usual in the industry;
-  - it must be **accessible** at the time.
-- ***A v National Blood Authority* [2001] 3 All ER 289:**
-  - once a risk is **known**, the defence is unavailable, even if the defect in a particular product cannot be detected;
-  - the defence protects only against risks that were undiscoverable.
-- **The link with s 3:** after *Wilkes v DePuy* [2016] EWHC 3096 (QB) and *Gee v DePuy* [2018] EWHC 1208 (QB), avoidability and risk–benefit may be considered in deciding defect. That brings fault-like ideas in at the definition stage as well.
+- **Negligence.** A manufacturer owes a duty to the ultimate consumer (*Donoghue v Stevenson* [1932] AC 562; *Grant v Australian Knitting Mills* [1936] AC 85). The claimant must prove fault, which is hard where the claimant cannot see inside the manufacturing process. Courts sometimes infer negligence from the defect itself (*Grant*).
+- **Part I of the CPA 1987** implemented the EU Product Liability Directive (85/374/EEC). It was meant to make liability depend on **defect, not fault**.
+  - **Who is liable (s 2):**
+    - the producer;
+    - an own-brander;
+    - the importer into the UK;
+    - a supplier who fails to identify any of them when asked.
+  - Liability is joint and several (s 2(5)) and cannot be excluded (s 7).
+  - **Defect (s 3):** the safety of the product is not such as persons generally are entitled to expect, taking into account all the circumstances (including marketing, instructions and warnings, what might reasonably be expected to be done with it, and the time of supply).
+  - **Defences (s 4)**, including:
+    - compliance with a legal requirement (s 4(1)(a));
+    - the defect did not exist at the relevant time (s 4(1)(d));
+    - **development risks** (s 4(1)(e)).
+  - **Damage (s 5):** death, personal injury, and damage to private property over £275. Damage to the product itself is not covered.
+  - **Time limits:** Limitation Act 1980, s 11A, including a 10-year long-stop from when the product was supplied.
+- **How "defect" has been interpreted:**
+  - *A v National Blood Authority* [2001] 3 All ER 289 (Burton J): a strict, "legitimate expectation" approach. Avoidability is irrelevant, and the public was entitled to expect blood to be free of infection. The development risks defence failed once the risk was known.
+  - *Wilkes v DePuy International Ltd* [2016] EWHC 3096 (QB) and *Gee v DePuy International Ltd* [2018] EWHC 1208 (QB): a flexible, holistic approach in which risk–benefit, regulatory approval and warnings can be considered. Both claims failed.
+  - Other examples:
+    - *Abouzaid v Mothercare (UK) Ltd* [2000] EWCA Civ 348: a defect under the Act, although a negligence claim failed;
+    - *Pollard v Tesco Stores Ltd* [2006] EWCA Civ 393 and *Bogle v McDonald's Restaurants Ltd* [2002] EWHC 490 (QB): no defect, because of what people generally are entitled to expect;
+    - *Richardson v LRC Products Ltd* [2000] Lloyd's Rep Med 280: a split condom was not defective.
+- **Development risks:** *European Commission v United Kingdom* (Case C-300/95) [1997] ECR I-2649 held that the UK wording could be read consistently with the Directive. The test is the most advanced knowledge accessible, not what the industry actually did.
 
-#### Arguments that the defence strikes a fair balance
-1. **It encourages innovation.** Producers, especially of medicines, are not made insurers against risks no one could know about.
-2. **Insurability.** Undiscoverable risks are hard to price.
-3. **It is narrow.** *Commission v UK* and *A v NBA* confine it to the state of the art, not industry practice, and the burden is on the producer.
-4. **It is a deliberate compromise in the Directive**, which member states were allowed to adopt.
+#### Arguments supporting the statement
+1. **Defect has become fault-like.** *Wilkes* and *Gee* consider risk–benefit, avoidability and regulatory approval. These are the same questions a negligence court asks.
+2. **The development risks defence** excuses producers who could not have discovered the defect. This is close to saying they were not careless.
+3. **The claimant must still prove** a defect and causation. In complex cases, such as medical devices and medicines, this needs expensive expert evidence, and claims fail (*Wilkes*, *Gee*).
+4. **The limits on recoverable damage** (no damage to the product itself, private property only, the £275 threshold) and the 10-year long-stop narrow the Act further than negligence in some respects.
+5. **There are few reported successes**, which suggests that the Act has made little practical difference.
 
-#### Arguments that it undermines strict liability
-1. **It reintroduces a fault-like inquiry**, especially in the UK's wording.
-2. **It hits the most serious cases hardest**, such as new drugs (the thalidomide tragedy prompted the reforms), where victims most need protection.
-3. **Combined with *Wilkes* and *Gee***, claimants may face fault-style arguments both at the defect stage and at the defence stage.
-4. **Cost allocation.** Producers can spread the cost of unforeseeable risks across all consumers through prices and insurance. Individual victims cannot.
-5. **Reform options:**
-  - abolish the defence (some EU states excluded it for some products);
-  - narrow it to specified sectors;
-  - or keep it. The Law Commission's current project proposes **retaining** the existing defences, updated for digital products, and the new EU Directive (EU) 2024/2853 also retains a development risks defence.
+#### Arguments against the statement
+1. **Fault is formally irrelevant.** The claimant need not identify careless conduct, only a defect. *A v NBA* and *Abouzaid* are cases the claimant would probably have lost in negligence.
+2. **Manufacturing defects** (the "rogue" product) are close to strict liability under the Act, and these are the commonest cases.
+3. **More defendants are liable.** The importer, the own-brander and an unhelpful supplier can be sued, which helps where the manufacturer is abroad or insolvent. In negligence, each defendant's own fault must be shown.
+4. **The development risks defence is narrow.** It looks at the state of knowledge, not industry practice, the producer must prove it, and it rarely succeeds.
+5. **Liability cannot be excluded** (s 7).
+6. **Negligence remains available alongside** the Act (s 2(6)). The Act adds a route rather than replacing one.
 
-#### Conclusion
-Give your own reasoned view on the balance and on whether it should be kept, narrowed or abolished.
+#### Your own view (expected)
+A good answer distinguishes between kinds of defect. For example:
+- **manufacturing defects:** the Act gives something close to true strict liability;
+- **design defects and warnings:** after *Wilkes* and *Gee*, the analysis looks much like negligence;
+- **damage and time limits** cut down the benefit at the edges.
 
-#### Guide to the marks (B1)
+The answer might also mention that the Law Commission is currently reviewing the Act, for example on the meaning of defect.
+
+#### Guide to the marks
 
 | Point | Marks |
 |---|---|
-| The CPA scheme and the purpose of strict liability | 6 |
-| s 4(1)(e): wording, the Directive and *Commission v UK* | 9 |
-| *A v NBA* and the interaction with s 3 (*Wilkes*, *Gee*) | 9 |
-| Evaluation: innovation v protection; reform | 10 |
-| Thesis, structure and conclusion | 6 |
+| Introduction: negligence background, the purpose of the Act, thesis | 5 |
+| Who is liable and what damage is covered (ss 2, 5, 7; time limits) | 6 |
+| Defect (s 3): *A v NBA* v *Wilkes*/*Gee*, other cases | 11 |
+| Defences, especially s 4(1)(e) | 7 |
+| Comparison with negligence: manufacturing v design defects | 6 |
+| Conclusion: your own view | 5 |
 | **Total** | **40** |
 
 #### Where answers go wrong (B1)
-- **Treating the defence as industry practice** ("most producers didn't test").
-- **Not linking the defence to the meaning of defect.**
-- **No position on retention or reform.**
+- **Describing the Act section by section** without comparing it with negligence, which is what the statement asks you to do.
+- **Writing only about the development risks defence.** The statement also concerns the meaning of defect, causation and damage.
+- **Saying fault must be proved under the Act.** It need not; the argument is that defect *resembles* fault.
+- **Forgetting that negligence is still available** alongside the Act.
 
 #### Band descriptors (B1, out of 40)
-- **Distinction (29–34+):** precise law including the EU dimension; incisive evaluation; a clear conclusion.
-- **Commendation (25–27):** accurate, with less depth.
-- **Pass (21–23):** accurate description, limited evaluation.
-- **Marginal fail (17–19):** descriptive, with errors.
-- **Clear fail (0–15):** misunderstands the CPA.
+- **Distinction (29–34+):** a clear, nuanced thesis (for example distinguishing kinds of defect), with accurate use of the competing approaches to defect and the defences, compared with negligence throughout.
+- **Commendation (25–27):** accurate law and good comment, with a less developed comparison.
+- **Pass (21–23):** an accurate account of the Act and the main cases, with limited evaluation.
+- **Marginal fail (17–19):** largely descriptive, or with errors about who is liable or what damage is covered.
+- **Clear fail (0–15):** significant inaccuracy, such as treating the Act as fault-based.
 
 ### Question B2 — the Ashgrove yard (problem)
 

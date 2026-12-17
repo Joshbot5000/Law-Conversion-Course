@@ -163,60 +163,82 @@
 
 ## PART B – one question from two, marked out of 40
 
-### Question B1 — vicarious liability's "principled boundaries" (essay)
+### Question B1 — why do we have vicarious liability? (essay)
+
+*There is no pre-reading for Part B. This is a general question on Unit 5 (vicarious liability), answerable from what you have studied. You are not expected to know every case below: credit any accurate, relevant authority and sensible argument.*
 
 #### Context and law
-- **Vicarious liability** is strict liability for another's tort.
-- The **two stages** (*BXB* [58]):
-  1. a relationship of employment or "akin to employment";
-  2. a close connection between that relationship and the tort.
-- **Development:**
-  - *Lister v Hesley Hall Ltd* [2001] UKHL 22 (close connection);
-  - *Catholic Child Welfare Society v Various Claimants (Christian Brothers)* [2012] UKSC 56 (relationships akin to employment; the five "incidents");
-  - *Cox v Ministry of Justice* [2016] UKSC 10 (integral to the business, creation of risk);
-  - *Mohamud v WM Morrison Supermarkets plc* [2016] UKSC 11 (the "field of activities");
-  - then **restriction:** *Barclays Bank plc v Various Claimants* [2020] UKSC 13 (independent contractors are excluded) and *WM Morrison Supermarkets plc v Various Claimants* [2020] UKSC 12 (a "frolic of his own");
-  - and **consolidation:** *BXB* [2023] UKSC 15 (the elder was akin to an employee, but the close-connection test failed).
-- **The quotation (*BXB* [82]):** deeper pockets are not a justification for going beyond the principled boundaries.
+- **What it is.** Vicarious liability is strict, secondary liability: the defendant (usually an employer) is liable for a tort committed by another, without any fault of its own. The wrongdoer remains personally liable. In theory the employer can claim an indemnity from the wrongdoer (*Lister v Romford Ice and Cold Storage Co Ltd* [1957] AC 555), but this is rarely done in practice.
+- **Stage 1: the relationship.** This is employment, or a relationship "akin to employment":
+  - *Various Claimants v Catholic Child Welfare Society* ("Christian Brothers") [2012] UKSC 56;
+  - *Cox v Ministry of Justice* [2016] UKSC 10 (prisoners working in the prison kitchen);
+  - *Armes v Nottinghamshire CC* [2017] UKSC 60 (foster parents);
+  - not genuinely independent contractors (*Barclays Bank plc v Various Claimants* [2020] UKSC 13);
+  - see also *Trustees of the Barry Congregation of Jehovah's Witnesses v BXB* [2023] UKSC 15.
+- **Stage 2: close connection** between the relationship and the tort:
+  - *Lister v Hesley Hall Ltd* [2001] UKHL 22;
+  - *Dubai Aluminium Co Ltd v Salaam* [2002] UKHL 48;
+  - *Mohamud v WM Morrison Supermarkets plc* [2016] UKSC 11;
+  - *WM Morrison Supermarkets plc v Various Claimants* [2020] UKSC 12 (a personal vendetta is not enough);
+  - *BXB* (no close connection).
+- **The policy reasons given in *Christian Brothers*:**
+  - the employer is more likely to have the means to compensate, and can be expected to have insured;
+  - the tort was committed as a result of activity the employee carried out on the employer's behalf;
+  - the activity is likely to be part of the employer's business;
+  - by employing the employee, the employer created the risk of the tort;
+  - the employee was, to some extent, under the employer's control.
 
-#### Arguments that it rests on a coherent principle
-1. **Enterprise risk.** Those who create risks in pursuit of their activities should bear the losses (*Christian Brothers*; *Cox*).
-2. ***Barclays* and *Morrison* restored discipline:** stage 1 excludes independent businesses, and stage 2 excludes personal vendettas.
-3. ***BXB* insists on applying the tests, not policy, directly.** The policy reasons are the justification for the tests, not separate tests ([58]).
-4. **Predictability:** the law is now a structured two-stage inquiry.
+#### The justifications, and the case that it is really about ability to pay
+1. **The defendant has done nothing wrong**, so fault cannot explain liability. Some policy reason must do the work, and the claimant usually sues the organisation because the individual cannot pay.
+2. **"Means and insurance" was listed first** in *Christian Brothers*. The expansion to churches, prisons, local authorities and religious organisations has consistently found the solvent, insured defendant.
+3. **The tests are flexible enough to reach that result:**
+   - "akin to employment" stretches stage 1 (*Cox*, *Armes*);
+   - "close connection" is open-textured (*Mohamud*: the "unbroken sequence of events" from the employee's job).
+4. **Control is no longer realistic** for skilled or senior staff, so it cannot be the true reason.
 
-#### Arguments that it does not, or that the boundaries are misplaced
-1. **The "akin to employment" test is uncertain**, especially for gig workers and volunteers.
-2. **Close connection is vague.** Compare *Mohamud* (liable) with *Morrison* (not liable). The outcome depends on how broadly the "field of activities" is described.
-3. **Sexual abuse cases need special treatment** (*Lister*; *Christian Brothers*). *BXB* shows the difficulty of applying close connection to abuse outside the role.
-4. **Deeper pockets and insurance are in reality the driving force**, and the courts are reluctant to admit it.
-5. **Victim protection:** a narrow test leaves victims with no solvent defendant. Non-delegable duties (*Woodland*) and direct liability fill some of the gap, but not all of it.
+#### The case that it rests on principle, not just ability to pay
+1. **The courts expressly reject ability to pay as a justification on its own.**
+   - In *Cox*, the Supreme Court treated means and insurance as unlikely to be of independent significance: insurance follows liability rather than justifying it.
+   - In *BXB*, Lord Burrows said that deeper pockets do not justify extending liability beyond its principled boundaries.
+2. **Enterprise risk is a principled explanation.** Those who create risks to profit from or pursue their activities should bear the losses those risks cause (*Christian Brothers*; *Cox*; *Bazley v Curry* (1999) 174 DLR (4th) 45, a Supreme Court of Canada case). It explains both stages: the activity must be the defendant's, and the tort must be a realisation of the risk it created.
+3. **Deterrence:** liability gives organisations a reason to select, train and supervise people carefully.
+4. **The limits show it is not just about money.** Wealthy, insured defendants have escaped liability:
+   - *Barclays*: an independent contractor;
+   - *Morrison* (2020): a personal vendetta;
+   - *BXB*: no close connection.
+5. **Loss-spreading is legitimate in itself.** It is a recognised aim of tort, not a disguise. The costs of injuries caused by an activity are spread among those who benefit from it.
+
+#### Do the tests reflect the justifications?
+- **Stage 1** after *Barclays* broadly tracks enterprise risk: the wrongdoer must be part of the defendant's own enterprise, not running their own.
+- **Stage 2** is criticised as vague and fact-sensitive. The abuse cases (*Lister*, *Armes*) and *Mohamud* show the risk of results driven by sympathy. *Morrison* and *BXB* try to restore discipline.
 
 #### Conclusion
-Give your own reasoned view. For example: the modern law is more coherent than it was in 2016, but the boundaries are set by evaluative judgement, not principle, and "deeper pockets" remains an unacknowledged influence.
+Reach a view on how far the justifications hold up. For example: ability to pay explains why claimants sue organisations and why the courts were willing to expand the doctrine. However, the courts' stated principle is enterprise risk, and the post-2020 limits show that a deep pocket alone is not enough. The doctrine is best seen as a policy-based allocation of loss, structured by tests that mostly reflect that policy.
 
-#### Guide to the marks (B1)
+#### Guide to the marks
 
 | Point | Marks |
 |---|---|
-| The two-stage test and its rationale | 6 |
-| Development of stage 1 (*Christian Brothers*, *Cox*, *Barclays*, *BXB*) | 10 |
-| Development of stage 2 (*Lister*, *Mohamud*, *Morrison*, *BXB*) | 10 |
-| Evaluation: coherence, deeper pockets, victims | 9 |
-| Thesis, structure and conclusion | 5 |
+| Introduction: nature of vicarious liability (strict, secondary); thesis | 5 |
+| The justifications (means and insurance, enterprise risk, deterrence, control, loss-spreading) | 10 |
+| Stage 1 and its development, used to test the justifications | 8 |
+| Stage 2 and its development, used to test the justifications | 8 |
+| Evaluation: do the tests reflect the justifications? | 5 |
+| Conclusion: your own view | 4 |
 | **Total** | **40** |
 
 #### Where answers go wrong (B1)
-- **Narrating the cases without asking whether a principle unites them.**
-- **Treating the five incidents as a checklist** of requirements.
-- **Ignoring the swing back** in *Barclays* and *Morrison*.
+- **Describing the two stages with no link to the justifications.** The question is about *why*.
+- **Treating "deep pockets" and "enterprise risk" as the same thing.**
+- **Ignoring the cases where no liability was found** (*Barclays*, *Morrison*, *BXB*), which are the best evidence that ability to pay is not the whole story.
+- **Confusing vicarious liability with the employer's own (primary) duty** to its employees.
 
 #### Band descriptors (B1, out of 40)
-- **Distinction (29–34+):** a clear thesis; precise use of the cases; sophisticated evaluation of the policy.
-- **Commendation (25–27):** accurate, with good but less developed evaluation.
-- **Pass (21–23):** accurate description with limited evaluation.
-- **Marginal fail (17–19):** descriptive, with errors.
-- **Clear fail (0–15):** fundamental misunderstanding.
+- **Distinction (29–34+):** a clear thesis that engages with the justifications as theories and tests them against both stages, using accurate and well-chosen cases.
+- **Commendation (25–27):** accurate law with good comment on the justifications, but the argument is less sustained.
+- **Pass (21–23):** an accurate account of both stages and some justifications, with limited evaluation.
+- **Marginal fail (17–19):** largely descriptive, or confuses the stages or the justifications.
+- **Clear fail (0–15):** significant inaccuracy, or treats vicarious liability as fault-based.
 
 ### Question B2 — the Thornbury explosion (problem)
 

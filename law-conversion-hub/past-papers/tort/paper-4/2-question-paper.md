@@ -57,11 +57,7 @@ Advise Grace, Ben, Harriet and Mr Okafor as to any claims they may have in tort 
 
 ### Question B1
 
-> "Clearly the Jehovah's Witness organisation has deeper pockets than Mark Sewell. But that is not a justification for extending vicarious liability beyond its principled boundaries."
->
-> *Trustees of the Barry Congregation of Jehovah's Witnesses v BXB* [2023] UKSC 15, [82] (Lord Burrows)
-
-Critically evaluate whether the modern law of vicarious liability rests on a coherent principle and whether its "principled boundaries" are now drawn in the right place.
+Critically evaluate the justifications for imposing liability on an employer, who may have done nothing wrong itself, under the principle of vicarious liability.
 
 **Total marks for this question: 40 marks.**
 

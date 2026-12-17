@@ -258,62 +258,69 @@ GadgetHub4U, the supplier, could be liable under s 2(3) only if it failed to ide
 - **Marginal fail (17–19):** important errors (wrong defendant; product itself recovered; defence wrongly allowed).
 - **Clear fail (0–15):** no CPA framework, or fundamental errors.
 
-### Question B2 — assumption of responsibility (essay)
+### Question B2 — the exclusionary rule for pure economic loss (essay)
+
+*There is no pre-reading for Part B. This is a general question on Unit 3 (pure economic loss), answerable from what you have studied. It asks for justifications **for and against**, then your own view. You are not expected to know every case below: credit any accurate, relevant authority and sensible argument.*
 
 #### Context and law
-- **The exclusionary rule.** Pure economic loss is generally not recoverable in negligence (*Spartan Steel & Alloys Ltd v Martin & Co* [1973] QB 27; *Murphy v Brentwood DC* [1991] 1 AC 398). The concerns are indeterminate liability, overlap with contract, and the fact that economic loss often shifts wealth rather than destroying it.
-- **The exception:**
-  - *Hedley Byrne & Co Ltd v Heller & Partners Ltd* [1964] AC 465: a special relationship, voluntary assumption of responsibility and reasonable reliance;
-  - extended to services in *Henderson v Merrett Syndicates Ltd* [1995] 2 AC 145;
-  - see also *Spring v Guardian Assurance plc* [1995] 2 AC 296 and *White v Jones* [1995] 2 AC 207.
-- ***Caparo Industries plc v Dickman* [1990] 2 AC 605:** the statement must be made for a known purpose to a known recipient.
-- ***Customs and Excise Commissioners v Barclays Bank plc* [2006] UKHL 28:** assumption of responsibility is a sufficient, but not always a necessary, condition of liability. The different tests act as cross-checks.
-- ***Steel v NRAM Ltd* [2018] UKSC 13, [24] (the quotation):** assumption of responsibility "remains the foundation of the liability". Reliance must be reasonable, and a party on the opposite side of a transaction is rarely entitled to rely on the other side's solicitor.
-- **Related cases:**
-  - *Williams v Natural Life Health Foods Ltd* [1998] 1 WLR 830: no personal assumption of responsibility by the director;
-  - *Playboy Club London Ltd v Banca Nazionale del Lavoro SpA* [2018] UKSC 43: no responsibility to an undisclosed principal;
-  - *Manchester Building Society v Grant Thornton UK LLP* [2021] UKSC 20: the scope of the duty.
+- **What pure economic loss is.** It is financial loss that does not flow from physical damage to the claimant's person or property. Loss that does flow from such damage is "consequential" and is recoverable.
+- **The general rule:**
+  - *Cattle v Stockton Waterworks Co* (1875) LR 10 QB 453;
+  - *Weller & Co v Foot and Mouth Disease Research Institute* [1966] 1 QB 569;
+  - *Spartan Steel & Alloys Ltd v Martin & Co (Contractors) Ltd* [1973] QB 27. The power cable was cut. The damaged "melt" and the profit on it were recoverable, but the profit lost on later melts while the power was off was not. *SCM (UK) Ltd v WJ Whittall & Son Ltd* [1971] 1 QB 337 is similar.
+- **Defective products and buildings.** The cost of a defect in the thing itself is pure economic loss (*D & F Estates Ltd v Church Commissioners* [1989] AC 177; *Murphy v Brentwood DC* [1991] 1 AC 398, overruling *Anns v Merton LBC* [1978] AC 728). *Junior Books Ltd v Veitchi Co Ltd* [1983] 1 AC 520 is treated as an anomaly. Parliament provides a limited remedy for new homes in the Defective Premises Act 1972, s 1; the Building Safety Act 2022 lengthened the time limit for such claims.
+- **The main exception: assumption of responsibility:**
+  - *Hedley Byrne & Co Ltd v Heller & Partners Ltd* [1964] AC 465 (statements);
+  - *Henderson v Merrett Syndicates Ltd* [1995] 2 AC 145 (services);
+  - *White v Jones* [1995] 2 AC 207 and *Spring v Guardian Assurance plc* [1995] 2 AC 296;
+  - with limits: *Caparo Industries plc v Dickman* [1990] 2 AC 605; *Customs and Excise Commissioners v Barclays Bank plc* [2006] UKHL 28; *Steel v NRAM Ltd* [2018] UKSC 13.
 
-#### Arguments that it provides a coherent basis
-1. It explains **why** liability arises. Like a contract, the defendant's own undertaking justifies a duty to protect economic interests.
-2. It limits liability to **identified** claimants, answering the concern about indeterminate liability.
-3. It unites misstatement and services cases (*Henderson*) and has been reaffirmed at the highest level (*Steel* [24]).
-4. It respects how contracts allocate risk (*Williams*).
+#### Justifications for the rule
+1. **Indeterminate liability (the "floodgates").** One careless act, such as cutting a cable or closing a road, can cause financial loss to a huge and unpredictable number of people. In Cardozo J's often-quoted words, the fear is liability "in an indeterminate amount for an indeterminate time to an indeterminate class" (*Ultramares Corp v Touche* (1931), a New York case).
+2. **Contract is the better tool.** People protect their financial interests by bargaining, insuring and allocating risk. Allowing a claim in negligence would let a claimant get a warranty they never paid for (*Murphy*; *D & F Estates*).
+3. **Insurance and loss-spreading.** Businesses are often best placed to insure against interruption to their own trade (Lord Denning's reasoning in *Spartan Steel*).
+4. **Economic loss is often a transfer, not a loss to society.** When one factory loses orders, a rival may gain them.
+5. **Bodily safety and property deserve stronger protection** than purely financial interests.
+6. **Parliament is better placed** to create remedies for defective buildings (the 1972 and 2022 Acts), as *Murphy* suggested.
 
-#### Arguments that it does not
-1. **It is often a fiction.** The test is objective, so responsibility is "deemed" rather than truly assumed. In *Smith v Eric S Bush* [1990] 1 AC 831, Lord Griffiths doubted that voluntary assumption of responsibility is "a helpful or realistic test".
-2. **It does not explain the outliers.** In *White v Jones* the solicitor assumed responsibility to the client, not to the beneficiaries; the result rests on practical justice.
-3. ***Customs and Excise v Barclays*** shows that it is not the only test, so it cannot be "the" foundation in every case.
-4. **"Cautious incremental development" ([24])** admits that the concept has to be stretched to fit some cases.
-5. **It does not cover relational loss or defects in products and buildings** (*Spartan Steel*, *Murphy*). Those remain governed by an exclusionary rule.
+#### Justifications against the rule
+1. **The line is arbitrary.** In *Spartan Steel*, the same cause and the same kind of loss were recoverable for one melt but not for the later ones. Whether a claimant recovers can depend on chance.
+2. **Floodgates can be controlled in other ways:** foreseeability, proximity, remoteness, and limiting recovery to identifiable claimants. The exceptions (*Hedley Byrne*, *White v Jones*) show the courts can draw lines without a blanket ban.
+3. **Contract is not always available.** A homeowner who bought from a previous owner has no contract with the builder (*Murphy*). Consumers rarely negotiate or insure, so the rule can leave the weaker party without a remedy.
+4. **The exceptions are themselves uncertain.** "Assumption of responsibility" is criticised as vague or a fiction (*Customs and Excise v Barclays*). The rule plus its exceptions is arguably no more certain than a general test.
+5. **Treating a dangerous defect as "economic"** discourages repair until someone is injured (the criticism of *Murphy*), which seems backwards.
+6. **The "transfer" argument does not help the individual claimant**, who has still suffered a real loss caused by someone else's carelessness.
 
-#### Conclusion
-For example: assumption of responsibility is the best available organising idea and a sensible control device, but it is applied objectively and sometimes artificially, so it is the "foundation" only in a qualified sense.
+#### Your own view (expected)
+A good answer weighs these, for example:
+- the rule is justified for **relational losses** (*Spartan Steel* type), where indeterminacy is real;
+- it is harder to justify for **defective buildings and products**, where the class of claimants is small and known, and where Parliament has had to step in;
+- assumption of responsibility works reasonably as a controlled exception, but its language is unclear.
 
-#### Guide to the marks (B2)
+#### Guide to the marks
 
 | Point | Marks |
 |---|---|
-| The exclusionary rule and its rationale | 6 |
-| *Hedley Byrne*, *Henderson*, *Spring*, *White v Jones* | 9 |
-| *Caparo*; *Customs and Excise v Barclays*; *Steel v NRAM* [24]; *Williams*; *Playboy* | 9 |
-| Critique: fiction, outliers, multiple tests | 9 |
-| Thesis, structure and conclusion | 7 |
+| Introduction: what pure economic loss is; consequential v pure; thesis | 5 |
+| The rule and its authorities (relational loss; defective products and buildings) | 8 |
+| Justifications for the rule | 9 |
+| Justifications against the rule | 9 |
+| The exceptions, used to test the rule | 5 |
+| Own view and conclusion | 4 |
 | **Total** | **40** |
 
 #### Where answers go wrong (B2)
-- **Treating *Caparo*'s three stages as the general test.** *Robinson v Chief Constable of West Yorkshire Police* [2018] UKSC 4, [21] calls that view "mistaken".
-- **Narrating cases with no argument.**
-- **Ignoring *Steel v NRAM*** when the quotation comes from it.
+- **Writing only about *Hedley Byrne*.** The question is about the general rule; the exception is relevant as evidence, not as the whole answer.
+- **Confusing pure and consequential economic loss.** Use *Spartan Steel* to show the difference.
+- **Listing arguments without weighing them**, or giving no view of your own.
+- **Treating "floodgates" as a complete answer** without asking whether other control devices would do.
 
 #### Band descriptors (B2, out of 40)
-- **Distinction (29–34+):** a clear thesis; accurate, current authority; a sophisticated critique with examples.
-- **Commendation (25–27):** good argument, less depth.
-- **Pass (21–23):** accurate description, limited evaluation.
-- **Marginal fail (17–19):** descriptive, with errors.
-- **Clear fail (0–15):** misunderstands pure economic loss.
-
----
+- **Distinction (29–34+):** a clear, sustained view; arguments on both sides weighed against each other, with accurate authority from both relational loss and defective buildings or products.
+- **Commendation (25–27):** accurate law and good arguments on both sides, with a less developed view.
+- **Pass (21–23):** an accurate account of the rule and some justifications, with limited evaluation.
+- **Marginal fail (17–19):** largely descriptive, one-sided, or with significant errors.
+- **Clear fail (0–15):** misunderstands what pure economic loss is.
 
 ## Self-check after marking
 - [ ] For each claimant, did I go through **claim → the worker's tort → stage 1 → stage 2 → defences → conclusion**?
