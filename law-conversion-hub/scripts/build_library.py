@@ -77,12 +77,12 @@ def main():
             "count": count,
         })
 
-    for base in ("notes", "templates", "career"):
+    for base in ("notes", "templates", "career", "past-papers"):
         for p in sorted((ROOT / base).rglob("*.md")):
             notes.append({
                 "path": rel(p),
                 "section": base,
-                "module": module_of(p, base) if base == "notes" else base,
+                "module": module_of(p, base) if base in ("notes", "past-papers") else base,
                 "title": md_title(p) or pretty(p.stem),
                 "readme": p.name.lower() == "readme.md",
             })

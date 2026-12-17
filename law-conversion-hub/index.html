@@ -310,7 +310,7 @@ async function loadFromApi(repo){
     repo, branch:"HEAD",
     posters: tree.filter(p => /^posters\/.+\.html?$/i.test(p)).map(p => ({path:p, module:p.split("/").length>2?p.split("/")[1]:"general", title:pretty(stem(p)), chapter:ch(p)})),
     decks: tree.filter(p => /^flashcards\/.+\.csv$/i.test(p)).map(p => ({path:p, name:pretty(stem(p)), module:stem(p).split("-")[0].toLowerCase(), count:null})),
-    notes: tree.filter(p => /^(notes|templates|career)\/.+\.md$/i.test(p)).map(p => { const s=p.split("/")[0]; return {path:p, section:s, module:s==="notes"&&p.split("/").length>2?p.split("/")[1]:s, title:pretty(stem(p)), readme:/readme\.md$/i.test(p)}; })
+    notes: tree.filter(p => /^(notes|templates|career|past-papers)\/.+\.md$/i.test(p)).map(p => { const s=p.split("/")[0]; return {path:p, section:s, module:(s==="notes"||s==="past-papers")&&p.split("/").length>2?p.split("/")[1]:s, title:pretty(stem(p)), readme:/readme\.md$/i.test(p)}; })
   };
 }
 async function load(){
@@ -501,7 +501,7 @@ function renderNotes(){
   if (!lib.notes.length){ el.innerHTML = `<div class="empty">No notes found yet.</div>`; return; }
   const groups = {};
   lib.notes.forEach(n => {
-    const g = n.section === "notes" ? modName(n.module) : n.section === "templates" ? "Templates" : "Career";
+    const g = n.section === "notes" ? modName(n.module) : n.section === "past-papers" ? "Past papers – " + (n.module === "past-papers" ? "general" : modName(n.module)) : n.section === "templates" ? "Templates" : "Career";
     (groups[g] = groups[g] || []).push(n);
   });
   el.innerHTML = Object.entries(groups).map(([g, ns]) => `<p class="group-label">${esc(g)}</p><div class="list">${
