@@ -178,10 +178,75 @@ const PFX = 'bpboard/cs-test/items/';
     ok(await fr.evaluate((id) => !!__bpwb.items[id], stkId) && (await stored()).some(i => i.id === stkId), tag + ': redo puts it back');
 
     // Eraser rubs out the drawing (not the note).
+    const pens = () => fr.evaluate(() => Object.values(__bpwb.items).filter(i => i.t === 'pen').map(i => ({ id: i.id, n: i.p.length / 2, x0: Math.min(...i.p.filter((v, j) => !(j % 2))), x1: Math.max(...i.p.filter((v, j) => !(j % 2))) })));
+    const penIds0 = (await pens()).map(q => q.id), pens0 = penIds0.length;
+    // A straight test line below the first drawing.
+    await fr.click('#wbBar [data-tool="pen"]');
+    await drag([[li.x - 70, li.y + 80], [li.x - 20, li.y + 80], [li.x + 30, li.y + 80], [li.x + 70, li.y + 80]]);
+    await fr.waitForTimeout(150);
+    const lineId = (await pens()).map(q => q.id).filter(id => penIds0.indexOf(id) < 0).pop();
+    const full = (await pens()).find(q => q.id === lineId);
+    // Precise eraser: rubbing across the middle cuts it in two; the ends stay.
     await fr.click('#wbBar [data-tool="erase"]');
-    await drag([[li.x - 60, li.y + 40], [li.x + 70, li.y + 45], [li.x + 70, li.y + 55], [li.x - 60, li.y + 50]]);
+    ok(await fr.isVisible('#wbOpts [data-o="er.m"][data-v="fine"]') && await fr.isVisible('#wbOpts [data-o="er.m"][data-v="big"]') && await fr.isVisible('#wbOpts [data-o="er.m"][data-v="lasso"]'), tag + ': the eraser offers Precise, Big and Lasso');
+    await fr.click('#wbOpts [data-o="er.m"][data-v="fine"]');
+    await drag([[li.x, li.y + 66], [li.x, li.y + 80], [li.x, li.y + 94]]);
+    await fr.waitForTimeout(150);
+    let pp = await pens();
+    const left = pp.find(q => q.id === lineId), right = pp.filter(q => q.id !== lineId && q.x0 > (full.x0 + full.x1) / 2 - 5 && Math.abs(q.x1 - full.x1) < 3);
+    ok(pp.length === pens0 + 2 && left && right.length === 1 && Math.abs(left.x0 - full.x0) < 3 && left.x1 < (full.x0 + full.x1) / 2 && right[0].x0 > (full.x0 + full.x1) / 2, tag + ': the precise eraser removes only the bit you rub (the line is cut in two, the ends are kept)');
+    const gap = right[0].x0 - left.x1, kk = await fr.evaluate(() => __bp.view.k);
+    ok(gap * kk > 6 && gap * kk < 40, tag + ': the precise cut is small (' + Math.round(gap * kk) + ' screen px)');
+    await fr.click('#wbUndo'); await fr.waitForTimeout(100);
+    pp = await pens();
+    ok(pp.length === pens0 + 1 && pp.some(q => q.id === lineId && Math.abs(q.x1 - full.x1) < 1), tag + ': one undo puts the whole line back');
+    await fr.click('#wbRedo'); await fr.waitForTimeout(100);
+    ok((await pens()).length === pens0 + 2, tag + ': redo cuts it again');
+    // Lasso: a loop round the right-hand piece removes it, the rest stays.
+    await fr.click('#wbOpts [data-o="er.m"][data-v="lasso"]');
+    const rx = (right[0].x0 + right[0].x1) / 2;
+    const rs = await fr.evaluate((px) => { const v = __bp.view, vp = document.querySelector('#bpVp').getBoundingClientRect(); return px * v.k + v.x + vp.left; }, rx);
+    const ry = li.y + 80, R = (right[0].x1 - right[0].x0) / 2 * kk + 12;
+    const loop = []; for (let a = 0; a <= 360; a += 30) loop.push([rs + R * Math.cos(a * Math.PI / 180), ry + 16 * Math.sin(a * Math.PI / 180)]);
+    await drag(loop);
+    await fr.waitForTimeout(150);
+    pp = await pens();
+    ok(pp.length === pens0 + 1 && pp.some(q => q.id === lineId) && !pp.some(q => q.id === right[0].id), tag + ': the lasso removes what is inside the loop and keeps the rest');
+    ok(await fr.evaluate(() => !document.querySelector('#wbSvg .lasso')), tag + ': the lasso outline disappears afterwards');
+    // Big eraser: one rub clears everything of yours under it.
+    await fr.click('#wbOpts [data-o="er.m"][data-v="big"]');
+    await drag([[li.x - 80, li.y + 40], [li.x + 80, li.y + 40], [li.x + 80, li.y + 80], [li.x - 80, li.y + 80]]);
     await settle();
-    ok(!(await fr.evaluate(() => Object.values(__bpwb.items).some(i => i.t === 'pen'))) && !(await stored()).some(i => i.t === 'pen'), tag + ': the eraser removes the drawing');
+    ok(!(await fr.evaluate(() => Object.values(__bpwb.items).some(i => i.t === 'pen'))) && !(await stored()).some(i => i.t === 'pen'), tag + ': the big eraser removes the drawing');
+    await fr.click('#wbOpts [data-o="er.m"][data-v="fine"]');
+    // CALIBRATION: if the poster ends up shifted on the screen (as iOS can leave it after the keyboard closes), ink and the
+    // eraser must still land exactly under the finger / mouse, not above it.
+    await fr.evaluate(() => { const v = document.querySelector('#bpVp'); v.style.top = '-120px'; v.style.bottom = '120px'; });
+    await fr.click('#wbBar [data-tool="pen"]');
+    const cy = li.y + 60;
+    await drag([[li.x - 50, cy], [li.x - 10, cy], [li.x + 30, cy], [li.x + 50, cy]]);
+    await fr.waitForTimeout(150);
+    const pk = await fr.evaluate(() => { const ps = document.querySelectorAll('#wbSvg path:not(.lasso)'); const r = ps[ps.length - 1].getBoundingClientRect(); return { l: r.left, r: r.right, y: r.top + r.height / 2 }; });
+    ok(Math.abs(pk.y - cy) < 4 && Math.abs(pk.l - (li.x - 50)) < 5 && Math.abs(pk.r - (li.x + 50)) < 5, tag + ': with the poster shifted on screen, the line is drawn exactly under the pointer (' + Math.round(pk.y - cy) + ' px off)');
+    await fr.click('#wbBar [data-tool="erase"]');
+    await drag([[li.x, cy - 12], [li.x, cy + 12]]);
+    await fr.waitForTimeout(150);
+    ok((await pens()).length === 2, tag + ': and the eraser cuts it exactly where you rub');
+    await fr.click('#wbOpts [data-o="er.m"][data-v="big"]');
+    await drag([[li.x - 70, cy], [li.x + 70, cy]]);
+    await fr.waitForTimeout(150);
+    ok((await pens()).length === 0, tag + ': the big eraser clears it');
+    await fr.click('#wbOpts [data-o="er.m"][data-v="fine"]');
+    await fr.evaluate(() => { const v = document.querySelector('#bpVp'); v.style.top = ''; v.style.bottom = ''; });
+    // Eraser ring follows the pointer and hides when you change tool.
+    if (!phone) {
+      await page.mouse.move(li.x + 5, li.y + 5);
+      const rg = await fr.evaluate(() => { const r = document.querySelector('#wbRing'); const b = r.getBoundingClientRect(); return { on: getComputedStyle(r).display !== 'none', x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
+      ok(rg.on && Math.abs(rg.x - (li.x + 5)) < 2 && Math.abs(rg.y - (li.y + 5)) < 2, tag + ': the eraser shows a circle right where it will rub');
+      await fr.click('#wbBar [data-tool="move"]');
+      ok(await fr.evaluate(() => getComputedStyle(document.querySelector('#wbRing')).display === 'none'), tag + ': the circle goes when you change tool');
+      await fr.click('#wbBar [data-tool="erase"]');
+    }
     ok(await fr.evaluate((id) => !!__bpwb.items[id], noteId), tag + ': and leaves the note alone');
     ok(await fr.evaluate(() => document.querySelectorAll('.sheet:not(.bp-hero) li').length) === 18, tag + ': the poster itself is never erased');
 

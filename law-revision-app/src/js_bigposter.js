@@ -337,7 +337,21 @@
 
     /* ---------- gestures ---------- */
     var pts = {}, g = null, vel = { x: 0, y: 0, t: 0 }, inert = null;
-    function toBoard(x, y) { return { x: (x - view.x) / view.k, y: (y - view.y) / view.k }; }
+    /* CALIBRATION (owner, 17 Dec: drawing/erasing landed "significantly above" the finger or mouse). Screen points are
+       measured against where the viewport REALLY is (vo, read at the start of every gesture), never assumed to be at 0,0:
+       on phones the frame can be left shifted (e.g. after the keyboard closes), which put every stroke off by that much.
+       unstick() also undoes any such shift. pts hold viewport-relative points (pinch centres need them). */
+    var vo = { x: 0, y: 0 };
+    function unstick() {
+      try {
+        if (win.scrollX || win.scrollY) win.scrollTo(0, 0);
+        var se = d.scrollingElement; if (se && (se.scrollTop || se.scrollLeft)) { se.scrollTop = 0; se.scrollLeft = 0; }
+        if (d.body.scrollTop || d.body.scrollLeft) { d.body.scrollTop = 0; d.body.scrollLeft = 0; }
+        if (vp.scrollTop || vp.scrollLeft) { vp.scrollTop = 0; vp.scrollLeft = 0; }
+      } catch (x) { /* fine */ }
+    }
+    function vpOff() { unstick(); var r = vp.getBoundingClientRect(); vo.x = r.left; vo.y = r.top; return vo; }
+    function toBoard(x, y) { return { x: (x - vo.x - view.x) / view.k, y: (y - vo.y - view.y) / view.k }; }
     function count() { return Object.keys(pts).length; }
     function two() { var k = Object.keys(pts), a = pts[k[0]], b = pts[k[1]]; return { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; }
     vp.addEventListener('pointerdown', function (e) {
@@ -345,7 +359,8 @@
       if (e.button === 1) e.preventDefault();
       try { vp.setPointerCapture(e.pointerId); } catch (x) { /* fine */ }
       if (e.target.closest && e.target.closest('textarea,input,select,[contenteditable],.wb-free')) return;
-      pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+      if (!count()) vpOff();
+      pts[e.pointerId] = { x: e.clientX - vo.x, y: e.clientY - vo.y };
       stopAnim(); if (inert) { cancelAnimationFrame(inert); inert = null; }
       if (count() === 1 && api.hook && api.hook.down(e, toBoard(e.clientX, e.clientY))) g = { m: 'hook' };
       else if (count() === 2 && g && g.m === 'hook') { api.hook.cancel(); var p0 = two(); g = { m: 'pinch', d0: p0.d || 1, x0: p0.x, y0: p0.y, v0: { x: view.x, y: view.y, k: view.k }, moved: 99 }; }
@@ -354,8 +369,8 @@
     });
     vp.addEventListener('pointermove', function (e) {
       if (!pts[e.pointerId] || !g) return;
-      var lx = pts[e.pointerId].x, ly = pts[e.pointerId].y;
-      pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+      var lx = pts[e.pointerId].x + vo.x, ly = pts[e.pointerId].y + vo.y;
+      pts[e.pointerId] = { x: e.clientX - vo.x, y: e.clientY - vo.y };
       if (g.m === 'hook') { api.hook.move(e, toBoard(e.clientX, e.clientY)); return; }
       if (g.m === 'pan') {
         var dx = e.clientX - g.sx, dy = e.clientY - g.sy; g.moved = Math.max(g.moved, Math.hypot(dx, dy));
@@ -392,11 +407,15 @@
     vp.addEventListener('wheel', function (e) {
       e.preventDefault(); stopAnim(); hideHint();
       var mouse = e.deltaMode === 1 || (e.deltaX === 0 && Math.abs(e.deltaY) >= 50 && Math.abs(e.deltaY) % 1 === 0);
-      if (e.ctrlKey || mouse) zoomAt(e.clientX, e.clientY, view.k * Math.exp(-e.deltaY * (e.ctrlKey ? 0.012 : (e.deltaMode === 1 ? 0.06 : 0.0022))));
+      vpOff();
+      if (e.ctrlKey || mouse) zoomAt(e.clientX - vo.x, e.clientY - vo.y, view.k * Math.exp(-e.deltaY * (e.ctrlKey ? 0.012 : (e.deltaMode === 1 ? 0.06 : 0.0022))));
       else { view.x -= e.deltaX; view.y -= e.deltaY; clampV(view); apply(true); }
     }, { passive: false });
     d.addEventListener('gesturestart', function (e) { e.preventDefault(); });
-    win.addEventListener('resize', function () { clampV(view); apply(); fitHero(); });
+    win.addEventListener('resize', function () { vpOff(); clampV(view); apply(); fitHero(); });
+    win.addEventListener('scroll', vpOff);
+    if (win.visualViewport) { win.visualViewport.addEventListener('resize', vpOff); win.visualViewport.addEventListener('scroll', vpOff); }
+    d.addEventListener('focusout', function () { setTimeout(vpOff, 60); setTimeout(vpOff, 400); }); // keyboard closing
 
     /* ---------- minimap ---------- */
     var mini = $('bpMini'), MS = 1;
@@ -547,7 +566,7 @@
         where: function () { return focus ? $('bpWhere').textContent : ''; }, goTo: goTo, back: back, fitAll: fitAll, tap: function (sel) { var e = board.querySelector(sel); if (e) tap(e); } };
       api.board = board; api.vp = vp; api.view = view; api.apply = apply; api.clampV = clampV; api.fly = fly; api.viewFor = viewFor;
       api.rectOf = rectOf; api.W = W; api.H = H; api.topH = topH; api.botH = botH; api.phone = phone; api.setFocus = setFocus; api.hideHint = hideHint;
-      api.BW = BW; api.BH = BH; api.txt = txt; api.esc = esc; api.stopAnim = stopAnim; api.toBoard = toBoard; api.hero = hero; api.title = title;
+      api.vpOff = vpOff; api.vo = vo; api.BW = BW; api.BH = BH; api.txt = txt; api.esc = esc; api.stopAnim = stopAnim; api.toBoard = toBoard; api.hero = hero; api.title = title;
       api.chainFor = chainFor; api.goLevel = goLevel; api.renderList = function () { if ($('bpDrawer').classList.contains('open') && (tab === 'mine' || tab === 'fl')) renderList(); };
       api.showFlTab = function (n) { $('bpFlTab').hidden = !n; };
       api.openIdx = openIdx; api.cfg = cfg;

@@ -180,6 +180,19 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   be 10 SCREEN px at whatever zoom it was drawn or viewed: ~83 poster px on a zoomed-out phone.) The stored `w` is ignored for arrows
   (old saved arrows draw at the standard size); new ones save `w: 1.6`. Hit-testing and bounds use the same sizes. Don't add size
   options or zoom-based sizes for arrows. Test: the arrow checks in tests/bpboard.js (drawn zoomed out vs in, viewed zoomed out, old thick arrow).
+  CALIBRATION (owner, 17 Dec: drawing/erasing landed "significantly above" the finger or mouse): every pointer position is
+  turned into poster coordinates by `api.toBoard` ONLY, which subtracts the viewport's real offset on screen `vo` — measured by
+  `vpOff()` (`#bpVp`'s getBoundingClientRect, after `unstick()` resets any page/body/viewport scroll to 0) at the start of every
+  gesture and on resize, scroll, visualViewport resize/scroll and focusout (+60/400 ms, the phone keyboard closing). Live ink
+  (`inkPts`) uses `api.toBoard` too. Never compute poster coords from clientX/Y without it. Test: "poster shifted on screen" in
+  tests/bpboard.js (moves `#bpVp` up 120 px; the old code drew 120 px above the pointer).
+  ERASER (owner, 17 Dec: "a precise option to remove specific parts … a big version … a lasso version"): `opt.er.m` fine | big |
+  lasso (buttons 🎯 Precise / 🧽 Big / ➰ Lasso). Precise and Big (`ER_R` 7 / 30 SCREEN px radius, a `#wbRing` circle shows it
+  under the mouse) sweep the path between samples (`erase(a, b)`) and CUT pen/highlighter lines (`cutLine`: densify, drop the
+  points under the eraser, keep the remaining runs as pieces — the first keeps the id, others get new ids); any other item it
+  touches is removed whole. Lasso: a dashed loop; lines are cut at its edge, other items go if their centre is inside. One undo
+  step per rub / loop. Only the owner's own items, never the poster. SYNC FIX: items deleted on this device are remembered
+  (`dead`), so a database snapshot sent before the delete was saved can't bring an erased piece back (it did in testing).
   NEVER LOSE AN EDIT (owner, 16 Dec: "any time I come back to the poster … it will remember the changes … they won't
   disappear"): `closeBigPoster` hides the overlay at once, posts {bp:'flush'}; the frame (`flushAll` in js_bpcheck.js: finishes a
   note being typed via `api.flushWb`, sends every waiting put/del and ticks) answers 'flushed' and only then is the frame removed

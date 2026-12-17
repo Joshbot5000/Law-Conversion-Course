@@ -36,6 +36,8 @@
       var MK = [['ast', 'Asterisk'], ['dot', 'Circle'], ['tri', 'Triangle'], ['sq', 'Square'], ['dia', 'Diamond'], ['star', 'Star'], ['heart', 'Heart'], ['plus', 'Cross'], ['hex', 'Hexagon'], ['moon', 'Moon']];
       var opt = { pen: { c: 'blue', w: 1 }, hl: { c: 'yellow', w: 1 }, shape: { c: 'orange' }, note: { c: 'yellow' }, text: { c: 'ink' }, stk: 'star', mk: { c: 'orange', m: '' } };
       try { var sv = JSON.parse(localStorage.getItem('lr-bp-wb-opt') || 'null'); if (sv && sv.pen) opt = sv; } catch (x) { /* sandbox */ }
+      if (!opt.er || !/^(fine|big|lasso)$/.test(opt.er.m)) opt.er = { m: 'fine' };
+      var ER_R = { fine: 7, big: 30 }; // eraser radius in SCREEN px (owner, 17 Dec: a precise one, a big one and a lasso)
       if (!opt.mk || typeof opt.mk !== 'object') opt.mk = { c: 'orange', m: '' };
       var mkEd = null, mkNew = null; // the marker whose note is being typed (in the box beside it, never on the poster)
       function saveOpt() { try { localStorage.setItem('lr-bp-wb-opt', JSON.stringify(opt)); } catch (x) { /* fine */ } }
@@ -125,6 +127,8 @@
         '#wbSave{font:600 10px/1.15 Archivo,sans-serif;color:#5b6170;text-align:center;padding:2px 0 3px;width:36px}',
         '#wbOpts{left:62px;top:70px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:#fff;border:1.6px solid #16181d;border-radius:14px;padding:6px 8px;box-shadow:0 2px 10px rgba(0,0,0,.14);max-width:min(560px,calc(100vw - 80px))}',
         '#wbOpts:empty{display:none}',
+        '#wbRing{position:fixed;z-index:30;pointer-events:none;border:1.6px solid #16181d;box-shadow:0 0 0 1.4px #fff,inset 0 0 0 1px #fff;border-radius:50%;background:rgba(255,107,26,.12);transform:translate(-50%,-50%);display:none}',
+        '#wbSvg .lasso{fill:rgba(255,107,26,.08);stroke:#ff6b1a;stroke-dasharray:6 5;vector-effect:non-scaling-stroke;stroke-width:1.6}',
         '#wbOpts .sw{all:unset;cursor:pointer;width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1.5px #c3c8d2}',
         '#wbOpts .sw.on{box-shadow:0 0 0 2.5px #ff6b1a}',
         '#wbOpts .sz{all:unset;cursor:pointer;width:30px;height:30px;border-radius:8px;display:grid;place-items:center}',
@@ -241,7 +245,7 @@
         for (var i = 0; i < list.length; i++) {
           var ev = list[i], ts = ev.timeStamp || 0;
           if (ts && ts <= g.lt) continue; if (ts) g.lt = ts;
-          var x = (ev.clientX - view.x) / view.k, y = (ev.clientY - view.y) / view.k, lx = p[p.length - 2], ly = p[p.length - 1];
+          var bp = api.toBoard(ev.clientX, ev.clientY), x = bp.x, y = bp.y, lx = p[p.length - 2], ly = p[p.length - 1];
           if (Math.hypot(x - lx, y - ly) * view.k < .6) continue;
           p.push(r1(x), r1(y)); added = true;
         }
@@ -250,7 +254,7 @@
         if (pr && pr.length) {
           var lx2 = p[p.length - 2], ly2 = p[p.length - 1];
           for (var j = 0; j < Math.min(2, pr.length); j++) {
-            var px = (pr[j].clientX - view.x) / view.k, py = (pr[j].clientY - view.y) / view.k;
+            var pq = api.toBoard(pr[j].clientX, pr[j].clientY), px = pq.x, py = pq.y;
             if (Math.hypot(px - lx2, py - ly2) * view.k > 40) break; // ignore wild guesses
             g.pred.push(px, py);
           }
@@ -400,8 +404,10 @@
       }
 
       /* ---------- changes, undo, saving ---------- */
-      var group = null, putT = {}, saving = 0;
+      var group = null, putT = {}, saving = 0, dead = {};
       function set(id, it, quiet) {
+        // dead = items deleted on THIS device (when): a database snapshot sent before the delete was saved must not bring them back
+        if (!quiet) { if (it) delete dead[id]; else dead[id] = Date.now(); }
         if (it) { items[id] = it; render(it); if (it.t === 'mk' && sel === id) pop(); } else { delete items[id]; unrender(id); if (sel === id) select(null); }
         bounds();
         if (!quiet) save(id);
@@ -477,7 +483,12 @@
           h = Object.keys(INK).map(function (c) { return sw('', 'text.c', c, INK[c], opt.text.c === c); }).join('') + '<span class="tip">Tap anywhere to write.</span>';
         } else if (tool === 'stk') {
           h = STK.map(function (s) { return '<button type="button" class="st' + (opt.stk === s[0] ? ' on' : '') + '" data-o="stk" data-v="' + s[0] + '">' + (s[0] === 'star' ? '⭐' : s[1]) + ' ' + esc(s[2]) + '</button>'; }).join('') + '<span class="tip">Tap to stick it on.</span>';
-        } else if (tool === 'erase') h = '<span class="tip">Rub over anything you added to remove it. The poster itself can\'t be erased.</span>';
+        } else if (tool === 'erase') {
+          h = [['fine', '🎯 Precise'], ['big', '🧽 Big'], ['lasso', '➰ Lasso']].map(function (m) { return '<button type="button" class="st' + (opt.er.m === m[0] ? ' on' : '') + '" data-o="er.m" data-v="' + m[0] + '">' + m[1] + '</button>'; }).join('') +
+            '<span class="tip">' + (opt.er.m === 'lasso' ? 'Draw a loop round what you want gone: everything of yours inside it is removed (lines crossing the loop are cut at its edge).' :
+              opt.er.m === 'big' ? 'A wide eraser: rub over an area to clear the parts of your lines under it.' :
+              'A fine eraser: rub out just the bits of your lines it touches; arrows, boxes, notes and stickers go when touched.') + ' The poster itself can\'t be erased.</span>';
+        }
         else if (tool === 'explain') h = '<span class="tip">💡 Tap any point on the poster and Claude explains it in plain English, using only your poster and cards. It is fact-checked too.</span>';
         o.innerHTML = h;
       }
@@ -491,7 +502,7 @@
       function setTool(t) {
         if (hidden) return;
         if (editing) finishEdit();
-        tool = t; select(null); tools(); opts(); api.hideHint();
+        tool = t; select(null); tools(); opts(); api.hideHint(); ring(null);
       }
       [].slice.call(d.querySelectorAll('#wbBar [data-tool]')).forEach(function (b) { b.addEventListener('click', function () { setTool(b.getAttribute('data-tool') === tool && tool !== 'move' ? 'move' : b.getAttribute('data-tool')); }); });
       $('wbUndo').addEventListener('click', function () { undoRedo(true); });
@@ -715,7 +726,7 @@
             inkSize(); ink.className = t === 'hl' ? 'hl' : ''; inkDraw(); // the dot shows the moment the pen touches
             return true;
           }
-          if (t === 'erase') { begin(); erase(pt); return true; }
+          if (t === 'erase') { begin(); gx.er = opt.er.m; if (gx.er === 'lasso') { gx.loop = [pt.x, pt.y]; lassoDraw(gx.loop); } else { gx.last = pt; erase(pt, pt); ring(e); } return true; }
           if (t === 'arrow' || t === 'box') {
             gx.it = { id: nid(), t: t === 'box' && opt.shape.e ? 'ell' : t, c: opt.shape.c, w: t === 'arrow' ? ARW_W : r1(3 / k()), p: [r1(pt.x), r1(pt.y), r1(pt.x), r1(pt.y)] };
             return true;
@@ -738,7 +749,10 @@
             items[it.id] = it; render(it); placeMenu(); $('wbMenu').hidden = true; $('wbPop').hidden = true;
           } else if (gx.ink) {
             if (inkPts(e)) inkDraw();
-          } else if (gx.t === 'erase') erase(pt);
+          } else if (gx.t === 'erase') {
+            if (gx.er === 'lasso') { var lp = gx.loop; if (Math.hypot(pt.x - lp[lp.length - 2], pt.y - lp[lp.length - 1]) * k() >= 2) { lp.push(r1(pt.x), r1(pt.y)); lassoDraw(lp); } }
+            else { erase(gx.last, pt); gx.last = pt; ring(e); }
+          }
           else if (gx.it) { gx.it.p[2] = r1(pt.x); gx.it.p[3] = r1(pt.y); if (gx.moved > 4) { items[gx.it.id] = gx.it; render(gx.it); } }
         },
         up: function (e, pt, cancelled) {
@@ -764,7 +778,7 @@
             var ic = ++inkClr; requestAnimationFrame(function () { requestAnimationFrame(function () { if (ic === inkClr && !(gx && gx.ink)) inkClear(); }); });
             return;
           }
-          if (g.t === 'erase') return end();
+          if (g.t === 'erase') { if (g.er === 'lasso') { lassoDraw(null); lassoErase(g.loop); } ring(null); return end(); }
           if (g.t === 'arrow' || g.t === 'box') {
             if (g.moved < 8) { unrender(g.it.id); delete items[g.it.id]; return toast(g.t === 'arrow' ? 'Drag to draw an arrow.' : 'Drag to draw a box.', 1800); }
             delete items[g.it.id]; change(g.it.id, g.it, null); return;
@@ -790,7 +804,7 @@
           if (g.ink) { inkClr++; inkClear(); return; }
           if (g.it) { unrender(g.it.id); delete items[g.it.id]; }
           if (g.t === 'move' && g.id && g.start) { items[g.id] = g.start; render(g.start); }
-          if (g.t === 'erase') end();
+          if (g.t === 'erase') { lassoDraw(null); ring(null); end(); }
         },
         tap: function (target, pt) {
           if (hidden) return false;
@@ -820,10 +834,93 @@
           return false;
         }
       };
-      function erase(pt) {
-        var r = 10 / k();
-        Object.keys(items).forEach(function (id) { if (items[id] && hit(items[id], pt.x, pt.y, r)) change(id, null); });
+      /* ERASER (owner, 17 Dec: "a precise option to remove specific parts of things and then also a big version and then also a
+         lasoo version"). Precise / Big rub out only the PARTS of pen and highlighter lines under the eraser (the line is split
+         into the pieces that are left); anything else of yours that it touches (arrow, box, text, note, marker, sticker) is
+         removed whole. The eraser sweeps the whole path between two pointer samples, so a quick rub misses nothing.
+         Lasso: a loop; everything inside goes, lines crossing the edge are cut there. One undo step per rub / loop. */
+      function erRad() { return (ER_R[opt.er.m] || ER_R.fine) / k(); }
+      function dens(p, step, near) {
+        // the line's points with extra points every `step` on segments where near(ax, ay, bx, by) says it matters
+        var out = [p[0], p[1]];
+        for (var i = 0; i < p.length - 2; i += 2) {
+          var ax = p[i], ay = p[i + 1], bx = p[i + 2], by = p[i + 3], L = Math.hypot(bx - ax, by - ay);
+          if (L > step && near(ax, ay, bx, by)) { var n = Math.min(400, Math.ceil(L / step)); for (var j = 1; j < n; j++) out.push(ax + (bx - ax) * j / n, ay + (by - ay) * j / n); }
+          out.push(bx, by);
+        }
+        return out;
       }
+      function cutLine(id, gone, step, box) {
+        // gone(x, y) = true for points to remove; segments crossing `box` get points every `step` so the cut is exact;
+        // keeps the runs that are left (pieces shorter than ~a dot are dropped)
+        var it = items[id], p = dens(it.p, step, function (ax, ay, bx, by) { return Math.max(ax, bx) >= box.x0 && Math.min(ax, bx) <= box.x1 && Math.max(ay, by) >= box.y0 && Math.min(ay, by) <= box.y1; });
+        var runs = [], cur = [], any = false, i;
+        for (i = 0; i < p.length; i += 2) {
+          if (gone(p[i], p[i + 1])) { any = true; if (cur.length) runs.push(cur); cur = []; }
+          else cur.push(r1(p[i]), r1(p[i + 1]));
+        }
+        if (cur.length) runs.push(cur);
+        if (!any) return false;
+        var minLen = Math.max(it.w || 2, 1.5 / k());
+        runs = runs.filter(function (r) { var L = 0; for (var q = 0; q < r.length - 2; q += 2) L += Math.hypot(r[q + 2] - r[q], r[q + 3] - r[q + 1]); return r.length >= 4 && L >= minLen; });
+        if (!runs.length) { change(id, null); return true; }
+        runs.forEach(function (r, n) {
+          var piece = clone(it); piece.p = simplify(r, .25 / k());
+          if (piece.p.length < 4) piece.p = r;
+          if (n === 0) change(id, piece); else { piece.id = nid(); change(piece.id, piece, null); }
+        });
+        return true;
+      }
+      function erase(a, b) {
+        var r = erRad(), steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / (r / 2))), sx = [], i;
+        for (i = 0; i <= steps; i++) sx.push({ x: a.x + (b.x - a.x) * i / steps, y: a.y + (b.y - a.y) * i / steps });
+        var x0 = Math.min(a.x, b.x) - r, y0 = Math.min(a.y, b.y) - r, x1 = Math.max(a.x, b.x) + r, y1 = Math.max(a.y, b.y) + r;
+        Object.keys(items).forEach(function (id) {
+          var it = items[id]; if (!it) return;
+          var bb = bbox(it); if (bb.x1 < x0 - 40 / k() || bb.x0 > x1 + 40 / k() || bb.y1 < y0 - 40 / k() || bb.y0 > y1 + 40 / k()) return;
+          if (it.t === 'pen' || it.t === 'hl') {
+            var rr = r + (it.w || 2) / 2;
+            cutLine(id, function (x, y) { return segDist(x, y, a.x, a.y, b.x, b.y) < rr; }, Math.max(r / 3, .3 / k()), { x0: x0 - rr, y0: y0 - rr, x1: x1 + rr, y1: y1 + rr });
+          } else if (sx.some(function (q) { return hit(it, q.x, q.y, r); })) change(id, null);
+        });
+      }
+      function inPoly(x, y, P) {
+        var c = false;
+        for (var i = 0, j = P.length - 2; i < P.length; j = i, i += 2) {
+          if ((P[i + 1] > y) !== (P[j + 1] > y) && x < (P[j] - P[i]) * (y - P[i + 1]) / (P[j + 1] - P[i + 1]) + P[i]) c = !c;
+        }
+        return c;
+      }
+      function lassoErase(P) {
+        if (!P || P.length < 6) return;
+        var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, i;
+        for (i = 0; i < P.length; i += 2) { x0 = Math.min(x0, P[i]); x1 = Math.max(x1, P[i]); y0 = Math.min(y0, P[i + 1]); y1 = Math.max(y1, P[i + 1]); }
+        if ((x1 - x0) * k() < 6 && (y1 - y0) * k() < 6) return;
+        var step = Math.max(Math.max(x1 - x0, y1 - y0) / 150, .5 / k()), n = 0;
+        Object.keys(items).forEach(function (id) {
+          var it = items[id]; if (!it) return;
+          var bb = bbox(it); if (bb.x1 < x0 || bb.x0 > x1 || bb.y1 < y0 || bb.y0 > y1) return;
+          if (it.t === 'pen' || it.t === 'hl') { if (cutLine(id, function (x, y) { return inPoly(x, y, P); }, step, { x0: x0, y0: y0, x1: x1, y1: y1 })) n++; }
+          else if (inPoly((bb.x0 + bb.x1) / 2, (bb.y0 + bb.y1) / 2, P)) { change(id, null); n++; }
+        });
+        toast(n ? 'Erased' : 'Nothing of yours inside the loop', 1200);
+      }
+      function lassoDraw(P) {
+        var el = svg.querySelector('.lasso');
+        if (!P) { if (el) el.remove(); return; }
+        if (!el) { el = d.createElementNS('http://www.w3.org/2000/svg', 'path'); el.setAttribute('class', 'lasso'); svg.appendChild(el); }
+        var dd = 'M' + P[0] + ' ' + P[1]; for (var i = 2; i < P.length; i += 2) dd += 'L' + P[i] + ' ' + P[i + 1];
+        el.setAttribute('d', dd + 'Z');
+      }
+      var ringEl = null;
+      function ring(e) {
+        if (!ringEl) { ringEl = d.createElement('div'); ringEl.id = 'wbRing'; d.body.appendChild(ringEl); }
+        if (!e || tool !== 'erase' || opt.er.m === 'lasso' || e.clientX == null) { ringEl.style.display = 'none'; return; }
+        var dm = 2 * (ER_R[opt.er.m] || ER_R.fine);
+        ringEl.style.cssText = 'display:block;left:' + e.clientX + 'px;top:' + e.clientY + 'px;width:' + dm + 'px;height:' + dm + 'px';
+      }
+      vp.addEventListener('pointermove', function (e) { if (tool === 'erase' && !gx && e.pointerType === 'mouse') ring(e); });
+      vp.addEventListener('pointerleave', function () { if (!gx) ring(null); });
 
       /* ---------- fact check + explain (Claude runs in the app) ---------- */
       var blocks = null;
@@ -908,6 +1005,7 @@
         list.forEach(function (it) {
           var cur = items[it.id];
           if (it.id === editing || it.id === mkEd || (gx && gx.id === it.id)) return;
+          if (!cur && dead[it.id] && (it.at || 0) <= dead[it.id]) return;
           if (!cur || (it.at || 0) > (cur.at || 0)) { if (cur && cur.chk && cur.chk.v === 'busy' && !(it.chk && it.chk.txt === cur.chk.txt)) it.chk = cur.chk; set(it.id, it, true); }
         });
         if (full) status(list.length ? 'ok' : '');
