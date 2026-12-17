@@ -19,7 +19,7 @@
   function ebQHTML(q, key) {
     var r = ebReady()[key + '-' + q.id];
     return '<details class="eb-q' + (r ? ' eb-done' : '') + '" data-eb-id="' + esc(q.id) + '">' +
-      '<summary><span class="eb-num">' + esc(q.id) + '</span><span class="eb-sum"><span class="eb-title">' + esc(q.title) + '</span>' +
+      '<summary><span class="eb-num">' + esc(q.id) + '</span><span class="eb-sum"><span class="eb-title">' + ppInline(q.title, 0) + '</span>' +
       '<span class="eb-qtext">' + ppInline(q.q, 0) + '</span></span><span class="eb-meta"><span class="eb-like ' + ebLikeClass(q.likely) + '">' + esc(q.likely) + '</span>' +
       (r ? '<span class="eb-tick" title="You marked this one ready">✓ Ready</span>' : '') + '<span class="eb-chev" aria-hidden="true">▾</span></span></summary>' +
       '<div class="eb-body"><p class="eb-testing"><strong>What it\'s testing:</strong> ' + ppInline(q.testing, 0) + '</p>' +
