@@ -1,7 +1,7 @@
 {
   "repo": "",
   "branch": "main",
-  "generated": "2026-12-17T13:04:02+00:00",
+  "generated": "2026-12-17T13:19:44+00:00",
   "posters": [],
   "decks": [
     {
@@ -175,14 +175,14 @@
       "path": "past-papers/tort/paper-1/2-question-paper.md",
       "section": "past-papers",
       "module": "tort",
-      "title": "Tort practice paper 1 \u2014 Timed Online Written Examination",
+      "title": "TORT",
       "readme": false
     },
     {
       "path": "past-papers/tort/paper-1/3-mark-scheme.md",
       "section": "past-papers",
       "module": "tort",
-      "title": "Tort practice paper 1 \u2014 Mark scheme and examiner's guide",
+      "title": "TORT",
       "readme": false
     },
     {
@@ -196,14 +196,14 @@
       "path": "past-papers/tort/paper-2/2-question-paper.md",
       "section": "past-papers",
       "module": "tort",
-      "title": "Tort practice paper 2 \u2014 Timed Online Written Examination",
+      "title": "TORT",
       "readme": false
     },
     {
       "path": "past-papers/tort/paper-2/3-mark-scheme.md",
       "section": "past-papers",
       "module": "tort",
-      "title": "Tort practice paper 2 \u2014 Mark scheme and examiner's guide",
+      "title": "TORT",
       "readme": false
     },
     {
@@ -217,14 +217,14 @@
       "path": "past-papers/tort/paper-3/2-question-paper.md",
       "section": "past-papers",
       "module": "tort",
-      "title": "Tort practice paper 3 \u2014 Timed Online Written Examination",
+      "title": "TORT",
       "readme": false
     },
     {
       "path": "past-papers/tort/paper-3/3-mark-scheme.md",
       "section": "past-papers",
       "module": "tort",
-      "title": "Tort practice paper 3 \u2014 Mark scheme and examiner's guide",
+      "title": "TORT",
       "readme": false
     },
     {
@@ -238,14 +238,14 @@
       "path": "past-papers/tort/paper-4/2-question-paper.md",
       "section": "past-papers",
       "module": "tort",
-      "title": "Tort practice paper 4 \u2014 Timed Online Written Examination",
+      "title": "TORT",
       "readme": false
     },
     {
       "path": "past-papers/tort/paper-4/3-mark-scheme.md",
       "section": "past-papers",
       "module": "tort",
-      "title": "Tort practice paper 4 \u2014 Mark scheme and examiner's guide",
+      "title": "TORT",
       "readme": false
     },
     {
@@ -259,14 +259,14 @@
       "path": "past-papers/tort/paper-5/2-question-paper.md",
       "section": "past-papers",
       "module": "tort",
-      "title": "Tort practice paper 5 \u2014 Timed Online Written Examination",
+      "title": "TORT",
       "readme": false
     },
     {
       "path": "past-papers/tort/paper-5/3-mark-scheme.md",
       "section": "past-papers",
       "module": "tort",
-      "title": "Tort practice paper 5 \u2014 Mark scheme and examiner's guide",
+      "title": "TORT",
       "readme": false
     }
   ]

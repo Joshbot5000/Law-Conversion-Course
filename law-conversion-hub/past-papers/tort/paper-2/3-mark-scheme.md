@@ -1,270 +1,324 @@
-# Tort practice paper 2 — Mark scheme and examiner's guide
+# TORT
 
-> **Written for practice. It is not an official University of Law mark scheme.** It follows the Level 7 Assessment Criteria (summarised in the [README](../README.md#how-the-marking-works)). Real scripts are marked holistically against those criteria. The mark splits below show the weight of each issue; they are a guide, not a tick-box sum.
+## Practice paper 2 — Mark scheme and generic feedback
 
-**How to use this guide:** mark your own script first, then work through the issue tables, then read "Where answers go wrong", then choose a band (and low / mid / high within it).
+> **Written for practice. It is not an official University of Law mark scheme or feedback document.** It follows the layout of ULaw's generic feedback ("points to note") and adds a guide to how the marks split, common mistakes, band descriptors and a self-check list. The Level 7 criteria are summarised in the [README](../README.md#how-the-marking-works).
 
-| Band | % | Out of 60 | Out of 40 | Out of 20 |
-|---|---|---|---|---|
-| High Distinction | 95–100 | 57–60 | 38–40 | 19–20 |
-| Distinction | 72–85 | 43–51 | 29–34 | 15–17 |
-| Commendation | 62–68 | 37–41 | 25–27 | 13 |
-| Pass | 52–58 | 31–35 | 21–23 | 11 |
-| Marginal fail | 42–48 | 25–29 | 17–19 | 9 |
-| Clear fail | 0–38 | 0–23 | 0–15 | 0–7 |
+**Read this first.**
+- These points to note are **not a model answer**. They show the basic content of a good answer. For the critical evaluation parts they give only an outline: at Level 7 you are expected to build the evaluation yourself.
+- **Credit is given for any relevant point and sensible discussion**, not only for the points listed.
+- Use your prior knowledge from the course **and** the Advance Documentation, and read the judgments with a critical eye.
+- In problem questions, work through every element for each claimant in the order: **claim → duty → breach → causation (in fact; intervening acts; remoteness) → defences → conclusion.** For vicarious liability, first establish the worker's **tort**, then the **two stages** of vicarious liability.
+- Make the most of the 3,500-word limit.
+
+| Band | Out of 60 | Out of 40 | Out of 20 |
+|---|---|---|---|
+| High Distinction | 57–60 | 38–40 | 19–20 |
+| Distinction | 43–51 | 29–34 | 15–17 |
+| Commendation | 37–41 | 25–27 | 13 |
+| Pass | 31–35 | 21–23 | 11 |
+| Marginal fail | 25–29 | 17–19 | 9 |
+| Clear fail | 0–23 | 0–15 | 0–7 |
 
 ---
 
-## PART A(a) — Vicarious and employers' liability (40 marks)
+## PART A – mark out of 60
 
-### What the question is really testing
-- The **two-stage test** exactly as summarised in *BXB* [2023] UKSC 15, [58] (pack):
-  - **stage 1** — a relationship of employment or one akin to employment;
-  - **stage 2** — a close connection between that relationship and the tort.
-- **Stage 1** on modern facts: a gig-economy rider and an unpaid volunteer.
-- **Stage 2** on three different acts: negligent riding, a doorstep assault and later revenge damage.
-- The **employer's personal, non-delegable duties** to an employee, including the Employers' Liability (Defective Equipment) Act 1969.
+### Guide to the marks
 
-### Mark allocation (guide)
+| Part | Issue | Marks |
+|---|---|---|
+| (a) | Context: what vicarious liability is; the two-stage test (*BXB* [58]) | 4 |
+| (a) | Nadia: Leon's tort; stage 1 (gig rider); stage 2 (pavement riding; the Kwikly order) | 13 |
+| (a) | Tom: the punch and the windscreen (stage 2; *Mohamud*, *Morrison*) | 9 |
+| (a) | Zara: an unpaid volunteer (stage 1; *Christian Brothers*, *Cox*, *BXB*); stage 2 | 7 |
+| (a) | Priya: the employer's personal duty; Employers' Liability (Defective Equipment) Act 1969 | 7 |
+| (b) | Critical evaluation: the gig economy | 20 |
+| | **Total** | **60** |
+
+### Points to note — Part (a)
+
+#### Context and law
+- **Vicarious liability** is strict liability of one person (D) for a tort committed by another (T). The claimant can also sue T personally.
+- There are **two stages** (*BXB* [58], drawing together *Barclays* and *Morrison*):
+  1. **Stage 1 — the relationship.** Is T an employee, or in a relationship "akin to employment" with D? Or is T carrying on business on his own account (*Barclays* [27])? In doubtful cases Lord Phillips's five "incidents" may help (*Christian Brothers* [35], [47]):
+     - D is more likely than T to be able to pay compensation, and is likely to be insured;
+     - the tort was committed as a result of activity undertaken on D's behalf;
+     - the activity is part of D's business activity;
+     - by employing T, D created the risk of the tort;
+     - T was to some degree under D's control.
+
+     The relationship must be judged in substance, looking at "the details of the relationship" (*Barclays* [27]).
+  2. **Stage 2 — close connection.** Was the tort so closely connected with what T was authorised to do that it is fair and just to hold D liable (*Lister v Hesley Hall Ltd* [2001] UKHL 22; *Dubai Aluminium*, quoted in *Morrison* [32])? Address it broadly. What was the "field of activities" entrusted to T, and was the tort an unbroken part of it (*Mohamud* [44]-[47])?
+- **Policy:** the *Christian Brothers* incidents are policy reasons that usually make imposing liability fair. They are not separate tests (*Cox* [24]).
+
+#### Nadia v SwiftDrop
+**Claim:** vicarious liability for Leon's negligence. Nadia can also sue Leon directly, but he is unlikely to be insured.
+
+**Leon's tort:** a road user owes a duty of care to pedestrians. Riding an e-scooter on the pavement to save time breaches it. But for that, Nadia would not have been injured, and a broken hip is not too remote. The rubric lets you assume this, so say so in a line.
+
+**Stage 1 — is Leon's relationship akin to employment?** Weigh the factors against *Barclays* [27]-[29].
+
+*Pointing towards a relationship akin to employment:*
+- SwiftDrop sets the fees and the route, and controls riders through ratings and "deactivation";
+- riders wear SwiftDrop's branding and carry its bag;
+- rejecting jobs is penalised;
+- the riders carry out SwiftDrop's core business;
+- Leon works about 40 hours a week through the app.
+
+*Pointing towards business on his own account:*
+- the "independent contractor" label (not decisive: substance matters);
+- riders choose when to log in;
+- the substitution clause (limited to SwiftDrop-registered riders);
+- riders use their own equipment;
+- riders may and do work for rivals.
+
+*Barclays* [29]: the court declined to equate "akin to employment" with "limb (b) worker" status, so the answer is open. Contrast Dr Bates in *Barclays* [28], who had a portfolio of clients, with a rider whose work is shaped by the app.
+
+**Stage 2 — close connection:**
+- Delivering orders is exactly the field of activities entrusted to him.
+- Riding on the pavement, against an express instruction, is an **unauthorised way of doing an authorised act**. That does not take it outside the scope of his work (*Limpus v London General Omnibus Co* (1862) 1 H & C 526; *Rose v Plenty* [1976] 1 WLR 141).
+- **The Kwikly order:** he was doing two jobs at once. It is arguable that **both** SwiftDrop and Kwikly could be vicariously liable (dual vicarious liability: *Viasystems (Tyneside) Ltd v Thermal Transfer (Northern) Ltd* [2005] EWCA Civ 1151). At the least, the SwiftDrop delivery, with its timer counting down, did not stop being SwiftDrop's work.
+
+**Defences:** none against Nadia. Her contributory negligence is not suggested.
+
+**Conclusion:** the outcome turns on stage 1, which is genuinely arguable. If stage 1 is satisfied, stage 2 plainly is.
+
+#### Tom v SwiftDrop
+**Claim:** vicarious liability for Leon's battery (the punch) and his trespass to goods (the windscreen).
+
+**Stage 1:** as for Nadia.
+
+**Stage 2 — the punch:**
+- *Mohamud* is the closest analogy. A petrol station attendant's job was to attend to customers. His foul-mouthed reply, followed by an "unbroken sequence of events" ending in an assault on the forecourt, stayed within his field of activities ([47]). Motive is irrelevant ([48]).
+- Leon's dispute arose from the delivery and the rating exchange, and he rang the bell again at once. That is a strong analogy, so vicarious liability is likely.
+- SwiftDrop will argue that the delivery was over when he rang the bell again. *Mohamud* rejected a similar argument.
+
+**Stage 2 — the windscreen:**
+- Two hours later, logged off, out of uniform, as a personal revenge.
+- *Morrison* [35], [47]: mere opportunity is not enough, and an employee pursuing a personal vendetta is on a "frolic of his own".
+- Vicarious liability is unlikely.
+
+**Conclusion:** likely liable for the punch, not for the windscreen.
+
+#### Zara v SwiftDrop
+**Claim:** vicarious liability for Marcus's negligence. A volunteer has a duty to take reasonable care of teenagers in his charge. Taking them along a dual carriageway breaches it. The injury is caused by that and is not too remote.
+
+**Stage 1:**
+- Marcus is unpaid. But payment is not essential (*BXB* [66]; *Christian Brothers*).
+- SwiftDrop selects, trains and equips him, prescribes a session plan and can remove him. The work promotes its brand, so it is part of its business activity in the broad sense used in *Cox* [24], [29].
+- So the relationship is probably akin to employment (compare *BXB* [67]: hierarchy, direction, furthering the organisation's aims).
+
+**Stage 2:** leading the session was his task. Taking the group on a dangerous route, against the plan, is an unauthorised way of doing it. The connection is close.
+
+**Defences:** contributory negligence against a 15-year-old is possible but unlikely on these facts.
+
+**Conclusion:** SwiftDrop is likely to be liable.
+
+#### Priya v SwiftDrop
+**Claim:** the employer's **personal, non-delegable duty** (*Wilsons & Clyde Coal Co v English* [1938] AC 57) to provide safe plant and equipment.
+
+**Duty:** owed to her as an employee. It includes safe equipment.
+
+**Breach:**
+- At common law, an employer who buys from a reputable supplier is not liable for a latent defect it could not discover (*Davie v New Merton Board Mills Ltd* [1959] AC 604).
+- But under the **Employers' Liability (Defective Equipment) Act 1969 s 1(1)**, the employer is deemed negligent where:
+  - an employee is injured in the course of employment;
+  - by a defect in equipment the employer provided for its business; and
+  - the defect is attributable wholly or partly to the fault of a third party.
+- "Equipment" is read broadly (*Knowles v Liverpool City Council* [1993] 1 WLR 1428).
+- Here a manufacturing fault in the guard is attributable to the manufacturer. Priya must prove that fault on the balance of probabilities.
+
+**Causation:** but for the brittle guard, no eye injury. No intervening act, and the injury is not too remote.
+
+**Defences:** none.
+
+**Conclusion:** SwiftDrop is likely to be liable through the 1969 Act. It can then seek a contribution from the manufacturer.
+
+### Points to note — Part (b): critical evaluation
+
+#### Context
+- Explain the two-stage test and how it moved away from the employee/independent contractor binary (*Christian Brothers*; *Cox*), then back towards it (*Barclays*: is the tortfeasor carrying on business on his own account?).
+- *Barclays* [29] considered aligning vicarious liability with employment law's "limb (b) worker" category, which would help people harmed by gig workers, and declined to do so.
+
+#### Arguments that the test strikes a fair balance
+1. **It looks at substance.** A platform cannot avoid vicarious liability simply by calling its riders "independent contractors" (*Barclays* [27]).
+2. **Coherence.** A clear line between employees, those akin to employees and true independent businesses stops companies being liable for everyone they contract with (*Barclays* [28]; *BXB* [82]).
+3. **The policy reasons fit platforms:** enterprise risk, control, integration and the ability to insure.
+4. **Other routes remain:** the claimant can sue the rider personally, and statutory or primary duties may apply.
+
+#### Arguments that it does not
+1. **Uncertainty.** Multi-factor balancing makes outcomes for gig workers hard to predict. That encourages litigation and gives poor guidance to platforms and insurers.
+2. **Riders are often uninsured**, so victims may go uncompensated even though the platform designs, controls and profits from the activity.
+3. **The "own account" question fits app work poorly.** Riders rarely have a real business of their own, yet multi-apping and substitution clauses can make them look independent.
+4. **Divergence from employment law.** A rider can be a "worker" for statutory rights (as in *Uber BV v Aslam* [2021] UKSC 5) and yet possibly not akin to an employee for vicarious liability. *Barclays* [29] accepts that the link has been broken but declines to rebuild it.
+5. **Reform options:** a presumption of vicarious liability for platform workers, compulsory insurance, or legislation.
+
+#### Conclusion
+Give your own reasoned conclusion on whether the balance is fair to both sides.
+
+### Where answers go wrong (Part A)
+- **Taking the "independent contractor" label at face value**, or deciding stage 1 on one factor (e.g. the substitution clause).
+- **Mixing up the stages**, for example discussing the pavement instruction under stage 1.
+- **Treating the windscreen like the punch.**
+- **Saying a volunteer cannot be akin to an employee.**
+- **Saying Priya fails because the machine came from a reputable supplier.** The 1969 Act is the key.
+- **Writing (b) as a summary of *Barclays*.** It asks you to evaluate.
+
+### Band descriptors (Part A, out of 60)
+- **High Distinction (57–60):** exceptional, original and precise. Uses the pack to expose tensions the cases leave unresolved.
+- **Distinction (43–51):** both stages applied precisely to each tortfeasor using the pack. Dual vicarious liability and the 1969 Act handled. (b) argues both sides and reaches a reasoned conclusion.
+- **Commendation (37–41):** accurate and well applied, with minor gaps (e.g. the Kwikly point or the 1969 Act missed). (b) evaluative but less developed.
+- **Pass (31–35):** two-stage test correctly stated and broadly applied. Thin on the stage 1 factors. (b) mainly descriptive.
+- **Marginal fail (25–29):** confused stages or significant errors (e.g. the label treated as decisive). Little evaluation.
+- **Clear fail (0–23):** fundamental misunderstanding of vicarious liability.
+
+---
+
+## PART B – one question from two, marked out of 40
+
+### Question B1 — the VoltRide e-bike (problem)
+
+#### Sam v Brightway Ltd
+**Claim:** Consumer Protection Act 1987 (CPA), Part I.
+
+**Is Brightway a potential defendant?** Yes, in two ways:
+- **s 2(2)(b):** it holds itself out as the producer by putting its **own brand** on the bike ("VoltRide by Brightway, London");
+- **s 2(2)(c):** it **imported** the bike into the UK in the course of its business, in order to supply it to another.
+
+Its argument that it "just imports and sells" fails: importers are expressly liable.
+
+GadgetHub4U, the supplier, could be liable under s 2(3) only if it failed to identify the producer. That is irrelevant here because Brightway is identified.
+
+**Product and defect (s 1(2), s 3):**
+- A product is defective if its safety is not such as persons generally are entitled to expect. All the circumstances are taken into account, including the product's presentation and warnings, what might reasonably be expected to be done with it, and the time of supply.
+- Metal-contaminated cells are a **manufacturing defect**: this unit departs from the intended design. Persons generally are not entitled to expect a battery to catch fire in normal use.
+- The warnings cover the charger and charging unattended. They do not make contaminated cells acceptable. The battery is defective.
+
+**Defence: s 4(1)(e) (development risks):**
+- The question is whether the state of scientific and technical knowledge was such that a producer might be expected to have discovered the defect.
+- Contamination was a **known** cause of fires and was **detectable by X-ray**.
+- On the approach in *A v National Blood Authority* [2001] 3 All ER 289, the defence fails once the risk is known and the knowledge is accessible. It does not matter that most makers did not use the test.
+- So Brightway's second argument also fails.
+
+**Causation:** the experts say the cells would **probably** have caught fire within weeks whatever charger was used, and the universal charger only "may have made the fire more likely that night". The defect is therefore at least a material cause of the fire, and probably the decisive one.
+
+**Intervening acts:** using an unauthorised charger and charging overnight are not so unreasonable as to break the chain (compare *McKew v Holland & Hannen & Cubitts* [1969] 3 All ER 1621). They go to contributory negligence instead.
+
+**Defences — contributory negligence:** CPA s 6(4) applies the Law Reform (Contributory Negligence) Act 1945. Sam ignored both instructions, so a reduction is likely.
+
+**Damage (s 5):**
+- **his burns:** personal injury, recoverable;
+- **the bike itself:** excluded (s 5(2));
+- **his sofa and laptop:** private property above the £275 threshold (s 5(3)-(4)), recoverable.
+
+**Negligence in the alternative:**
+- Brightway, as importer and own-brander, may owe a duty (*Donoghue v Stevenson* [1932] AC 562), but breach needs proof of fault (e.g. choosing a supplier that does not test for contamination).
+- Negligence adds nothing for the bike itself, which is pure economic loss (*Murphy v Brentwood DC* [1991] 1 AC 398).
+
+**Conclusion:** Sam is likely to recover for his burns, sofa and laptop, reduced for contributory negligence, but not for the bike.
+
+#### Chloe v Brightway Ltd
+**Claim:** CPA, as above, and negligence.
+
+**Defendant, defect, defences and causation:** as for Sam. Chloe did nothing wrong, so there is **no** contributory negligence. She has no contract with anyone, but under the CPA that does not matter.
+
+**Damage:**
+- **smoke inhalation:** personal injury, recoverable under the CPA;
+- **the laptop:**
+  - it belongs to her **employer** and is used for **business**;
+  - s 5(3) excludes it, because recovery is only for property ordinarily intended for private use and mainly intended for private use by the person who suffers the loss;
+  - in any event the loss is not Chloe's.
+- The **employer** could claim for the laptop only in **negligence**, which needs proof of duty and breach.
+
+**Conclusion:** Chloe recovers in full for her personal injury under the CPA. The laptop claim belongs to her employer and lies only in negligence.
+
+#### Guide to the marks (B1)
 
 | Issue | Marks |
 |---|---|
-| Framework: nature of vicarious liability (*BXB* [1]); the two stages ([58]); who else is liable (Leon personally; joint and several liability) | 3 |
-| Nadia — stage 1 (Leon's status) | 8 |
-| Nadia — stage 2 (prohibited mode of doing the job); the possible second "employer" (Kwikly) | 5 |
-| Tom — the punch (*Mohamud*) and the windscreen (*Morrison*) | 8 |
-| Zara — stage 1 for an unpaid volunteer; stage 2; SwiftDrop's own duty in the alternative | 7 |
-| Priya — EL(DE)A 1969; competent fellow employees (*Hudson v Ridge*); vicarious liability for Dev's prank | 9 |
+| Potential defendants: s 2(2)(b), s 2(2)(c), s 2(3) | 7 |
+| Defect: s 3 (manufacturing defect; warnings) | 7 |
+| s 4(1)(e) and *A v NBA* | 6 |
+| Causation, the charger and contributory negligence (s 6(4)) | 7 |
+| Damage: s 5(2)-(4) for Sam and Chloe | 7 |
+| Negligence in the alternative; the employer's laptop | 6 |
 | **Total** | **40** |
 
-### Issue-by-issue guide
+#### Where answers go wrong (B1)
+- **Pursuing GadgetHub4U** instead of Brightway.
+- **Allowing the development risks defence** because most makers did not use X-rays.
+- **Awarding damages for the bike itself**, or for Chloe's work laptop under the CPA.
+- **Treating the universal charger as breaking the chain** instead of as contributory negligence.
 
-#### Framework (3)
-- Vicarious liability is not a personal duty of SwiftDrop. It is liability for the tort of another (*BXB* [1]). Both stages must be satisfied ([58](i)).
-- The tortfeasor (Leon, Marcus, Dev) remains personally liable. The defendants are jointly and severally liable, with contribution under the Civil Liability (Contribution) Act 1978.
-- *Lister v Romford Ice* [1957] AC 555 (the employer's indemnity) may be mentioned, but it is rarely enforced.
+#### Band descriptors (B1, out of 40)
+- **Distinction (29–34+):** precise section-level analysis; nuanced causation and s 5 points; negligence used purposefully.
+- **Commendation (25–27):** accurate, with one area thin.
+- **Pass (21–23):** correct framework, general application.
+- **Marginal fail (17–19):** important errors (wrong defendant; product itself recovered; defence wrongly allowed).
+- **Clear fail (0–15):** no CPA framework, or fundamental errors.
 
-#### Nadia — stage 1: is Leon an employee or "akin to" one? (8)
-- **Labels are not decisive.** The agreement calls riders independent contractors, but courts look at the reality (*Autoclenz Ltd v Belcher* [2011] UKSC 41; *Uber BV v Aslam* [2021] UKSC 5, where drivers were "workers" because Uber set fares, controlled ratings and could deactivate them). As *Barclays* [29] says, employment-law status and vicarious liability are separate questions, but the reasoning about reality over labels is persuasive.
-- **Employee?** Probably not: there is no obligation to accept work, he provides his own vehicle, he can substitute, and he can work for rivals.
-- **Akin to employment** — use the *BXB* [58](ii) factors:
+### Question B2 — assumption of responsibility (essay)
 
-| Points towards "akin to employment" | Points against |
-|---|---|
-| SwiftDrop sets the pay | He chooses when to log in |
-| Delivery **is** SwiftDrop's business, so the work is integral | He can reject some jobs |
-| Control: routes, uniform, bag, rules, ratings | Limited substitution right |
-| Deactivation works like dismissal | He supplies his own scooter |
-| The work is done for SwiftDrop's benefit | He works for Kwikly too (a "portfolio", compare Dr Bates in *Barclays* [28]) |
+#### Context and law
+- **The exclusionary rule.** Pure economic loss is generally not recoverable in negligence (*Spartan Steel & Alloys Ltd v Martin & Co* [1973] QB 27; *Murphy v Brentwood DC* [1991] 1 AC 398). The concerns are indeterminate liability, overlap with contract, and the fact that economic loss often shifts wealth rather than destroying it.
+- **The exception:**
+  - *Hedley Byrne & Co Ltd v Heller & Partners Ltd* [1964] AC 465: a special relationship, voluntary assumption of responsibility and reasonable reliance;
+  - extended to services in *Henderson v Merrett Syndicates Ltd* [1995] 2 AC 145;
+  - see also *Spring v Guardian Assurance plc* [1995] 2 AC 296 and *White v Jones* [1995] 2 AC 207.
+- ***Caparo Industries plc v Dickman* [1990] 2 AC 605:** the statement must be made for a known purpose to a known recipient.
+- ***Customs and Excise Commissioners v Barclays Bank plc* [2006] UKHL 28:** assumption of responsibility is a sufficient, but not always a necessary, condition of liability. The different tests act as cross-checks.
+- ***Steel v NRAM Ltd* [2018] UKSC 13, [24] (the quotation):** assumption of responsibility "remains the foundation of the liability". Reliance must be reasonable, and a party on the opposite side of a transaction is rarely entitled to rely on the other side's solicitor.
+- **Related cases:**
+  - *Williams v Natural Life Health Foods Ltd* [1998] 1 WLR 830: no personal assumption of responsibility by the director;
+  - *Playboy Club London Ltd v Banca Nazionale del Lavoro SpA* [2018] UKSC 43: no responsibility to an undisclosed principal;
+  - *Manchester Building Society v Grant Thornton UK LLP* [2021] UKSC 20: the scope of the duty.
 
-- **The *Barclays* question** ([27]): is he "carrying on business on his own account"? Unlike Dr Bates, Leon has no independent business: he cannot set prices or build a client base. The substitution right is limited to SwiftDrop-registered riders. The best answers say he is probably akin to an employee, while acknowledging the strong counter-argument.
-- **Critical credit:** this is exactly the "gig economy" situation *Barclays* [29] anticipates, and it leads into part (b).
+#### Arguments that it provides a coherent basis
+1. It explains **why** liability arises. Like a contract, the defendant's own undertaking justifies a duty to protect economic interests.
+2. It limits liability to **identified** claimants, answering the concern about indeterminate liability.
+3. It unites misstatement and services cases (*Henderson*) and has been reaffirmed at the highest level (*Steel* [24]).
+4. It respects how contracts allocate risk (*Williams*).
 
-#### Nadia — stage 2 (5)
-- **The test:** was riding on the pavement so closely connected with what Leon was authorised to do that it can fairly and properly be regarded as done in the course of his quasi-employment? (*BXB* [58](iii); *Dubai Aluminium*; *Morrison* [32]).
-- **A prohibited way of doing the authorised job** remains within the course of employment:
-  - *Limpus v London General Omnibus Co* (1862) 1 H & C 526: a bus driver raced against instructions;
-  - *Rose v Plenty* [1976] 1 WLR 141: a prohibited passenger was helping with the deliveries;
-  - *Century Insurance v Northern Ireland Road Transport Board* [1942] AC 509: negligence while doing the job.
+#### Arguments that it does not
+1. **It is often a fiction.** The test is objective, so responsibility is "deemed" rather than truly assumed. In *Smith v Eric S Bush* [1990] 1 AC 831, Lord Griffiths doubted that voluntary assumption of responsibility is "a helpful or realistic test".
+2. **It does not explain the outliers.** In *White v Jones* the solicitor assumed responsibility to the client, not to the beneficiaries; the result rests on practical justice.
+3. ***Customs and Excise v Barclays*** shows that it is not the only test, so it cannot be "the" foundation in every case.
+4. **"Cautious incremental development" ([24])** admits that the concept has to be stretched to fit some cases.
+5. **It does not cover relational loss or defects in products and buildings** (*Spartan Steel*, *Murphy*). Those remain governed by an exclusionary rule.
 
-  Contrast prohibitions that limit the **scope** of the job (*Twine v Bean's Express* (1946) 62 TLR 458). The handbook rule governs *how* Leon delivers, not *what* he is employed to do. The prohibition does not take it outside the course of employment.
-- **Dual vicarious liability:** he was carrying a Kwikly order too. Both businesses could be vicariously liable (*Viasystems (Tyneside) Ltd v Thermal Transfer (Northern) Ltd* [2005] EWCA Civ 1151, referred to in *Cox*). Good answers note this.
-- **Credit (alternative claim):** SwiftDrop's own negligence. A countdown timer that encourages unsafe riding may itself be an unsafe system.
-- **Conclusion:** SwiftDrop is likely to be liable to Nadia if stage 1 is satisfied.
+#### Conclusion
+For example: assumption of responsibility is the best available organising idea and a sensible control device, but it is applied objectively and sometimes artificially, so it is the "foundation" only in a qualified sense.
 
-#### Tom — the punch and the windscreen (8)
-- **The punch — *Mohamud*** (pack [44]-[48]):
-  - Leon's "field of activities" was delivering to customers and dealing with them, including the app's rating function.
-  - The argument about the cold food and the threat of a rating were within that field.
-  - Was the punch part of a "seamless episode" ([47])? For: it arose straight out of the delivery dispute and was a threat in his role as rider; motive is irrelevant ([48]).
-  - Against: Tom had closed the door and Leon made a fresh decision to ring again, which looks personal. Compare *Warren v Henlys Ltd* [1948] 2 All ER 935 (a later assault after the dispute had ended), cited in *Mohamud* [45].
-  - *Morrison* [47] warns that *Mohamud* did not change the law: the question is whether he was "engaged, however misguidedly, in furthering his employer's business".
-- **Conclusion on the punch:** finely balanced. The closest analogy is *Mohamud*, so liability is more likely than not. Credit any well-reasoned view.
-- **The windscreen:**
-  - He was logged off, out of uniform, two hours later and seeking revenge.
-  - This is a "personal vendetta" (*Morrison* [47]) or a "frolic of his own". The employment merely gave him the opportunity (he knew the address), and opportunity alone is not enough (*Morrison* [35]).
-  - Not vicariously liable.
-
-#### Zara — the volunteer (7)
-- **Stage 1:**
-  - Unpaid work points against, but is "far from being decisive" (*BXB* [66]).
-  - Points for: SwiftDrop selects, trains and equips volunteers; there is a compulsory session plan (control); it can remove them (appointment and termination); and the activity furthers SwiftDrop's aims (brand promotion).
-  - This is like the elders in *BXB* [66]-[67] and the brothers in *Christian Brothers* ([35], [47]). *Cox* [29]-[30]: the defendant need not be commercial and the benefit need not be profit, but SwiftDrop's interest here is commercial anyway.
-  - Likely akin to employment.
-- **Stage 2:** negligently leading the session is the authorised activity done badly. Ignoring the plan is a prohibited mode, as with Leon, so close connection is likely satisfied.
-- **Alternative — SwiftDrop's own duty:** it ran an activity for children and arguably assumed responsibility for their safety. Credit discussion of a non-delegable duty (*Woodland v Essex County Council* [2013] UKSC 66) or of its direct negligence in supervising volunteers.
-- **Contributory negligence of a 15-year-old** following an adult leader: unlikely to be significant.
-- **Conclusion:** SwiftDrop is likely liable.
-
-#### Priya (9)
-- **Personal non-delegable duty** (*Wilsons & Clyde Coal Co Ltd v English* [1938] AC 57): competent staff; adequate plant and equipment; a safe place of work; a safe system of work.
-- **The guard — Employers' Liability (Defective Equipment) Act 1969 s 1(1):**
-  - Priya was injured in the course of her employment, in consequence of a defect in equipment provided by her employer for its business. The defect is attributable to the fault of a third party (the manufacturer).
-  - Her injury is therefore **deemed** to be attributable to SwiftDrop's negligence, even though buying from a reputable supplier would otherwise be reasonable (the Act reversed *Davie v New Merton Board Mills* [1959] AC 604).
-  - SwiftDrop can seek contribution from the manufacturer or supplier.
-  - Contributory negligence is still available (s 1(1), proviso).
-- **Dev's prank:**
-  1. **Personal duty to provide competent fellow employees.** *Hudson v Ridge Manufacturing Co* [1957] 2 QB 348: the employer was liable where it knew of a habitual prankster and did not stop him. Two warnings with no further action may not be enough.
-  2. **Vicarious liability for Dev.** Horseplay at work: compare *Harrison v Michelin Tyre Co Ltd* [1985] 1 All ER 918 (liable: pushing a truck as a prank while doing the job) with *Aldred v Nacanco* [1987] IRLR 292 (not liable). Dev pushed a roll-cage he used for his work, on the warehouse floor, so the case is closer to *Harrison*, and the close-connection test (*Lister*/*Mohamud*) is arguably met.
-- **Statutory duties:** breach of health and safety regulations no longer gives a civil claim of itself (Enterprise and Regulatory Reform Act 2013 s 69), so the claim must be framed in negligence. Credit this point.
-- **Conclusion:** SwiftDrop is liable for both injuries.
-
-### Where answers go wrong (A(a))
-- **Accepting the "independent contractor" label at face value**, or deciding stage 1 on a single factor (e.g. "he can work for Kwikly, so he is independent").
-- **Applying the five *Christian Brothers* incidents at stage 2.** They concern stage 1 only (*Morrison* [31]).
-- **Treating every act of a rider as within or outside employment** without separating the three acts against Tom. The punch and the windscreen need different answers.
-- **Saying "unpaid volunteers can never create vicarious liability."** *BXB* [66] says payment is not decisive.
-- **Forgetting the 1969 Act** and concluding that SwiftDrop "acted reasonably by buying from a reputable supplier". That is the classic trap.
-- **Discussing only vicarious liability for Dev** and missing the personal duty in *Hudson v Ridge* (or the reverse).
-
-### Band descriptors (out of 40)
-
-| Band | What it looks like on this question |
-|---|---|
-| **Distinction (29–34+)** | Separates stage 1 and stage 2 for each tortfeasor. Weighs the *BXB* factors against *Barclays*' independent-business question, and reaches a reasoned view on Leon. Distinguishes the punch from the windscreen using *Mohamud*, *Morrison* and *Warren v Henlys*. Handles the volunteer with *BXB* [66]. Gets the EL(DE)A point and both routes for Dev. Precise use of pack paragraphs. |
-| **Commendation (25–27)** | Correct framework and most issues well applied. One area less developed (e.g. no dual vicarious liability, or a thin treatment of Dev). |
-| **Pass (21–23)** | Knows the two stages and the main cases. Application is sometimes general ("Leon is probably an employee"). Misses one significant issue (often the 1969 Act or the windscreen/punch split). |
-| **Marginal fail (17–19)** | Mixes up the stages, relies on the outdated "Salmond test" alone, or makes an important error (e.g. *Christian Brothers* factors at stage 2). |
-| **Clear fail (0–15)** | No coherent framework. Wrong law (e.g. treats vicarious liability as the employer's own negligence). Little use of authority. |
-
----
-
-## PART A(b) — Critical evaluation: the gig economy (20 marks)
-
-### What a strong answer does
-It **takes a position** on "fair balance" and supports it from the pack, not general opinion. One defensible line: the test protects the businesses better than the injured. Its fact-sensitivity makes outcomes unpredictable, and it lets well-drafted contracts push risk on to riders who are uninsured. The enterprise-risk rationale (*Cox* [24]; *BXB* [58](iv)) points towards platform liability, but the courts have declined a clearer statutory proxy. The opposite thesis is equally creditable if properly argued.
-
-### Content guide
+#### Guide to the marks (B2)
 
 | Point | Marks |
 |---|---|
-| The modern test and its rationale: *Christian Brothers* [35] (five policy reasons); *Cox* [24], [29] (enterprise risk, integration, "recognisably independent business"); *BXB* [58](iv) (benefit and burden); *BXB* [82] ("deeper pockets … not a justification") | 5 |
-| *Barclays* [27]-[29]: the key lies in the details of the relationship; the independent-contractor exclusion survives; refusal to align with limb (b) workers (Employment Rights Act 1996 s 230(3)) and the reasons; "going too far down the road to tidiness" | 5 |
-| Evaluation — the claimant's side: impecunious riders, lack of insurance, the risk that contracts are drafted to avoid liability, multi-apping, recognition that it "may be of benefit to people harmed by the torts of those working in the 'gig' economy" ([29]) | 4 |
-| Evaluation — the business side: certainty, insurance costs, flexibility for workers, *Barclays*' insistence that true independent contractors fall outside, *Morrison*'s firm limits at stage 2 | 3 |
-| Alternatives and conclusion: align with limb (b) (*Uber v Aslam*, *Pimlico Plumbers*); a statutory scheme; dual vicarious liability; compulsory insurance; a reasoned judgement on "fair balance" | 3 |
-| **Total** | **20** |
-
-### Where answers go wrong (A(b))
-- **Writing a second problem answer about Leon.** Use the facts as an illustration at most; this part asks for evaluation of the law.
-- **Repeating *BXB* [58] without comment.** Ask *why* deep pockets and control were downgraded, and whether that is right for platforms.
-- **Misreading *Barclays* as narrowing vicarious liability for all self-employed people.** It restates the independent-contractor exclusion; it does not decide that gig workers are outside.
-- **No conclusion** on "fair balance".
-
-### Band descriptors (out of 20)
-- **Distinction (15–17+):** a clear, sustained argument using several pack sources accurately and critically, with real alternatives weighed and a precise conclusion.
-- **Commendation (13):** good critical points, accurate use of the pack, a slightly less developed argument.
-- **Pass (11):** explains the test and the gig-economy issue accurately, with some evaluation but mainly descriptive.
-- **Marginal fail (9):** descriptive or one-sided, with limited use of the pack.
-- **Clear fail (0–7):** little relevant content or significant misunderstanding.
-
----
-
-## PART B — Question B1: defective e-bike battery (40 marks)
-
-### Mark allocation (guide)
-
-| Issue | Marks |
-|---|---|
-| Who is liable under CPA 1987 s 2: producer, own-brander, importer, supplier; joint and several liability | 7 |
-| Defect under s 3 (manufacturing defect; warnings; *A v NBA*, *Wilkes*, *Gee*) | 7 |
-| Causation ("wholly or partly", s 2(1)); the charger; contributory negligence (s 6(4)) | 6 |
-| The development risks defence (s 4(1)(e)) | 5 |
-| Damage under s 5 for each claimant (product itself; private property; £275 threshold; Chloe's work laptop) | 7 |
-| Mr Hughes — intervening act of the cleaner; the landlord's own liability | 4 |
-| Negligence and contract in the alternative; limitation (Limitation Act 1980 s 11A) | 4 |
+| The exclusionary rule and its rationale | 6 |
+| *Hedley Byrne*, *Henderson*, *Spring*, *White v Jones* | 9 |
+| *Caparo*; *Customs and Excise v Barclays*; *Steel v NRAM* [24]; *Williams*; *Playboy* | 9 |
+| Critique: fiction, outliers, multiple tests | 9 |
+| Thesis, structure and conclusion | 7 |
 | **Total** | **40** |
 
-### Guide
-- **Defendants:**
-  - Shenzhen Yuanfeng is the **producer** (s 1(2)(a) and s 2(2)(a)).
-  - Brightway is liable twice over: it put its name on the product, holding itself out as producer (s 2(2)(b)), **and** it imported the product into the UK in the course of business to supply it (s 2(2)(c)). Its "we just import and sell" argument is exactly why it is liable.
-  - GadgetHub4U is a **supplier**, liable only under s 2(3) if it fails to identify the producer or its own supplier when asked. That route is irrelevant here because Brightway is identifiable.
-  - MarketPlace UK is not a "supplier" under the current Act. Credit a brief reference to Law Commission proposals on online marketplaces.
-  - Liability is joint and several (s 2(5)).
-- **Defect:**
-  - The cells were contaminated. This is a fault in this unit and not a characteristic of all such batteries, so it is a classic manufacturing defect.
-  - Persons generally are entitled to expect that a battery will not catch fire from contamination (s 3(1)).
-  - Under the *Wilkes*/*Gee* approach, all relevant circumstances are considered, including the warning (s 3(2)(a)). But the warning about chargers does not address an inherent fire risk from contamination, which would have caused a fire "whichever charger was used".
-  - Under *A v NBA*, a non-standard product is defective even if the risk could not be avoided. Under *Wilkes*, avoidability is only a circumstance, so the same answer follows.
-- **Causation:**
-  - s 2(1) requires the damage to be caused "wholly or partly" by the defect. The contaminated cells caused the fire, at least partly.
-  - The charger "may have" contributed. That does not defeat liability; at most it goes to contributory negligence.
-- **Contributory negligence:**
-  - s 6(4) applies the Law Reform (Contributory Negligence) Act 1945, treating the defect as the fault of the defendant.
-  - Sam used an unapproved charger and charged it unattended overnight, against instructions. Expect a reduction of perhaps 10–30% for Sam's own losses.
-  - **Not** for Chloe or Mr Hughes: Sam's fault is not theirs.
-- **Development risks, s 4(1)(e):**
-  - The test is the state of scientific and technical knowledge accessible at the time, not what most producers actually did (*European Commission v United Kingdom* (Case C-300/95) [1997] ECR I-2649; *A v NBA*).
-  - Contamination was "well known" and detectable by X-ray, which some makers used. The defence fails.
-  - Brightway's point that most makers did not X-ray is about industry practice (a negligence-type argument), and is irrelevant to this strict-liability defence.
-- **Damage, s 5:**
-  - **Sam:** burns (personal injury) — yes. The bike — **no** (s 5(2): damage to the product itself; sue the seller in contract instead, under Consumer Rights Act 2015 ss 9 and 19, if it can be found). Sofa and laptop — private property; the threshold in s 5(4) is applied to his total property claim, which exceeds £275 — yes.
-  - **Chloe:** smoke inhalation — yes. The laptop is her employer's and is used for work. It is not intended mainly for private use (s 5(3)(b)) and it is not her property, so there is no claim under the Act by her or her employer.
-  - **Mr Hughes:** furniture is private property — yes, subject to causation.
-- **Mr Hughes and the fire door:**
-  - Does the cleaner's act break the chain? Wedging open a fire door is careless but common and foreseeable, not a free, deliberate and informed act. It is unlikely to be a *novus actus interveniens* (compare *Knightley v Johns* [1982] 1 WLR 349; *Lamb v Camden LBC* [1981] QB 625; *The Oropesa* [1943] P 32).
-  - The defect is still a cause "wholly or partly".
-  - Mr Hughes may **also** sue the landlord, which is vicariously liable for the cleaner's negligence (and possibly liable in nuisance). The defendants are then jointly liable, with contribution under the 1978 Act.
-- **Negligence and contract:**
-  - **Negligence:** *Donoghue v Stevenson* [1932] AC 562 against the manufacturer. Negligence may be inferred from the defect (*Grant v Australian Knitting Mills* [1936] AC 85). It is harder to prove and harder to enforce abroad, so the CPA route is better.
-  - **Contract:** Sam has a claim against the seller under CRA 2015 (satisfactory quality, s 9), but the seller cannot be found. Chloe and Mr Hughes have no contract.
-  - **The bike itself** is pure economic loss in negligence (*Murphy v Brentwood DC* [1991] 1 AC 398).
-- **Limitation:** Limitation Act 1980 s 11A: three years from the damage (or the date of knowledge), with a 10-year long-stop from when the producer put the product into circulation (s 11A(3)). There is no problem on these facts.
+#### Where answers go wrong (B2)
+- **Treating *Caparo*'s three stages as the general test.** *Robinson v Chief Constable of West Yorkshire Police* [2018] UKSC 4, [21] calls that view "mistaken".
+- **Narrating cases with no argument.**
+- **Ignoring *Steel v NRAM*** when the quotation comes from it.
 
-### Where answers go wrong (B1)
-- **Treating Brightway as a mere supplier** under s 2(3). It is an own-brander **and** an importer.
-- **Saying the warning makes the product non-defective.** A warning about charging does not deal with a contamination fire.
-- **Running the development risks defence as "most makers didn't X-ray, so it's a defence".** The test is accessible knowledge, not common practice.
-- **Recovering for the bike under the Act** (s 5(2)), or applying the £275 threshold item by item.
-- **Letting Sam's contributory negligence reduce Chloe's or Mr Hughes's damages.**
-- **Forgetting Mr Hughes's causation point**, or forgetting that he has a second defendant (the landlord).
-
-### Band descriptors (out of 40)
-- **Distinction (29–34+):** section-accurate identification of every defendant. Defect analysed with *A v NBA*, *Wilkes* and *Gee*. Development risks dealt with correctly using the *Commission v UK* test. Section 5 applied claimant by claimant. Contributory negligence correctly confined to Sam. A reasoned treatment of the intervening act, plus negligence and limitation. Clear conclusions.
-- **Commendation (25–27):** accurate on most issues, with one or two thinner areas (often s 5(3) for Chloe's laptop or the intervening act).
-- **Pass (21–23):** knows the strict-liability structure and the main sections, with some errors (e.g. on the £275 threshold) or generic application.
-- **Marginal fail (17–19):** confuses CPA with negligence, misses the importer/own-brander point, or misstates the development risks defence.
-- **Clear fail (0–15):** treats it purely as negligence or contract, with fundamental errors.
-
----
-
-## PART B — Question B2: assumption of responsibility (40 marks)
-
-### What a strong answer argues
-Assumption of responsibility is the **best available** organising idea for liability for misstatements and services, and *Steel v NRAM* and *Customs and Excise v Barclays* rightly tie it to reasonable reliance. However, it is applied **objectively and sometimes artificially**, "deemed" rather than assumed. In some lines of cases it does not explain the result (*White v Jones*, *Smith v Bush*). It does not displace the exclusionary rule for relational and defective-product loss (*Spartan Steel*, *Murphy*). So it is the "foundation" in a qualified sense.
-
-### Content guide
-
-| Point | Marks |
-|---|---|
-| The exclusionary rule and its rationale (floodgates, indeterminate liability, overlap with contract): *Spartan Steel & Alloys Ltd v Martin & Co* [1973] QB 27; *Murphy v Brentwood DC* [1991] 1 AC 398 | 5 |
-| *Hedley Byrne v Heller* [1964] AC 465: special relationship; reliance; the disclaimer; Lord Devlin's "voluntarily accepted" | 6 |
-| Expansion: *Henderson v Merrett Syndicates* [1995] 2 AC 145 (services, concurrent liability); *Spring v Guardian Assurance* [1995] 2 AC 296 (references); *White v Jones* [1995] 2 AC 207 (disappointed beneficiaries — no reliance; Lord Goff's "extension"); *Williams v Natural Life Health Foods* [1998] 1 WLR 830 (objective test, directors) | 8 |
-| Critique: *Smith v Eric S Bush* [1990] 1 AC 831 (Lord Griffiths doubted that voluntary assumption of responsibility is "a helpful or realistic test"); *Caparo* [1990] 2 AC 605 (purpose, known recipient); *Customs and Excise Commissioners v Barclays Bank plc* [2006] UKHL 28 (Lord Bingham: a sufficient but not necessary condition; different tests as cross-checks); "deemed" responsibility as a conclusion, not a criterion | 9 |
-| Recent consolidation: *Steel v NRAM* [2018] UKSC 13 (reasonable reliance is central; a solicitor and the opposite party); *Banca Nazionale del Lavoro SpA v Playboy Club London Ltd* [2018] UKSC 43 (no responsibility to an undisclosed principal); *Robinson* [2018] UKSC 4 (incrementalism); scope of duty in *Manchester Building Society v Grant Thornton UK LLP* [2021] UKSC 20 and *Meadows v Khan* [2021] UKSC 21 | 7 |
-| Conclusion: answers "to what extent", with a coherent overall argument | 5 |
-| **Total** | **40** |
-
-### Where answers go wrong (B2)
-- **Writing everything you know about economic loss.** Select: the question is about assumption of responsibility as a *basis* for duty.
-- **Missing the "deemed versus actual" critique**, which is the heart of the evaluation.
-- **Treating *Caparo*'s three stages as the general test.** *Robinson* [21] calls that "mistaken". In *Customs and Excise v Barclays*, the House of Lords treated the approaches as complementary.
-- **No modern cases.** *Steel v NRAM* and *Playboy* show where the Supreme Court has put the limits.
-- **Confusing negligent misstatement with defective buildings** without explaining why *Murphy* is a different category (no assumption of responsibility by the builder to later owners).
-
-### Band descriptors (out of 40)
-- **Distinction (29–34+):** a clear, sustained thesis. Accurate use of the full line of cases, from *Hedley Byrne* to *Steel v NRAM*. Incisive critique of the "deemed" responsibility point and of where the concept stops working. A nuanced conclusion.
-- **Commendation (25–27):** good knowledge and critical points, with a slightly less developed argument or fewer modern authorities.
-- **Pass (21–23):** accurate account of *Hedley Byrne*, *Caparo* and *Henderson*, with some evaluation; largely descriptive.
-- **Marginal fail (17–19):** descriptive, with errors or gaps (e.g. no exclusionary rule, no critique).
-- **Clear fail (0–15):** misunderstands the topic (e.g. writes about physical damage) or has little authority.
+#### Band descriptors (B2, out of 40)
+- **Distinction (29–34+):** a clear thesis; accurate, current authority; a sophisticated critique with examples.
+- **Commendation (25–27):** good argument, less depth.
+- **Pass (21–23):** accurate description, limited evaluation.
+- **Marginal fail (17–19):** descriptive, with errors.
+- **Clear fail (0–15):** misunderstands pure economic loss.
 
 ---
 
 ## Self-check after marking
-- [ ] For each tortfeasor, did I deal with stage 1 and stage 2 **separately**?
-- [ ] Did I quote *BXB* [58], *Mohamud* [47] and *Morrison* [47] where they decided a point?
-- [ ] In A(b), did I answer "fair balance" with a judgement, not a summary?
-- [ ] Product question: did I name the subsection that makes each defendant liable?
-- [ ] Did I spot the "classic traps": the 1969 Act; damage to the product itself; the development risks test?
+- [ ] For each claimant, did I go through **claim → the worker's tort → stage 1 → stage 2 → defences → conclusion**?
+- [ ] Did I weigh the stage 1 factors **both ways** instead of picking one?
+- [ ] Did I treat the punch and the windscreen separately?
+- [ ] Did I use the 1969 Act for Priya?
+- [ ] In (b), did I take a position and justify it?
+- [ ] Did I use most of the 3,500 words, with about 60% on Part A?

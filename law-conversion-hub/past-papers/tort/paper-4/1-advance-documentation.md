@@ -4,7 +4,7 @@
 
 ## Instructions to candidates
 
-This documentation consists of extracts from two decisions of the Supreme Court and two decisions of the Court of Appeal. It is to be used for the Tort examination which you will sit tomorrow, and it relates **only to the question in Part A**, which carries 60% of the marks for the examination. Read it to help you anticipate some of the issues that the Part A question may raise. Doing so will help you show the skills of critical evaluation and/or critical analysis that the question is designed to test. Nothing in this pack relates to Part B.
+This documentation consists of extracts from two decisions of the Supreme Court and one decision of the Court of Appeal, with short practice-paper notes on the facts. It is to be used for the Tort examination which you will sit tomorrow, and it relates **only to the question in Part A**, which carries 60% of the marks for the examination. Read it to help you anticipate some of the issues that the Part A question may raise. Doing so will help you show the skills of critical evaluation and/or critical analysis that the question is designed to test. Nothing in this pack relates to Part B.
 
 **Please read this documentation.** In the real examination it is released 24 hours before the paper and is repeated in the question paper for your convenience. Materials permitted in the examination: unrestricted.
 
@@ -15,7 +15,6 @@ This documentation consists of extracts from two decisions of the Supreme Court 
 1. Fearn v Board of Trustees of the Tate Gallery [2023] UKSC 4
 2. Coventry v Lawrence [2014] UKSC 13 — Lord Neuberger
 3. Network Rail Infrastructure Ltd v Williams [2018] EWCA Civ 1514 — Sir Terence Etherton MR
-4. Edwards v London Borough of Sutton [2016] EWCA Civ 1005 — McCombe LJ
 
 ---
 
@@ -58,6 +57,10 @@ The freedom to build
 **[75]** Inviting several hundred thousand visitors a year to look out at the view from your building cannot by any stretch of the imagination be regarded as a common or ordinary use of land. Equally, having thousands of people each day looking into the interior of your flat, often taking photographs (which are sometimes posted on social media) and occasionally using binoculars, cannot possibly be justified by the rule of give and take. A flat owner who objects to this use of neighbouring land is not demanding of her neighbour any more than she must allow him to demand of her. She is not seeking any special or unequal treatment. She is asking only for her neighbour to show the same consideration towards her as he would expect her to show towards him.
 
 Extreme cases of abnormal construction
+
+**[88]** Exactly the same reasoning applies here. The claimants cannot be obliged to live behind net curtains or with their blinds drawn all day every day to protect themselves from the consequences of intrusion caused by the abnormal use which the Tate makes of its land. In circumstances where the claimants are doing no more than occupying and using their flats in an ordinary way and in accordance with the ordinary habits of a reasonable person, it is no answer for someone who interferes with that use by making an exceptional use of their own land to say that the claimants could protect themselves in their own homes by taking remedial measures.
+
+E. The Court of Appeal’s reasons: “mere overlooking”
 
 **[110]** For such reasons, the Supreme Court made it clear in Lawrence that planning laws are not a substitute or alternative for the protection provided by the common law of nuisance. As Carnwath LJ said in Biffa Waste, para 46(ii), in a passage quoted with approval by Lord Neuberger in Lawrence, at para 92:
 
@@ -122,43 +125,3 @@ Invasion of privacy
 **[55]** Japanese knotweed was rightly described by the Recorder (at [5]) as a pernicious weed. It does not only carry the risk of future physical damage to buildings, structures and installations on the land. Its presence, and indeed the mere presence of its rhizomes, imposes an immediate burden on the owner of the land in terms of an increased difficulty in the ability to develop, and in the cost of developing, the land, should the owner wish to do so. As the RICS paper observed, any improvement or alteration of the property requiring the removal of contaminated soil would require disposal of the soil either on site or, more likely, off site by special, and probably expensive, procedures. For all those reasons, Japanese knotweed and its rhizomes can fairly be described, in the sense of the decided cases, as a “natural hazard”. They affect the owner’s ability fully to use and enjoy the land. They are a classic example of an interference with the amenity value of the land.
 
 **[72]** Although the point has not been considered before in the cases I see no reason why, in appropriate circumstances, as in the present case, a claimant should not be able to obtain a final mandatory injunction where the amenity value of the land is diminished by the presence of roots even though there has not yet been any physical damage.
-
----
-
-## Document 4 — Edwards v London Borough of Sutton [2016] EWCA Civ 1005 — McCombe LJ
-
-*Source: The National Archives, Find Case Law (https://caselaw.nationalarchives.gov.uk/ewca/civ/2016/1005). Contains public sector information licensed under the Open Justice Licence v1.0. Paragraph numbers are those of the judgment; "…" marks paragraphs left out.*
-
-> **Practice-paper note (written for this pack, not part of the judgment):** Mr Edwards fell from a small ornamental bridge with low parapets in a public park while pushing his bicycle across it and was seriously injured. The trial judge found the council liable under the Occupiers' Liability Act 1957; the Court of Appeal allowed the council's appeal. Tomlinson v Congleton Borough Council [2003] UKHL 47 is the House of Lords decision referred to.
-
-**[35]** The claim was brought under the Occupiers’ Liability Act 1957. The relevant provisions are sections 1(1) and 2(1), (2) and (3) the Act. They provide as follows:
-
-“1. Preliminary
-
-(1) The rules enacted by the two next following sections shall have effect, in place of the rules of the common law, to regulate the duty which an occupier of premises owes to his visitors in respect of dangers due to the state of the premises or to things done or omitted to be done on them….”
-
-“2. Extent of occupier’s ordinary duty
-
-(1) An occupier of premises owes the same duty, the “common duty of care”, to all his visitors, except in so far as he is free to and does extend, restrict, modify or exclude his duty to any visitor or visitors by agreement or otherwise.
-
-(2) The common duty of care is a duty to take such care as in all the circumstances of the case is reasonable to see that the visitor will be reasonably safe in using the premises for the purposes for which he is invited or permitted by the occupier to be there.
-
-(3) The circumstances relevant for the present purpose include the degree of care, and of want of care, which would ordinarily be looked for in such a visitor, so that (for example) in proper cases—
-
-(a) an occupier must be prepared for children to be less careful than adults; and
-
-(b) an occupier may expect that a person, in the exercise of his calling, will appreciate and guard against any special risks ordinarily incident to it, so far as the occupier leaves him free to do so….”
-
-**[37]** It seems to me, however, that the terms of section 1 of the 1957 Act and section 1(1) of the 1984 Act are not materially different in the relevant respects. Both Acts regulate the different duties imposed on an occupier, in respect of visitors and others, “[in respect of dangers/by reason of any danger] due to the state of the premises or things done or omitted to be done on them”.
-
-**[38]** Thus, as it seems to me, it is necessary to identify what danger(s) there is/are before one can see to what (if anything) the occupier’s duty in each case attaches. That that approach is necessary is clear from the speech of Lord Hobhouse in Tomlinson’s case at paragraphs 69 to 70 and the speech of Lord Hoffmann at paragraph 29. For my part, I do not think that the judge focussed adequately on this issue. The case cited by the judge in paragraph 46 of the judgment: Hughes v Lord Advocate, was one in which there was a clear potential danger presented by the lighted lamp. It was, as Lord Reid put it, “a known source of danger” ([1963] AC at p.845).
-
-**[42]** One can see that an unfenced bridge or a bridge with low parapets will present more danger of a fall than would a bridge with high guard rails. There are, of course, many such unprotected bridges up and down the country in all sorts of locations. In argument, we discussed golf courses, where plank bridges, with no side rails, crossing over ditches are common and have to be negotiated by golfers with trolleys. Ornamental bridges with low walls, together with water features, are likely to be common features of decoration in public gardens. Any structure of this type presents the risk that the user may fall from it. Unlike natural land features, such as steep slopes or difficult terrain or cliffs close to coastal paths, which Lord Hobhouse in Tomlinson said could hardly be described as part of the “state of the premises”, it seems to me that a bridge with no sides or only low ones may present a danger from the “state of the premises” such as to give rise to the common duty of care. However, while I am prepared to assume that there was objectively a “danger” arising from the state of the premises in this respect here, does this mean that, in order to discharge the common duty of care, arising from that objective possibility of danger, no such bridges must be left open to visitors or must not be left open to visitors without guard rails or express warnings? In my judgment, the answer to this question is a clear “no”.
-
-**[43]** The reason for this answer lies, I think, in two well recognised principles of law. First, there is the proper treatment in law of the concept of risk. Secondly, occupiers of land are not under a duty to protect, or even to warn, against obvious dangers. Both these propositions appear in the speeches in Tomlinson’s case.
-
-**[47]** The second proposition is, in my judgment, a particularly forceful consideration in this case. That there was some risk of a fall and the potential for injury must have been obvious. The approach to the bridge was clear and unobstructed. The width of the bridge and the height of the parapets were also obvious to the eye. The bridge was also over water, with whatever might lie beneath its surface. Any user of the bridge would appreciate the need to take care and any user limiting the width of the bridge’s track, by pushing a bicycle to his side, would see the need to take extra care.
-
-**[48]** In my judgment, the present case is similar to Staples v W. Dorset DC [1995] PIQR 439. In that case, the defendant council was the “occupier” of the Cobb, a harbour wall at Lyme Regis to which the public had access as a promenade. The wall sloped downwards towards the sea. The surface had a tendency to slipperiness when wet. It had a drop of 20 feet to rocks on one side and one of 8 feet to a lower walkway on the other. The plaintiff, positioned some 3 feet from the edge, crouched to take a photograph, lost his footing and fell from the wall sustaining injury. There were no warning signs against a slippery surface. The judge held that there should have been. That decision was reversed on appeal. This court held that a warning would not have told the plaintiff anything that he did not know from his own observation; the most that could be said was that if there had been a notice the plaintiff might have behaved with more circumspection, but a bare possibility was not enough to establish causation in any event.
-
-**[57]** On the facts of this case likewise, I do not see what a formal assessment would have produced (if anything at all) beyond a statement of the obvious, namely that this was a bridge with low parapets over water; persons not exercising proper care might fall off. I do not see how such a statement would have led to steps being taken that would have prevented or lessened the possibility of Mr Edwards’ accident occurring.

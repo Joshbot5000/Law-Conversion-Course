@@ -1,321 +1,364 @@
-# Tort practice paper 1 — Mark scheme and examiner's guide
+# TORT
 
-> **Written for practice. It is not an official University of Law mark scheme.** It follows the Level 7 Assessment Criteria (summarised in the [README](../README.md#how-the-marking-works)). The real examination is marked holistically against those criteria. The mark splits below show how much weight each issue carries; they are a guide, not a tick-box sum.
+## Practice paper 1 — Mark scheme and generic feedback
 
-**How to use this guide**
-1. Mark your answer *before* you read the model points. Note which issues you spotted, which authorities you used and what you concluded for each claimant.
-2. Work through the issue tables. Tick what you did; circle what you missed.
-3. Read **"Where answers go wrong"** for each question. Most lost marks come from these.
-4. Place your answer in a band using the band descriptors. Choose the band first, then the mark within it (low / mid / high).
-5. Use the **self-check** list to set your targets for the next paper.
+> **Written for practice. It is not an official University of Law mark scheme or feedback document.** It follows the layout of ULaw's generic feedback ("points to note") and adds a guide to how the marks split, common mistakes, band descriptors and a self-check list. The Level 7 criteria are summarised in the [README](../README.md#how-the-marking-works).
 
-| Band | % | Part A (out of 60) | Part B (out of 40) |
+**Read this first.**
+- These points to note are **not a model answer**. They show the basic content of a good answer. For the critical evaluation parts they give only an outline: at Level 7 you are expected to build the evaluation yourself.
+- **Credit is given for any relevant point and sensible discussion**, not only for the points listed.
+- Use your prior knowledge from the course **and** the Advance Documentation, and read the judgments with a critical eye, whether or not you agree with them.
+- In problem questions, work through every element for each claimant, even the uncontroversial ones, in the order: **claim → duty → breach → causation (in fact; intervening acts; remoteness) → defences → conclusion.** Deal briefly with points that are not in issue, and spend your words where the facts raise a real argument.
+- Make the most of the 3,500-word limit.
+
+**How to mark yourself:** first tick off the points to note you covered. Then read "Where answers go wrong" and choose a band (low, mid or high within it).
+
+| Band | Out of 60 | Out of 40 | Out of 20 |
 |---|---|---|---|
-| High Distinction | 95–100 | 57–60 | 38–40 |
-| Distinction | 72–85 | 43–51 | 29–34 |
-| Commendation | 62–68 | 37–41 | 25–27 |
-| Pass | 52–58 | 31–35 | 21–23 |
-| Marginal fail | 42–48 | 25–29 | 17–19 |
-| Clear fail | 0–38 | 0–23 | 0–15 |
-
-*(Distinction runs from 72% to a mid-point of 85%, with marks above that up to High Distinction for exceptional work.)*
+| High Distinction | 57–60 | 38–40 | 19–20 |
+| Distinction | 43–51 | 29–34 | 15–17 |
+| Commendation | 37–41 | 25–27 | 13 |
+| Pass | 31–35 | 21–23 | 11 |
+| Marginal fail | 25–29 | 17–19 | 9 |
+| Clear fail | 0–23 | 0–15 | 0–7 |
 
 ---
 
-## PART A — Psychiatric harm (60 marks)
+## PART A – mark out of 60
 
-### What the question is really testing
+### Guide to the marks
 
-The question tests the claim structure for pure psychiatric harm after *Paul v Royal Wolverhampton NHS Trust* [2024] UKSC 1. You must:
+| Part | Issue | Marks |
+|---|---|---|
+| (a) | Context and framework | 4 |
+| (a) | Bethan v Skyline | 10 |
+| (a) | Bethan v the Trust | 10 |
+| (a) | Gwen v Skyline | 7 |
+| (a) | Owain v Skyline | 9 |
+| (b) | Critical evaluation of *Paul* | 20 |
+| | **Total** | **60** |
 
-- sort each claimant correctly into **primary victim**, **secondary victim** or **rescuer**;
-- apply the *Alcock* control mechanisms exactly as restated in *Paul*;
-- show that *Paul* removed the "sudden shock" and "horrifying event" glosses;
-- deal with the question *Paul* deliberately left open (para 123): a relative who witnesses a patient's acute reaction to the wrong drug.
+### Points to note — Part (a)
 
-Part A is marked for critical analysis, so the best answers do not just apply rules. Where the facts expose a weakness in the law, they say so, using the pack: Lord Burrows's dissent, Law Com No 249, and the majority's own justification at para 141.
+#### Context and law
+- Put the claims in the context of negligence generally: duty, breach, causation, remoteness and defences.
+- Explain that **pure psychiatric harm** (psychiatric illness without physical injury to the claimant) is a **limited duty situation**. The courts restrict the duty because, without limits, liability could be indeterminate and owed to an indeterminate number of claimants (the floodgates concern).
+- The claimant must have a **recognised psychiatric illness**. Grief, distress or fear are not enough (*Hinz v Berry* [1970] 2 QB 40). PTSD, depressive illness and anxiety disorder all qualify.
+- **Primary victims** are participants in the event, usually in the zone of physical danger. They are owed a duty if physical injury to them was foreseeable (*Page v Smith* [1996] AC 155).
+- **Secondary victims** witness harm or danger to someone else. They must satisfy the *Alcock* control mechanisms (*Alcock v Chief Constable of South Yorkshire Police* [1992] 1 AC 310), as summarised in *Frost* and confirmed in *Paul* [45]:
+  1. reasonable foreseeability of psychiatric illness to a person of reasonable fortitude;
+  2. a close tie of love and affection with the primary victim (presumed for parent and child, and spouses or fiancé(e)s; otherwise it must be proved);
+  3. presence at the accident or its immediate aftermath;
+  4. direct perception with one's own unaided senses.
+- **Update after *Paul* [2024] UKSC 1:**
+  - there is **no** separate requirement of a "sudden shock to the nervous system" ([73]);
+  - there is **no** requirement that the event be "horrifying" by objective standards ([75]-[78]);
+  - secondary victim claims are limited to witnessing an **accident** (or its immediate aftermath), not a "medical crisis" caused by an undiagnosed disease ([52]-[53], [111]-[114], [142]).
+- The rubric says to assume breach (Skyline accepts its engineer was careless; the Trust accepts its nurse was negligent) and factual causation. Say so in a sentence each and spend your words on **duty**.
 
-### Mark allocation (guide)
+#### Bethan v Skyline Adventures Ltd
+**Claim:** negligence, for PTSD.
 
-| Issue | Marks |
-|---|---|
-| Framework: recognised psychiatric illness; primary v secondary victims; how the duty question is approached | 5 |
-| Gwen — primary victim (*Page v Smith*) and her pre-existing condition | 8 |
-| Bethan v Skyline — secondary victim; the *Alcock* requirements; no "horrifying event" or "sudden shock" requirement after *Paul* | 10 |
-| Owain — close tie (must be proved); presence and perception via live stream | 9 |
-| Kayleigh — rescuer, the *White/Frost* rule, reasonable belief in danger | 8 |
-| Dafydd — close tie (must be proved); "immediate aftermath" at hospital | 9 |
-| Bethan v Trust — the open question in *Paul* para 123; aggravation of existing PTSD | 11 |
-| **Total** | **60** |
+**Duty:**
+- She was not in physical danger on the landing platform, so she is a **secondary victim**.
+- **Close tie:** presumed, as Rhys's mother.
+- **Presence and perception:** she was present and saw the accident with her own eyes.
+- **Foreseeability:** is it reasonably foreseeable that a parent of reasonable fortitude watching her 10-year-old thrown from a zip wire, falling four metres and lying still in the net, would develop a psychiatric illness? Very likely yes.
+- **The insurers' "not horrifying" argument fails.** *Paul* [75]-[78] rejected a separate "horrifying event" requirement: "There is no available Richter scale of horror" ([76]). The absence of blood and Rhys's later recovery are irrelevant to duty. At most they go to foreseeability, and the accident was plainly one in which a child was injured and imperilled ([4]).
 
-Critical evaluation is credited *within* each row (roughly a third of each row's marks). Do not leave it all for a final paragraph.
+**Breach and causation:** breach is admitted. But for the clamp failing she would not have suffered PTSD.
 
-### Issue-by-issue guide
+**Intervening acts:** the later negligence of the Trust's nurse is a separate event. It does not break the chain for the PTSD caused by the zip-wire accident, but it affects how losses are divided (see below).
 
-#### 1. Framework (5)
-- **Damage:** the claimant must have a recognised psychiatric illness, not mere grief, distress or fear (*Hinz v Berry* [1970] 2 QB 40; *Alcock v Chief Constable of South Yorkshire Police* [1992] 1 AC 310). PTSD, depressive illness, anxiety disorder and adjustment disorder are all recognised conditions, so each claimant clears this hurdle. Say so briefly.
-- **Primary v secondary victims:** Lord Oliver's distinction in *Alcock* (Pack: *Paul* [40]). A primary victim is a participant in the event, typically in the zone of physical danger. A secondary victim is "the passive and unwilling witness of injury caused to others".
-- **Duty:** pure psychiatric harm is an established category with its own control mechanisms. You do not need a fresh *Caparo* three-stage inquiry. Credit an answer that says this (see *Robinson v Chief Constable of West Yorkshire Police* [2018] UKSC 4, [21]-[30]).
+**Remoteness:** psychiatric injury of this kind is foreseeable once the duty is established.
 
-#### 2. Gwen v Skyline — primary victim (8)
-- **Law:** *Dulieu v White & Sons* [1901] 2 KB 669; *Page v Smith* [1996] AC 155. Where **physical** injury to the claimant was reasonably foreseeable, she can recover for psychiatric illness even though psychiatric injury itself was not foreseeable. The "reasonable fortitude" test does not apply to a primary victim, and the eggshell skull rule applies (*Smith v Leech Brain* [1962] 2 QB 405).
-- **Application:**
-  - A steel rope whipped down about a metre from her while she stood beneath the wire, so physical injury was plainly foreseeable.
-  - She is within the zone of danger and is a primary victim.
-  - Her earlier depression goes to *quantum* (it may reduce damages if she would probably have become ill again anyway). It does **not** defeat liability.
-- **Status as an employee:** this adds nothing in itself. *White v Chief Constable of South Yorkshire* [1999] 2 AC 455 (*Frost*) held that employees have no special status as psychiatric-harm claimants. She succeeds because she was in danger, not because Skyline employs her. Good answers also note that Skyline owes her the employer's personal duty to provide a safe place and safe system of work (*Wilsons & Clyde Coal Co v English* [1938] AC 57).
-- **Critical credit:** *Page v Smith* is controversial. Lord Goff in *White* and much academic commentary criticised it. The pack shows how hard it can be to separate fear for oneself from fear for others (*Paul* [110], quoting Atkin LJ in *Hambrook*).
-- **Conclusion:** Gwen is very likely to succeed.
+**Defences:** none on the facts.
 
-#### 3. Bethan v Skyline — secondary victim (10)
-- **Law:** the requirements as stated in *Frost* and confirmed in *Paul* [45]:
-  1. a close tie of love and affection with the person killed, injured or imperilled (presumed for parent and child);
-  2. closeness in time and space: presence at the accident or its immediate aftermath;
-  3. direct perception, not hearing about it from someone else.
+**Conclusion:** Bethan is very likely to succeed against Skyline.
 
-  It must also be reasonably foreseeable that a person of reasonable fortitude in her position would suffer psychiatric illness (*Bourhill v Young* [1943] AC 92; *Paul* [75]).
-- **The insurers' argument:**
-  - *Paul* [73]-[78] held that there is **no** separate requirement that the event be "horrifying" (rejecting *Shorter* and *Ronayne*). "There is no available Richter scale of horror" [76].
-  - Nor is a "sudden shock to the nervous system" required [73].
-  - The insurers' point therefore goes, at most, to **foreseeability**. Compare the example at [75] of a vulnerable claimant who becomes ill after seeing his wife suffer cuts and bruises in a minor accident.
-- **Application:**
-  - The tie is presumed.
-  - She was present and saw the accident with her own eyes.
-  - Is it foreseeable that a parent of reasonable fortitude who watches a 10-year-old thrown from a wire, falling four metres and lying motionless, would develop a psychiatric illness? Plainly yes. There was a real peril, the child was injured, and the absence of blood is irrelevant.
-- **Critical credit:** the majority describe the old horror test as an "unfortunate wrong turn" [78]. A good answer explains why removing it makes the law more coherent but leaves foreseeability doing more work.
-- **Conclusion:** Bethan is very likely to succeed against Skyline.
+#### Bethan v Glan Môr NHS Trust
+**Claim:** negligence, for the worsening of her PTSD.
 
-#### 4. Owain v Skyline — the live stream (9)
-- **Close tie:**
-  - Siblings are **not** presumed to have a close tie. It must be proved (*Alcock*: the brother and brother-in-law claimants failed for want of evidence).
-  - The facts give strong evidence: they shared a home, he is Rhys's godfather, they speak daily and spend holidays together.
-  - A careful answer says the tie is probably established. A half-sibling relationship is not in itself a bar.
-- **Presence and direct perception — the real problem:**
-  - In *Alcock* the claimants who watched television coverage failed. Under the broadcasting code the coverage did not show identifiable individuals, and watching it was treated as akin to being told by a third party.
-  - Their Lordships (notably Lord Ackner) left open whether a simultaneous broadcast showing the victim (the hot-air balloon example) could ever suffice.
-  - Owain's case is stronger than *Alcock*: the stream was live, clear and fixed on the wire, it showed Rhys identifiably, and it was provided by the **defendant itself**, so there was no intervening broadcaster's decision.
-- **Against him:**
-  - *Paul* [141] justifies the limits by the "rough and ready logic" of limiting recovery to those "present at the scene" who "witnessed the accident". The aim is restrictions that are "reasonably straightforward, certain and comprehensible".
-  - Presence at the scene is stated as a requirement in its own right ([45], Lord Hoffmann's requirement (2)).
-  - Lord Burrows (dissenting) describes the secondary victim's perception through "own unaided senses" [199].
-- **Conclusion:** most likely to fail, because he was not present at the scene. The point is arguable, and a reasoned view either way is credited.
-- **Critical credit:** the facts show the arbitrariness that Lord Burrows criticises at [144]: a brother who watched the accident live, as it happened, fails, even though his illness is as real as Bethan's and Skyline itself invited relatives to watch. Law Com No 249 (pack [145]) would have removed the proximity requirements and kept the close-tie requirement. This is precisely the kind of claim the Commission's scheme would have allowed. A Distinction answer weighs this against the majority's concern for certainty.
-
-#### 5. Kayleigh v Skyline — rescuer (8)
-- **Law:**
-  - *White/Frost* [1999] 2 AC 455: a rescuer has no special status. To recover as a primary victim, the rescuer must have been objectively exposed to danger **or reasonably believed** that she was.
-  - *Chadwick v British Railways Board* [1967] 1 WLR 912 was explained on that basis.
-  - Otherwise she is a secondary victim. As an unrelated bystander she would then fail: no close tie (*McFarlane v EE Caledonia Ltd* [1994] 2 All ER 1; *Alcock*).
-- **Application:**
-  - The ledge was in fact sound, so she was not objectively in danger.
-  - But she climbed out over a cliff on a narrow ledge of a tower swaying in the wind and believed she would fall. Was that belief **reasonable**? On these facts there is a good argument that it was.
-  - If it was reasonable, she is a primary victim and *Page v Smith* applies: no reasonable-fortitude requirement, and physical injury was foreseeable.
-- **Defences:**
-  - Volenti does not defeat a rescuer acting under the pressure of an emergency (*Haynes v Harwood* [1935] 1 KB 146; *Baker v TE Hopkins & Son Ltd* [1959] 1 WLR 966).
-  - Contributory negligence is unlikely unless she acted with wanton disregard for her own safety.
-- **Conclusion:** arguable. Her claim probably succeeds **if** her belief in danger is found reasonable, and fails if she is treated as a bystander.
-- **Critical credit:** *White* sharply limits rescuers. It can be seen as unfair to people who act altruistically, but Lord Steyn and Lord Hoffmann justified it by "distributive justice" and to avoid police officers recovering where bereaved relatives in *Alcock* could not.
-
-#### 6. Dafydd v Skyline — immediate aftermath (9)
-- **Close tie:** a grandparent is not presumed. He must prove it. Two years as the full-time carer and daily contact are strong evidence.
-- **Hearing the news by telephone** does not count (*Alcock*; pack [45] requirement (3)). The question is whether what he saw at the hospital was the **immediate aftermath**.
-- **Law:**
-  - *McLoughlin v O'Brian* [1983] 1 AC 410: a mother saw her family at hospital about two hours later, still "covered with oil and mud, and distraught with pain". She succeeded, but this was "upon the margin" (*Paul* [108]).
-  - *Alcock*: identifying a body in the mortuary eight or more hours later was not the immediate aftermath.
-  - *Galli-Atkinson v Seghal* [2003] EWCA Civ 697: the aftermath can extend through an uninterrupted sequence of events.
-  - *Paul* [116]: a parent present at the hospital when a child dies days later cannot recover.
-- **Application:**
-  - Three hours later, in hospital, with Rhys in the same condition as at the scene (torn harness, mud, in pain): an almost exact match with the reasons *Paul* [108] gives for the *McLoughlin* result.
-  - The extra hour and the margin-of-the-law warning cut the other way.
-- **Conclusion:** a real prospect of success on the strength of *McLoughlin*, but it is finely balanced. Reason to a view.
-- **Critical credit:** the line between three hours in A&E and eight hours in a mortuary is the kind of distinction the dissent calls "difficult to defend" [144]. The majority would answer that certainty requires a line somewhere [141].
-
-#### 7. Bethan v the Trust — the open question in *Paul* (11)
-
-This is the most demanding issue and the main home for critical analysis.
-
-- **Starting point:**
-  - *Paul* held that a doctor or hospital owes no duty to a relative who witnesses the death or injury of a patient from a disease the doctor negligently failed to diagnose or treat (the "medical crisis" cases: [53], [111]-[114], [142]).
-  - The majority expressly left open the case of a doctor who "injects a patient with a wrong dose or a wrong drug, inducing an acute adverse reaction which is witnessed by a close relative" [123]. These are almost exactly Bethan's facts.
-- **Arguments that this is an "accident" and so within *Alcock*:**
-  - An accident is an "unexpected and unintended event which caused injury (or a risk of injury) by violent external means" [52], and a "discrete event … at a particular time, at a particular place, in a particular way" [108].
-  - The injection is an external act by the defendant. The reaction was sudden and immediate, and the event is as easy to identify as a road accident.
-  - None of the three features that made the medical-crisis cases different [111]-[114] clearly applies: there is a discrete event, no long variable illness, and a clear moment of perception.
+**Duty — the open question in *Paul*:**
+- *Paul* held that no duty is owed to relatives who witness the death or injury of a patient from a disease the defendant negligently failed to diagnose or treat ([142]).
+- But the majority expressly left open the case of a doctor who "injects a patient with a wrong dose or a wrong drug, inducing an acute adverse reaction which is witnessed by a close relative" ([123]). These are almost exactly Bethan's facts.
+- **Arguments that this is an "accident" and within *Alcock*:**
+  - *Paul* describes an accident as "an unexpected and unintended event which caused injury (or a risk of injury) by violent external means" ([52]), and a discrete event at "a particular time, at a particular place, in a particular way" ([108]).
+  - The wrong injection is an external act by the defendant, and the reaction was sudden and immediate. It is as easy to identify as a road accident.
+  - None of the features that set the medical-crisis cases apart ([111]-[114]) clearly applies.
 - **Arguments against:**
-  - The harm is the patient's own bodily reaction, not "violent external means" in the ordinary sense.
-  - *Paul* [142] says that the persons a doctor must have in contemplation when caring for a patient do not include family members who may be affected by witnessing the effects of a disease. The Trust will argue that this reasoning about the doctor–patient relationship applies equally here, so there is no proximity.
-  - Policy and floodgates: hospitals are places where relatives are routinely present.
-- **The *Alcock* requirements if the event counts:** the tie is presumed, she was present and saw it directly, and it is foreseeable that a parent of reasonable fortitude would be affected.
-- **Lord Burrows's approach** ([198]-[199]) would focus on the event the relative witnessed, so liability would follow.
-- **Causation and extent:**
-  - Bethan already had PTSD from the zip-wire accident, so the Trust is liable only for the **material worsening** it caused.
-  - This is a divisible injury, so damages are apportioned (*Rahman v Arearose Ltd* [2001] QB 351; *BAE Systems (Operations) Ltd v Konczak* [2017] EWCA Civ 1188).
-  - Skyline remains liable for the original PTSD. Do not treat the Trust's negligence as breaking the chain for the first illness.
-- **Conclusion:** genuinely open. The best answers take a reasoned position. For example: the facts fit the majority's own definition of an accident, so a court applying *Paul* faithfully is likely to find a duty. Note that this is untested, and that the Trust's para 142 argument is respectable.
-- **Critical credit:**
-  - The facts show the line *Paul* drew between accidents and medical crises, and the unease it leaves. Contrast Lord Burrows's "counsel of despair" passage [204] with the majority's emphasis on certainty and the "general policy of the law" against third-party recovery [140].
-  - A High Distinction answer also notes the institutional point. The Government left development to the courts in 2009 [146], yet the majority still declined to extend recovery. Is incremental development by analogy to accidents (para 123) the right method?
+  - the harm is the patient's own bodily reaction, not "violent external means" in the ordinary sense;
+  - the Trust will rely on [142]: the people a doctor must have in contemplation when caring for a patient do not include relatives who may be affected by what they see;
+  - hospitals are places where relatives are routinely present (floodgates).
+- **If it counts as an accident:** the tie is presumed, she was present and perceived it directly, and it is foreseeable that a parent of reasonable fortitude would be affected.
+
+**Breach:** admitted.
+
+**Causation:**
+- Bethan already had PTSD. The Trust is liable only for the **material worsening** it caused.
+- This is a divisible injury, so damages are apportioned between the defendants (*Rahman v Arearose Ltd* [2001] QB 351; *BAE Systems (Operations) Ltd v Konczak* [2017] EWCA Civ 1188).
+
+**Remoteness:** the type of harm is foreseeable if the duty is owed.
+
+**Defences:** none.
+
+**Conclusion:** genuinely open. A good answer takes a reasoned position, for example that the facts fit the majority's own definition of an accident, so a court applying *Paul* faithfully would probably find a duty. It should acknowledge that this is untested and that the [142] argument is respectable.
+
+#### Gwen v Skyline Adventures Ltd
+**Claim:** negligence, for anxiety disorder.
+
+**Duty:**
+- A steel guy-rope struck the path about a metre from her. Physical injury to her was reasonably foreseeable, so she is a **primary victim**.
+- Under *Page v Smith*, she need not show that psychiatric injury was foreseeable, and the reasonable-fortitude test does not apply.
+- Being Skyline's employee adds nothing to her status as a psychiatric-harm claimant (*White v Chief Constable of South Yorkshire* [1999] 2 AC 455). Skyline does owe her the employer's personal duty to provide safe plant and a safe place of work (*Wilsons & Clyde Coal Co v English* [1938] AC 57), which is a second route to the same result.
+
+**Breach and causation:** breach is assumed. But for the failure, she would not have been endangered or become ill.
+
+**Remoteness:** the **eggshell skull rule** applies (*Smith v Leech Brain & Co Ltd* [1962] 2 QB 405). Her earlier depression does not defeat the claim. It may reduce damages if she would probably have become ill again anyway.
+
+**Defences:** none.
+
+**Conclusion:** Gwen is very likely to succeed.
+
+#### Owain v Skyline Adventures Ltd
+**Claim:** negligence, for depressive illness.
+
+**Duty:** he was watching in Manchester, so he is at most a **secondary victim**.
+- **Close tie:** siblings are not presumed to have one. It must be proved (in *Alcock*, a brother's claim failed for want of evidence). The facts give strong evidence: they shared a home, he is Rhys's godfather, they speak most evenings and spend every holiday together. The tie is probably established, and being a half-brother is no bar.
+- **Presence and perception — the real problem:**
+  - In *Alcock* the claimants who watched television coverage failed. The broadcasting code meant identifiable people were not shown, so watching was treated as like being told by someone else.
+  - The House of Lords left open whether a live broadcast showing the victim could ever be enough. Lord Ackner gave the example of a hot-air balloon carrying children.
+  - Owain's case is stronger than *Alcock*: the stream was live, fixed on the wire and showed Rhys identifiably, and **Skyline itself** provided it so that relatives could watch.
+  - Against him: *Paul* [141] justifies limiting recovery to those "present at the scene" who "witnessed the accident", because the restrictions should be "reasonably straightforward, certain and comprehensible". Presence at the scene is stated as a requirement in its own right ([45]).
+- **Foreseeability:** foreseeable for a close relative of reasonable fortitude watching live.
+
+**Breach and causation:** assumed.
+
+**Defences:** none.
+
+**Conclusion:** most likely to fail, because he was not present at the scene. The point is arguable, and a reasoned view either way is credited.
+
+### Points to note — Part (b): critical evaluation
+
+#### Context
+- Set out the issue in *Paul*. Close relatives witnessed the death of a family member from a condition that doctors had allegedly failed to diagnose. Should they be able to recover as secondary victims?
+- The majority (Lord Leggatt and Lady Rose) said no. They held that recovery requires an accident or its immediate aftermath, although they removed the "sudden shock" and "horrifying event" glosses.
+- Lord Burrows dissented. He would have treated the death itself as the relevant event ([198]-[199]).
+
+#### Why the decision can be defended (a fair balance)
+1. **Certainty.** An accident is a discrete event, so presence and perception can be decided clearly ([108]).
+2. **Floodgates and indeterminate liability.** Witnessing illness is variable in length and intensity. Without a clear trigger, any relative who watched a patient decline could claim ([112]-[113]).
+3. **The general rule.** The law generally refuses compensation for the effects of injury to others. What needs justifying is the existence of the secondary-victim exception, not its narrowness ([140]).
+4. **Proximity.** The persons a doctor must have in contemplation do not include relatives who may be affected by watching a disease progress ([142]).
+5. **Institutional modesty.** Expanding the category is a policy choice better made by Parliament, as Lord Steyn said in *Frost* ("thus far and no further").
+6. **Resources.** The NHS bears the cost of clinical negligence claims.
+
+#### Why the decision is open to criticism
+1. **Arbitrary results.** A relative who sees a loved one die from negligent medical care may suffer exactly the same illness as one who sees an accident. The majority accept that people with serious illness will be "left uncompensated" ([141]).
+2. **The dissent's logic.** Treating the death as the relevant event satisfies every *Alcock* requirement ([198]-[199]). Insisting on an accident would "needlessly deny recovery in almost all medical negligence cases" (the heading Lord Burrows uses after [204]).
+3. **"Counsel of despair".** Lord Burrows rejects Lord Hoffmann's view in *Frost* that the search for principle was abandoned ([203]-[204]).
+4. **The Government handed the task back to the courts.** The Law Commission recommended reform in 1998 (Law Com No 249), and in 2009 the Government said the courts should develop the law ([145]-[146]). On that view, "thus far and no further" is no longer justified ([148]).
+5. **Corrective justice.** The defendant was at fault and the harm was caused. Policy concerns about floodgates should not defeat a meritorious claim.
+6. **The line is uncertain at the edges.** The wrong-drug example ([123]) shows that the accident/medical-crisis line is not as clear as the majority suggests (use the Bethan v Trust facts).
+
+#### Conclusion
+Explain your own conclusion based on the content of your answer. For example: the majority's line is defensible as a pragmatic limit, but its own reasoning shows that the law rests on policy rather than principle, and reform should come from Parliament.
 
 ### Where answers go wrong (Part A)
-- **Treating Gwen as a secondary victim** or applying the reasonable-fortitude test to her. She was in physical danger, so *Page v Smith* applies.
-- **Repeating the insurers' "horrifying event" point as if it were still the law.** *Paul* [75]-[78] rejected it. This is the single most important update in the pack.
-- **Presuming a close tie for Owain and Dafydd.** Only spouses (and fiancé(e)s) and parent/child are presumed. Use the evidence in the facts.
-- **Saying rescuers automatically recover.** After *White/Frost* they must be (or reasonably believe they are) in danger.
-- **Saying "*Paul* means no claims against hospitals".** *Paul* concerned medical crises caused by undiagnosed disease, and para 123 left the wrong-drug scenario open. Missing para 123 is the most common way to lose marks on this paper.
+- **Repeating the insurers' "horrifying event" point as if it were still the law.** *Paul* [75]-[78] removed it.
+- **Treating Gwen as a secondary victim** or applying the reasonable-fortitude test to her.
+- **Presuming a close tie for Owain.** Only parent/child and spouses or fiancé(e)s are presumed.
+- **Saying "*Paul* means no claims against hospitals".** [123] leaves the wrong-drug case open. Missing [123] is the commonest way to lose marks on this paper.
 - **Ignoring the aggravation point.** The Trust is liable only for the worsening of Bethan's PTSD.
-- **Describing the pack instead of using it.** Quote a few precise lines (e.g. [76], [108], [123], [141], [144]) at the point where they help your argument.
-- **No conclusions.** Each claimant needs a clear "likely / unlikely / arguable because…" answer.
+- **Skipping breach and causation entirely.** Even when they are assumed, say so in a line.
+- **Writing (b) as a description of *Paul*.** It asks whether the balance is **fair**: reach a judgement.
 
-### Band descriptors for this question (out of 60)
-
-| Band | What it looks like on this question |
-|---|---|
-| **Distinction (43–51), High Distinction (57–60)** | All five claimants correctly classified. Every *Alcock*/*Paul* requirement is applied accurately to the specific facts (live stream, three hours later, swaying tower). Uses para 123 confidently and reasons to a defensible view. Aggravation and apportionment are handled. Critical evaluation runs through the answer: the dissent, Law Com 249, para 141 and the institutional point. Concise, well structured, with precise paragraph references. High Distinction adds original insight, e.g. testing the majority's definition of "accident" against the facts to show where it is under strain. |
-| **Commendation (37–41)** | All claimants classified correctly and the main authorities applied well. Engages with para 123 and with *Paul*'s removal of the horror requirement. Some critical comment, but less sustained or less tied to the facts. Minor gaps (e.g. aggravation missed, or the close-tie point for Owain under-argued). |
-| **Pass (31–35)** | Sound grasp of primary/secondary victims and the *Alcock* criteria with mostly accurate application. One significant issue thin or missing (often para 123 or the rescuer). Limited use of the pack beyond restating the rules. Some conclusions vague. |
-| **Marginal fail (25–29)** | Knows the *Alcock* list but applies it mechanically or with an important error (e.g. requires a horrifying event, presumes Owain's tie, applies reasonable fortitude to Gwen). Little or no critical analysis. Structure hard to follow. |
-| **Clear fail (0–23)** | Fundamental misunderstanding (e.g. treats everyone as able to recover if illness was foreseeable, or ignores the primary/secondary distinction). Little reference to authority or to the pack. No reasoned conclusions. |
+### Band descriptors (Part A, out of 60)
+- **High Distinction (57–60):** exceptional, original analysis. Tests the majority's definition of "accident" against the facts. Evaluation that could not have been written without close study of the pack.
+- **Distinction (43–51):** all claimants correctly classified. Every requirement applied accurately to the specific facts, including the live stream and [123]. Aggravation handled. (b) weighs both sides with precise paragraph references and reaches a reasoned conclusion.
+- **Commendation (37–41):** accurate and well applied with minor gaps (e.g. aggravation missed, or Owain's tie under-argued). (b) evaluative but less sustained.
+- **Pass (31–35):** sound grasp of primary and secondary victims and the *Alcock* criteria. [123] thin or missing. (b) largely descriptive.
+- **Marginal fail (25–29):** important errors (horrifying-event requirement applied; tie presumed for Owain; reasonable fortitude applied to Gwen). Little critical analysis.
+- **Clear fail (0–23):** fundamental misunderstanding of the primary/secondary distinction. Few authorities. No reasoned conclusions.
 
 ---
 
-## PART B — Question B1: the standard of care for professionals (40 marks)
+## PART B – one question from two, marked out of 40
 
-### What a strong answer argues
-There is no single right thesis, but the best answers take one and defend it. A strong line is this: the courts now have the final say on the standard of care. But they defer heavily to professional opinion on technical clinical judgement, and keep control mainly over (a) whether professional opinion is logically defensible and (b) what information patients must be given. That split is principled, but its edges (*McCulloch*) show continuing deference.
+### Question B1 — the standard of care for professionals (essay)
 
-### Content guide (indicative marks)
+#### Context and law
+- Breach is judged objectively: the standard of the reasonable person, or the reasonably competent member of the relevant profession (*Blyth v Birmingham Waterworks Co* (1856) 11 Ex 781; *Nettleship v Weston* [1971] 2 QB 691). Inexperience is no excuse (*Wilsher v Essex AHA* [1987] QB 730).
+- ***Bolam v Friern Hospital Management Committee* [1957] 1 WLR 582:** a professional is not negligent if they act in accordance with a practice accepted as proper by a responsible body of professional opinion, even if others disagree (*Maynard v West Midlands RHA* [1984] 1 WLR 634). *Bolam* has been applied well beyond medicine.
+- ***Bolitho v City and Hackney HA* [1998] AC 232:** the professional opinion must have a logical basis, which means the experts must have weighed the risks and benefits. Only in "rare" cases will the court reject it.
+- ***Sidaway* [1985] AC 871** applied *Bolam* to the disclosure of risks. ***Montgomery v Lanarkshire Health Board* [2015] UKSC 11** replaced it for advice:
+  - a doctor must take reasonable care to ensure the patient is aware of any **material risks** and of reasonable alternatives ([87]);
+  - a risk is material if a reasonable person in the patient's position would attach significance to it, **or** the doctor knows or should know that this particular patient would;
+  - the court sets this standard, not the profession ([83]);
+  - there is a narrow "therapeutic exception".
+- **Beyond advice:**
+  - *McCulloch v Forth Valley Health Board* [2023] UKSC 26: whether an alternative treatment is "reasonable", and so must be mentioned, is judged by the professional practice test. *Bolam* survives at this stage.
+  - *Duce v Worcestershire Acute Hospitals NHS Trust* [2018] EWCA Civ 1307: what risks are known is a matter for professional expertise.
+  - *Darnley v Croydon Health Services NHS Trust* [2018] UKSC 50: no lower standard for non-clinical staff giving information.
+
+#### Critical evaluation: arguments that the courts now set the standard
+1. *Bolitho* establishes that the court has the final word and can reject illogical opinion.
+2. *Montgomery* [83] expressly moves responsibility for patients' rights from the profession to the courts, based on patient **autonomy**.
+3. *Darnley* shows the court setting standards for information-giving without deferring to practice.
+4. Treating *Bolam* as conclusive would let professions set their own standards, which conflicts with the objective standard of care.
+
+#### Critical evaluation: arguments that the profession still largely sets it
+1. *Bolitho* is rarely applied in practice. Courts seldom find a responsible body of opinion illogical.
+2. Diagnosis and treatment remain governed by *Bolam*.
+3. *McCulloch* returns the identification of reasonable alternatives to professional practice, which limits *Montgomery*.
+4. **Policy:** defensive medicine, the cost to the NHS, and courts' lack of technical expertise justify deference.
+5. Causation limits the practical effect of *Montgomery* (*Chester v Afshar* [2004] UKHL 41 was a narrow exception).
+
+#### Conclusion
+Answer "to what extent". For example: the courts set the standard for **advice**, the profession largely sets it for **technical judgement**, and *McCulloch* shows that the boundary is drawn in the profession's favour.
+
+#### Guide to the marks
 
 | Point | Marks |
 |---|---|
-| Introduction and thesis; breach is objective: the reasonable person / reasonable professional (*Blyth v Birmingham Waterworks* (1856); *Nettleship v Weston* [1971] 2 QB 691; *Wilsher v Essex AHA* [1987] QB 730, where inexperience is no excuse) | 4 |
-| *Bolam v Friern Hospital Management Committee* [1957] 1 WLR 582: not negligent if acting in accordance with a practice accepted as proper by a responsible body of medical opinion; applied to other professions; the criticism that it lets the profession set its own standard | 7 |
-| *Bolitho v City and Hackney HA* [1998] AC 232: the opinion must have a logical basis and must have weighed risks and benefits; "rare" cases only; whether courts actually reject expert opinion; *Maynard v West Midlands RHA* [1984] 1 WLR 634 (choosing between schools of thought) | 7 |
-| *Sidaway* [1985] AC 871 and its replacement by *Montgomery* [2015] UKSC 11: the material-risk test from the patient's perspective ([87]); the distinction between the doctor's technical role and her advisory role ([82]-[85]); the "therapeutic exception"; patient autonomy | 9 |
-| Beyond advice: *McCulloch v Forth Valley Health Board* [2023] UKSC 26 (which alternative treatments are "reasonable" is judged by the professional practice test, so *Bolam* survives there); *Duce v Worcestershire Acute Hospitals NHS Trust* [2018] EWCA Civ 1307 (what risks are known is a matter for professional expertise); *Darnley v Croydon Health Services NHS Trust* [2018] UKSC 50 (no special lower standard for non-clinical staff giving information) | 7 |
-| Evaluation and conclusion: whose rights, defensive medicine, cost to the NHS, certainty v justice, comparisons with other professions; a clear answer to "to what extent" | 6 |
+| Objective standard; introduction and thesis | 4 |
+| *Bolam*, *Maynard* and criticism | 7 |
+| *Bolitho*: logic, risk–benefit, rarity | 7 |
+| *Sidaway* to *Montgomery*: materiality, autonomy, [83]-[87] | 9 |
+| Beyond advice: *McCulloch*, *Duce*, *Darnley* | 7 |
+| Evaluation and conclusion | 6 |
 | **Total** | **40** |
 
-### Where answers go wrong (B1)
-- **Describing the cases in date order without an argument.** The question asks "to what extent": you must reach a judgement.
-- **Saying *Montgomery* abolished *Bolam*.** It did not. It removed *Bolam* from the advisory duty about risks and alternatives; diagnosis and treatment are still judged by *Bolam*/*Bolitho*.
-- **Missing *McCulloch* (2023).** It is the most important recent case on where the *Montgomery* line falls, and it shows the courts *returning* to professional practice for identifying reasonable alternatives.
-- **Treating *Bolitho* as a frequent override.** Stress that it is rarely applied, and say what that tells you about who really sets the standard.
-- **Misquoting the materiality test.** It has two limbs: the reasonable person in the patient's position, **or** what the doctor knows or should know about this particular patient ([87]).
-- **Forgetting causation.** For consent cases, *Chester v Afshar* [2004] UKHL 41 is relevant to the effectiveness of *Montgomery*'s protection. It is worth a brief mention.
+#### Where answers go wrong (B1)
+- **Saying *Montgomery* abolished *Bolam*.** It did not: *Bolam* still governs diagnosis and treatment.
+- **Missing *McCulloch*.**
+- **Misstating the materiality test.** It has two limbs.
+- **A history of the cases with no argument.**
 
-### Band descriptors (out of 40)
+#### Band descriptors (B1, out of 40)
+- **Distinction (29–34+):** clear thesis sustained throughout. Accurate, selective use of all four main cases and *McCulloch*. Weighs policy and reaches a nuanced conclusion.
+- **Commendation (25–27):** accurate law and good comment, with a less developed argument.
+- **Pass (21–23):** accurate account of the cases. Limited evaluation.
+- **Marginal fail (17–19):** largely descriptive, with errors.
+- **Clear fail (0–15):** significant inaccuracy, or writes about duty rather than breach.
 
-| Band | What it looks like |
-|---|---|
-| **Distinction (29–34+)** | A clear thesis sustained throughout. Accurate and selective use of *Bolam*, *Bolitho*, *Montgomery* and *McCulloch*, with a critical view on the boundary between technical judgement and advice. Weighs policy (autonomy, defensive medicine, resources) and reaches a nuanced conclusion. Refers precisely to [83]-[87]. |
-| **Commendation (25–27)** | Accurate law across both limbs of the question and good critical comment, but the argument is less developed or *McCulloch*/*Duce* is under-used. |
-| **Pass (21–23)** | Knows *Bolam*, *Bolitho* and *Montgomery* and explains them accurately. Evaluation is limited or generic. The conclusion answers the question only partly. |
-| **Marginal fail (17–19)** | Largely descriptive. Errors such as treating *Montgomery* as abolishing *Bolam*. Little engagement with "to what extent". |
-| **Clear fail (0–15)** | Significant inaccuracy, or an answer about duty of care rather than breach. Little authority and no argument. |
+### Question B2 — Hollybrook Farm Park (problem)
 
----
+#### Tomasz v Megan
+**Claim:** Occupiers' Liability Act 1957 (OLA 1957).
 
-## PART B — Question B2: occupiers' liability and damages (40 marks)
+**Duty:**
+- Megan is the **occupier**: she has control (*Wheat v E Lacon & Co* [1966] AC 552).
+- The trailer counts as premises (s 1(3)(a): "any fixed or movable structure, including any vessel, vehicle or aircraft").
+- Tomasz is a **visitor** (paying entrant). He is owed the common duty of care (s 2(1)-(2)).
 
-### Mark allocation (guide)
+**Breach:**
+- The danger was caused by an **independent contractor's** faulty work. Under s 2(4)(b) Megan is not liable if she:
+  - acted reasonably in entrusting the work to a contractor; **and**
+  - took reasonable steps to satisfy herself that the contractor was competent; **and**
+  - took reasonable steps to check that the work had been properly done.
+- **Application:**
+  - Welding is technical work. As in *Haseldine v CA Daw & Son Ltd* [1941] 2 KB 343, she need not check work she cannot assess. Contrast *Woodward v Mayor of Hastings* [1945] KB 174 (an icy step that anyone could check).
+  - Choosing "approved" engineers and checking their insurance point to competence (*Gwilliam v West Hertfordshire Hospitals NHS Trust* [2002] EWCA Civ 1041; *Naylor v Payling* [2004] EWCA Civ 560).
+  - It is arguable that a step used by every visitor should have been tested before reuse.
+- **Conclusion on breach:** probably no breach by Megan.
+
+**Causation:** but for the defective weld, no injury. No intervening act. Personal injury is not too remote.
+
+**Defences — the notice:**
+- s 2(1) allows exclusion only "in so far as he is free to".
+- Under the **Consumer Rights Act 2015 s 65(1)** a trader cannot exclude liability for death or personal injury caused by negligence, so the notice is of no effect against Tomasz. UCTA 1977 s 2(1) is the parallel rule outside consumer cases.
+
+**Conclusion:** Megan is probably not liable. Tomasz should sue **QuickFix** in negligence (*Donoghue v Stevenson* [1932] AC 562).
+
+**Damages (whoever is liable):**
+- **General damages** for pain, suffering and loss of amenity.
+- **Special damages:** six months' lost earnings (net, from his accounts), plus expenses.
+- **Ana's care:** the reasonable value of her gratuitous care is recoverable and held on trust for her (*Hunt v Severs* [1994] 2 AC 350). Her lost earnings are a guide, capped at the commercial cost of care (*Housecroft v Burnett* [1986] 1 All ER 332).
+- **The 20% arthritis risk:** either a lump sum reflecting the chance, or **provisional damages** (Senior Courts Act 1981 s 32A), which let him return to court if it happens.
+- **Future loss:** multiplier and multiplicand (*Wells v Wells* [1999] 1 AC 345).
+- Deduction of recoverable state benefits.
+
+#### Lily v Megan
+**Claim:** OLA 1957, or OLA 1984 in the alternative.
+
+**Duty — status:**
+- She entered as a visitor, but went through a gate marked "Staff only". A visitor who goes beyond the area of permission becomes a trespasser (*The Calgarth* [1927] P 93).
+- But an occupier who knows that children keep entering and does nothing effective may be taken to permit it (**implied licence**: *Lowery v Walker* [1911] AC 10). A hay stack is an **allurement** (*Glasgow Corporation v Taylor* [1922] 1 AC 44). The latch was known to be broken.
+- A six-year-old cannot be expected to read or obey the sign as an adult would.
+
+**Breach (if a visitor):**
+- s 2(3)(a): an occupier "must be prepared for children to be less careful than adults".
+- Only the kind of harm need be foreseeable, not how it happens (*Jolley v Sutton LBC* [2000] 1 WLR 1082).
+- An occupier may expect parents to supervise very young children (*Phipps v Rochester Corporation* [1955] 1 QB 450). Here the grandmother was in the café. But a family attraction that knew of the problem can rely on that only to a limited extent.
+- Fixing a latch is cheap.
+- Breach is likely.
+
+**Breach (if a trespasser), OLA 1984 s 1(3):**
+- she was aware of the danger;
+- she had reasonable grounds to believe children came near it (the complaints);
+- it is a risk against which she may reasonably be expected to offer some protection.
+- Consider *Keown v Coventry Healthcare NHS Trust* [2006] EWCA Civ 39: does the danger come from the state of the premises, or from the child's activity? An unstable stack is arguably the state of the premises.
+
+**Causation:** but for the open gate and unstable stack, no fall. Climbing is what children do, so it is not an intervening act. The type of injury is foreseeable.
+
+**Defences:** contributory negligence is rarely found against a six-year-old (*Gough v Thorne* [1966] 1 WLR 1387). The notice is irrelevant to her injuries (CRA s 65).
+
+**Conclusion:** Megan is likely to be liable under either Act.
+
+#### Jordan v Megan
+**Claim:** OLA 1984. He is a trespasser.
+
+**Duty, s 1(3):**
+- (a) Megan knew of the danger: she removed the rail.
+- (b) Did she have reasonable grounds to believe someone might come into the vicinity at night? There is a 2-metre fence and no history of intruders is given. Time of day matters (*Donoghue v Folkestone Properties Ltd* [2003] EWCA Civ 231).
+- (c) Could she reasonably be expected to offer some protection? An unguarded slurry pit in the dark is a **hidden** danger, unlike the obvious risks in *Tomlinson v Congleton BC* [2003] UKHL 47 and *Ratcliff v McConnell* [1999] 1 WLR 670.
+
+**Breach:** if a duty is owed, a temporary barrier or warning (s 1(5)) was cheap, so breach is likely.
+
+**Causation:** but for the missing rail, no fall.
+
+**Remoteness and scope:** **s 1(8): no liability for property damage**, so nothing for his phone.
+
+**Defences:**
+- *volenti* (s 1(6)) fails because he did not know of the risk;
+- **contributory negligence** for walking around a farm in the dark;
+- **illegality:** he intended to take a quad bike, but the injury did not arise from the crime itself (*Revill v Newbery* [1996] QB 567; *Patel v Mirza* [2016] UKSC 42).
+
+**Conclusion:** finely balanced on s 1(3)(b). If a duty is owed, he is likely to recover for his injuries, reduced for contributory negligence, but nothing for the phone.
+
+#### Guide to the marks (B2)
 
 | Issue | Marks |
 |---|---|
-| Occupier, premises, visitor/trespasser status for each claimant (OLA 1957 s 1(2), s 2(1); *Wheat v E Lacon & Co* [1966] AC 552) | 4 |
-| Tomasz — common duty of care, s 2(2); independent contractor, s 2(4)(b) | 8 |
-| The exclusion notice — CRA 2015 s 65(1) (consumer notice) and/or UCTA 1977 s 2(1); OLA 1957 s 2(1) "free to" | 5 |
-| Lily — visitor or trespasser; allurement and implied licence; children, s 2(3)(a); parental supervision; OLA 1984 in the alternative | 9 |
-| Jordan — OLA 1984 s 1(3)-(5), (8); obvious risk; illegality and contributory negligence | 7 |
-| Damages for Tomasz — heads of loss | 7 |
+| Occupier, premises and status | 4 |
+| Tomasz: s 2(4)(b) and conclusion | 8 |
+| The notice: CRA 2015 s 65 / UCTA s 2(1) | 4 |
+| Lily: status, children, *Jolley* and *Phipps*, the 1984 Act in the alternative | 9 |
+| Jordan: s 1(3), s 1(8), defences | 8 |
+| Tomasz's damages | 7 |
 | **Total** | **40** |
 
-### Issue-by-issue guide
+#### Where answers go wrong (B2)
+- **Not dealing with all three parts of s 2(4)(b).**
+- **Applying UCTA instead of CRA 2015 s 65** for a consumer.
+- **Treating Lily simply as a trespasser** without considering implied licence, or simply as a visitor without dealing with the sign.
+- **Awarding Jordan damages for his phone.**
+- **Listing heads of damages that are not tied to the facts.**
 
-**Tomasz (8)**
-- **Status:** a lawful visitor who has paid for entry. Megan is the occupier: she has control (*Wheat v Lacon*). The trailer step counts: "premises" include any "vessel, vehicle or aircraft" (OLA 1957 s 1(3)(a)).
-- **Section 2(4)(b):** Megan is not liable for a danger caused by the faulty work of an independent contractor if:
-  - she acted reasonably in entrusting the work to the contractor; **and**
-  - she took reasonable steps to satisfy herself that the contractor was competent; **and**
-  - she took reasonable steps to check that the work had been properly done.
-- **Application:**
-  - Welding is technical work. As in *Haseldine v CA Daw & Son Ltd* [1941] 2 KB 343 (lift repair), an occupier is not expected to check work she lacks the expertise to assess. Contrast *Woodward v Mayor of Hastings* [1945] KB 174 (cleaning an icy step, which anyone could check).
-  - Choosing an "approved" engineer and checking insurance points to competence. Insurance is relevant but not decisive (*Gwilliam v West Hertfordshire Hospitals NHS Trust* [2002] EWCA Civ 1041; *Naylor v Payling* [2004] EWCA Civ 560, where there is no general duty to check insurance).
-  - There is an argument that a step used by every visitor should have been load-tested before the ride reopened.
-- **Conclusion:** Megan is probably **not** liable. Tomasz should sue QuickFix in negligence (*Donoghue v Stevenson*).
-
-**The notice (5)**
-- Under OLA 1957 s 2(1), an occupier may exclude liability "in so far as he is free to". Tomasz is a consumer and the notice is a consumer notice. Under **CRA 2015 s 65(1)** a trader cannot exclude or restrict liability for death or personal injury caused by negligence (including breach of the common duty of care), so the notice is of no effect for the injuries.
-- UCTA 1977 s 2(1) is the parallel rule for business liability where CRA does not apply.
-- For Jordan, the 1957 Act notice is irrelevant. Whether the OLA 1984 duty can be excluded at all is debated; the better view is that it is a minimum duty.
-
-**Lily (9)**
-- **Status:** a lawful visitor to the park, but she went through a gate marked "Staff only". A visitor who goes beyond the area of permission becomes a trespasser: "When you invite a person into your house to use the staircase, you do not invite him to slide down the banisters" (*The Calgarth* [1927] P 93, Scrutton LJ).
-- **Implied licence for children:**
-  - An occupier who knows that children keep entering an area, and does nothing effective, may be taken to permit them (*Lowery v Walker* [1911] AC 10; *Glasgow Corporation v Taylor* [1922] 1 AC 44, on allurement).
-  - A stack of hay bales is an obvious allurement to a six-year-old. The broken latch was known about and not fixed.
-  - A child cannot read or obey a sign in the way an adult can.
-- **If a visitor:**
-  - s 2(3)(a): an occupier "must be prepared for children to be less careful than adults".
-  - *Jolley v Sutton LBC* [2000] 1 WLR 1082: the kind of harm need only be foreseeable, not the precise way it happens.
-  - *Phipps v Rochester Corporation* [1955] 1 QB 450: an occupier may expect parents to supervise very young children. This is the grandmother's role. But on a farm park marketed to families, Megan cannot rely heavily on it when she knew of the problem.
-  - Probably liable.
-- **If a trespasser — OLA 1984 s 1(3):**
-  - (a) aware of the danger: yes;
-  - (b) reasonable grounds to believe someone may come into its vicinity: yes, given the complaints;
-  - (c) a risk against which she may reasonably be expected to offer some protection: a child, a stack three metres high, a cheap fix (the latch).
-  - Probably liable under the 1984 Act as well (consider *Keown v Coventry Healthcare NHS Trust* [2006] EWCA Civ 39: does the danger come from the state of the premises or from the child's activity? Unstable stacking is arguably the state of the premises).
-- **Contributory negligence:** a six-year-old is rarely found contributorily negligent (*Gough v Thorne* [1966] 1 WLR 1387).
-
-**Jordan (7)**
-- **Status:** a trespasser, so OLA 1984 applies. Section 1(8): no liability for loss of or damage to **property**, so nothing for his phone.
-- **Section 1(3):**
-  - (a) Megan knew of the danger: she removed the rail herself.
-  - (b) Did she have reasonable grounds to believe a trespasser might come near it at night? There is a 2-metre fence and no history of intruders is given (*Donoghue v Folkestone Properties Ltd* [2003] EWCA Civ 231: time of day and season matter; *Swain v Natui Ram Puri* [1996] PIQR P442).
-  - (c) Should she offer some protection? An unguarded slurry pit is a hidden danger in the dark, not an obvious risk like the lake in *Tomlinson v Congleton BC* [2003] UKHL 47 or the night-time pool in *Ratcliff v McConnell* [1999] 1 WLR 670. Temporary tape or a barrier costs little.
-- **Defences:**
-  - *Volenti*, s 1(6): he did not accept a risk he did not know about.
-  - **Contributory negligence** under the 1945 Act: walking in the dark on a farm at night.
-  - **Illegality:** he planned to take a quad bike, but the injury was not caused by the criminal act itself. Compare *Revill v Newbery* [1996] QB 567 (a burglar was owed a duty; damages were reduced for contributory negligence). *Patel v Mirza* [2016] UKSC 42 and *Henderson v Dorset Healthcare* [2020] UKSC 43 set the modern approach.
-- **Conclusion:** finely balanced on s 1(3)(b). If a duty is owed, breach is likely, with a substantial reduction for contributory negligence.
-
-**Damages for Tomasz (7)** — whoever is liable (Megan or QuickFix):
-- **General damages:** pain, suffering and loss of amenity (PSLA), assessed using the Judicial College Guidelines.
-- **Special damages:** past loss of earnings for six months (net of tax, as a self-employed plumber: use his accounts); medical and travel expenses.
-- **Gratuitous care by Ana:**
-  - recoverable as the reasonable value of the care, held on trust for the carer (*Hunt v Severs* [1994] 2 AC 350);
-  - her lost earnings are a guide but are capped at the commercial cost of care (*Housecroft v Burnett* [1986] 1 All ER 332).
-  - The *Hunt v Severs* trust point does not bite here because Ana is not the tortfeasor.
-- **Future risk of arthritis:**
-  - Either a lump sum valuing the 20% chance; or
-  - **provisional damages** under Senior Courts Act 1981 s 32A, because there is a chance of "serious deterioration" in the future. This lets him return to court if arthritis develops. Weigh the pros and cons.
-- **Future loss of earnings** (if any): multiplier and multiplicand, with Ogden Tables (*Wells v Wells* [1999] 1 AC 345; Damages Act 1996 s 1 discount rate).
-- **Deductions:** recoverable state benefits (Social Security (Recovery of Benefits) Act 1997) and mitigation.
-
-### Where answers go wrong (B2)
-- **Forgetting that a vehicle can be "premises"** (s 1(3)(a)), or not dealing with s 2(4)(b) in all three of its parts.
-- **Applying UCTA to everything.** Use CRA 2015 s 65 for consumer visitors, and remember that the notice cannot help Megan with personal injury at all.
-- **Treating Lily simply as a trespasser** without considering implied licence and allurement, or simply as a visitor without dealing with the "Staff only" sign.
-- **Awarding Jordan damages for his phone** (s 1(8) excludes property damage).
-- **Applying the 1957 Act to Jordan.**
-- **Listing heads of damages with no link to the facts** (Ana's care, the 20% arthritis risk and provisional damages are the points that earn marks).
-
-### Band descriptors (out of 40)
-
-| Band | What it looks like |
-|---|---|
-| **Distinction (29–34+)** | Correct statutory framework for each claimant with section-level precision. Works through s 2(4)(b) and the CRA/UCTA point accurately. A nuanced treatment of Lily's status. Applies s 1(3) carefully to Jordan, including s 1(8). Damages linked to the facts (care, provisional damages). Clear conclusions. |
-| **Commendation (25–27)** | Accurate on most issues with good application. One area (often Lily's status or provisional damages) less developed. |
-| **Pass (21–23)** | Correct Acts and main cases, with some application. Thin on the contractor defence or the 1984 Act conditions. Damages listed generically. |
-| **Marginal fail (17–19)** | Confuses the two Acts, or misses the independent contractor or exclusion points. Application is limited. |
-| **Clear fail (0–15)** | Treats it as ordinary negligence without the Acts, or makes fundamental errors. No conclusions. |
+#### Band descriptors (B2, out of 40)
+- **Distinction (29–34+):** precise statutory framework for each claimant; nuanced on Lily's status; careful s 1(3) analysis; damages tied to the facts.
+- **Commendation (25–27):** accurate, with one area less developed.
+- **Pass (21–23):** correct Acts and main cases; thin on s 2(4)(b) or s 1(3).
+- **Marginal fail (17–19):** confuses the Acts, or misses the contractor or notice points.
+- **Clear fail (0–15):** ignores the Acts, or makes fundamental errors.
 
 ---
 
 ## Self-check after marking
-
-- [ ] Did I classify every claimant (primary / secondary / rescuer; visitor / trespasser) **before** applying rules?
-- [ ] Did I use the newest authority for each point (*Paul* on horror and sudden shock; *McCulloch* on alternatives)?
-- [ ] Did I quote the pack precisely (a few words, with paragraph numbers) rather than paraphrasing at length?
-- [ ] Did each issue end with a conclusion stated as likely / unlikely / arguable, with a reason?
-- [ ] Is my critical evaluation tied to the facts, not saved for one paragraph at the end?
-- [ ] Was I within 3,500 words, with Part A getting about 60% of them?
+- [ ] For each claimant, did I go through **claim → duty → breach → causation → defences → conclusion**?
+- [ ] Did I classify each claimant (primary or secondary; visitor or trespasser) **before** applying the rules?
+- [ ] Did I use [123] of *Paul* for Bethan's claim against the Trust?
+- [ ] In (b), did I give **both sides** and my **own conclusion**?
+- [ ] Did I quote the pack briefly and precisely, with paragraph numbers?
+- [ ] Did I use most of the 3,500 words, with about 60% on Part A?
