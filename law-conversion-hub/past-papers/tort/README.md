@@ -17,6 +17,8 @@ Five full practice papers for the PGDL Tort timed online examination. They are m
 
 > **These are practice papers written for this revision hub. They are not official University of Law papers or feedback**, and they contain no University of Law course materials. The facts, people and businesses in the questions are invented. The University's own specimen paper, past paper, feedback and assessment criteria are not reproduced here.
 
+**Essay bank:** [essay-bank.md](essay-bank.md) has 21 predicted essay questions for Units 1, 3, 5 and 7, each with arguments for and against, a possible conclusion and the key authorities. In the revision app it is the "🎯 Essay bank" button.
+
 ## How to use them
 
 1. **The day before:** read and annotate `1-advance-documentation.md` only. Don't open the question paper. Work out what the extracts decide, where the judges disagree, and how the material might be examined, both as an essay and as a problem.

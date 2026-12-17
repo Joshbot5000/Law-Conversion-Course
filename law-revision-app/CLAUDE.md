@@ -551,6 +551,18 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   window is closed), ⏸ pause, "Time is up" toast, mark scheme LOCKED (🔒) until "✓ Finish"; then "Mark yourself" (Part A /60 +
   Part B /40 saved). A new attempt clears the answer (asks first), never the marks. Test: tests/papers.js (laptop + phone).
   Toolbar spacing is tightened between 641 and 1500 px so the extra button doesn't wrap the toolbar at 1280 px.
+- ESSAY BANK (`src/js_essays.js`, both editions; owner, 17 Dec: predicted essay questions for Tort Units 1, 3, 5, 7, "at least 3
+  solid points for and 3 points against … click on a particular essay question and it will drop down … for on the left in green and
+  against on the right in red … in a clear sort of table structure"): toolbar "🎯 Essay bank" → `#ebModal`. CONTENT =
+  `law-conversion-hub/past-papers/<module>/essay-bank.md` (Claude Code's own wording from the owner's unit checklist and cards; no
+  card or textbook text copied; unverified claims left out), parsed by `essays()` in make_papers.py into `PP_DATA.modules[i].essays`
+  {intro, qs[{id, unit, likely, title, q, testing, forH, fors[], agH, ags[], concl, auth[]}]}. Each question is a `### n.n Title`
+  block with fixed lines (Unit/Likelihood, `> question`, What it's testing, `**For — …**` + bullets, `**Against — …**` + bullets,
+  A conclusion you could reach, Key authorities `;`-separated); the build FAILS on a bad block or fewer than 3 points a side. Edit
+  the .md, never papers_data.js. UI: unit tabs, search (opens matches), Open/Close all, `<details>` per question with a two-column
+  green/red grid (stacks under 760 px), conclusion, authority chips, "I could write this one" ticks (localStorage
+  `lawRevisionApp.v1.essaybank`; nothing to Claude or the db). Toolbar spacing between 641 and 1500 px was tightened again (6 px
+  padding, 13.5 px) so 10 buttons fit on one row at 1280 px. Test: tests/essays.js (laptop + phone).
 - SBAQ FEEDBACK (owner, 11 Dec: feedback said "option 0-4" and mixed them up — the options are SHUFFLED after writing, so
   Claude's numbers pointed at the wrong ones): the prompt forbids letters/numbers for options and asks for "explanation" (key point,
   40-80 words) + "why" (5 beginner-level reasons in options order: why the best is right, why each wrong one is wrong + the trap).

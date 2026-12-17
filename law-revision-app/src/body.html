@@ -96,6 +96,7 @@
         <button class="btn btn-juris" id="jrBtn" type="button" hidden title="J.U.R.I.S.: your whole library as a living web — grab, throw and dive into it">🧠 <span class="btn-label">J.U.R.I.S.</span></button>
         <button class="btn btn-sort" id="sortBtn" type="button" hidden title="Sort it: quick-fire rounds sorting situations into the right category">🗂 <span class="btn-label">Sort it</span></button>
         <button class="btn btn-papers" id="ppBtn" type="button" hidden title="Past papers: full practice exam papers with pre-reading and mark schemes">📜 <span class="btn-label">Past papers</span></button>
+        <button class="btn btn-essays" id="ebBtn" type="button" hidden title="Essay bank: predicted essay questions with arguments for and against">🎯 <span class="btn-label">Essay bank</span></button>
         <button class="btn btn-exam" id="mockBtn" type="button">✎ <span class="btn-label">Mock exam</span></button>
       </div>
     </header>
@@ -501,6 +502,16 @@
     </div>
     <div class="modal-body" id="ppBody"></div>
     <div class="modal-foot" id="ppFoot"></div>
+  </div>
+</div>
+<div class="modal" id="ebModal" hidden role="dialog" aria-modal="true" aria-labelledby="ebTitleH">
+  <div class="modal-box modal-wide eb-box">
+    <div class="modal-head">
+      <h2 id="ebTitleH">🎯 Essay bank</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body" id="ebBody"></div>
+    <div class="modal-foot"><span class="foot-note spacer">Predicted questions for revision, not official ULaw questions. Ticks stay in this browser.</span><button type="button" class="btn" data-close>Close</button></div>
   </div>
 </div>
 <div class="modal" id="sortModal" hidden role="dialog" aria-modal="true" aria-labelledby="sortTitleH">
