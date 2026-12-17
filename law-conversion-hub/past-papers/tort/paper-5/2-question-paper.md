@@ -63,9 +63,9 @@ With reference to the Advance Documentation, critically evaluate whether this di
 
 ### Question B1
 
-> "The Consumer Protection Act 1987 promised people injured by defective products a regime of strict liability. In practice, the way 'defect' has been interpreted and the defences available to producers leave a claimant in little better a position than if they had sued in negligence."
+The Consumer Protection Act 1987 was intended to make it easier for people injured by defective products to obtain compensation.
 
-Critically evaluate this statement.
+With specific reference to everyday consumer products (such as household goods, children's products, and food and drink), critically evaluate whether the Act has achieved that aim.
 
 **Total marks for this question: 40 marks.**
 

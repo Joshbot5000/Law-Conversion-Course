@@ -166,80 +166,80 @@ Give your own reasoned view. For example: the distinction is defensible as a sta
 
 ## PART B – one question from two, marked out of 40
 
-### Question B1 — does the Consumer Protection Act 1987 really give strict liability? (essay)
+### Question B1 — has the Consumer Protection Act 1987 helped consumers? (essay)
 
-*There is no pre-reading for Part B. This is a general question on Unit 7 (product liability), answerable from what you have studied. You are not expected to know every case below: credit any accurate, relevant authority and sensible argument.*
+*There is no pre-reading for Part B. This is a general question on Unit 7 (product liability), answerable from what you have studied. Keep to the focus the question gives you, **everyday consumer products**, and use examples from it throughout. You are not expected to know every case below: credit any accurate, relevant authority and sensible argument.*
 
-#### Context and law
-- **Negligence.** A manufacturer owes a duty to the ultimate consumer (*Donoghue v Stevenson* [1932] AC 562; *Grant v Australian Knitting Mills* [1936] AC 85). The claimant must prove fault, which is hard where the claimant cannot see inside the manufacturing process. Courts sometimes infer negligence from the defect itself (*Grant*).
-- **Part I of the CPA 1987** implemented the EU Product Liability Directive (85/374/EEC). It was meant to make liability depend on **defect, not fault**.
-  - **Who is liable (s 2):**
-    - the producer;
-    - an own-brander;
-    - the importer into the UK;
-    - a supplier who fails to identify any of them when asked.
-  - Liability is joint and several (s 2(5)) and cannot be excluded (s 7).
-  - **Defect (s 3):** the safety of the product is not such as persons generally are entitled to expect, taking into account all the circumstances (including marketing, instructions and warnings, what might reasonably be expected to be done with it, and the time of supply).
-  - **Defences (s 4)**, including:
-    - compliance with a legal requirement (s 4(1)(a));
-    - the defect did not exist at the relevant time (s 4(1)(d));
-    - **development risks** (s 4(1)(e)).
-  - **Damage (s 5):** death, personal injury, and damage to private property over £275. Damage to the product itself is not covered.
-  - **Time limits:** Limitation Act 1980, s 11A, including a 10-year long-stop from when the product was supplied.
-- **How "defect" has been interpreted:**
-  - *A v National Blood Authority* [2001] 3 All ER 289 (Burton J): a strict, "legitimate expectation" approach. Avoidability is irrelevant, and the public was entitled to expect blood to be free of infection. The development risks defence failed once the risk was known.
-  - *Wilkes v DePuy International Ltd* [2016] EWHC 3096 (QB) and *Gee v DePuy International Ltd* [2018] EWHC 1208 (QB): a flexible, holistic approach in which risk–benefit, regulatory approval and warnings can be considered. Both claims failed.
-  - Other examples:
-    - *Abouzaid v Mothercare (UK) Ltd* [2000] EWCA Civ 348: a defect under the Act, although a negligence claim failed;
-    - *Pollard v Tesco Stores Ltd* [2006] EWCA Civ 393 and *Bogle v McDonald's Restaurants Ltd* [2002] EWHC 490 (QB): no defect, because of what people generally are entitled to expect;
-    - *Richardson v LRC Products Ltd* [2000] Lloyd's Rep Med 280: a split condom was not defective.
-- **Development risks:** *European Commission v United Kingdom* (Case C-300/95) [1997] ECR I-2649 held that the UK wording could be read consistently with the Directive. The test is the most advanced knowledge accessible, not what the industry actually did.
+**A good plan has four parts:** (1) the problems with claims in negligence; (2) the advantages of the Act over the common law; (3) the problems and concerns that remain; (4) a conclusion.
 
-#### Arguments supporting the statement
-1. **Defect has become fault-like.** *Wilkes* and *Gee* consider risk–benefit, avoidability and regulatory approval. These are the same questions a negligence court asks.
-2. **The development risks defence** excuses producers who could not have discovered the defect. This is close to saying they were not careless.
-3. **The claimant must still prove** a defect and causation. In complex cases, such as medical devices and medicines, this needs expensive expert evidence, and claims fail (*Wilkes*, *Gee*).
-4. **The limits on recoverable damage** (no damage to the product itself, private property only, the £275 threshold) and the 10-year long-stop narrow the Act further than negligence in some respects.
-5. **There are few reported successes**, which suggests that the Act has made little practical difference.
+#### 1. The problems with claims in negligence
+- **Duty is not the difficulty.** A manufacturer owes a duty to the ultimate consumer (*Donoghue v Stevenson* [1932] AC 562), and *Grant v Australian Knitting Mills* [1936] AC 85 applied it to clothing.
+- **Proving breach is the difficulty:**
+  - the consumer has no access to the manufacturing process or its records;
+  - the court may infer negligence from the defect itself (*Grant*), but the manufacturer can rebut the inference by showing a careful system. In *Daniels v R White & Sons Ltd* [1938] 4 All ER 258, the lemonade maker escaped liability on that basis, even though the lemonade contained carbolic acid;
+  - a "one-off" defect in a mass-produced item is exactly the case where proving fault is hardest.
+- **The right defendant may be out of reach.** The manufacturer may be abroad or insolvent, and the retailer is liable only to its own buyer, in contract.
+- **Cost:** expert evidence about how the product was made is expensive compared with the value of most consumer claims.
 
-#### Arguments against the statement
-1. **Fault is formally irrelevant.** The claimant need not identify careless conduct, only a defect. *A v NBA* and *Abouzaid* are cases the claimant would probably have lost in negligence.
-2. **Manufacturing defects** (the "rogue" product) are close to strict liability under the Act, and these are the commonest cases.
-3. **More defendants are liable.** The importer, the own-brander and an unhelpful supplier can be sued, which helps where the manufacturer is abroad or insolvent. In negligence, each defendant's own fault must be shown.
-4. **The development risks defence is narrow.** It looks at the state of knowledge, not industry practice, the producer must prove it, and it rarely succeeds.
-5. **Liability cannot be excluded** (s 7).
-6. **Negligence remains available alongside** the Act (s 2(6)). The Act adds a route rather than replacing one.
+#### 2. The advantages of the Act over the common law
+- **No need to prove fault.** The claimant proves a **defect** (s 3: the safety is not such as persons generally are entitled to expect) and **causation** (s 2(1)).
+- **More defendants (s 2):**
+  - the producer;
+  - an own-brander, such as a supermarket's own brand;
+  - the importer into the UK;
+  - a supplier who will not identify any of them when asked (s 2(3)). This helps against small or overseas makers.
+- **Joint and several liability** (s 2(5)), and **no exclusion** of liability (s 7), whatever the notice at the till says.
+- **Manufacturing defects are close to truly strict:**
+  - *A v National Blood Authority* [2001] 3 All ER 289: a "non-standard" product that differs from the rest of the batch is defective, however careful the producer was;
+  - *Abouzaid v Mothercare (UK) Ltd* [2000] EWCA Civ 348: a children's product, a pushchair accessory with an elastic strap and metal buckle, was defective under the Act although the negligence claim failed. The development risks defence was rejected.
+- **The negligence route remains** as well (s 2(6)).
 
-#### Your own view (expected)
-A good answer distinguishes between kinds of defect. For example:
-- **manufacturing defects:** the Act gives something close to true strict liability;
-- **design defects and warnings:** after *Wilkes* and *Gee*, the analysis looks much like negligence;
-- **damage and time limits** cut down the benefit at the edges.
+#### 3. The problems and concerns that remain
+- **"Defect" is uncertain, and can look like negligence:**
+  - *Pollard v Tesco Stores Ltd* [2006] EWCA Civ 393: a bottle with a child-resistant cap that did not meet the British Standard was not defective. The public was entitled to expect only that it would be harder to open than an ordinary cap;
+  - *Bogle v McDonald's Restaurants Ltd* [2002] EWHC 490 (QB): hot drinks served hot were not defective;
+  - *Richardson v LRC Products Ltd* [2000] Lloyd's Rep Med 280: a condom that split was not defective, because no one expects 100% reliability;
+  - *Wilkes v DePuy* [2016] EWHC 3096 (QB) and *Gee v DePuy* [2018] EWHC 1208 (QB) bring risk–benefit and regulatory compliance into the defect test. These are fault-like questions.
+- **The claimant still proves defect and causation**, which can need experts.
+- **Defences (s 4):**
+  - the defect did not exist when the product was supplied (s 4(1)(d)), for example misuse or wear and tear;
+  - compliance with a legal requirement (s 4(1)(a));
+  - development risks (s 4(1)(e)), which is narrow (*A v NBA*; *European Commission v UK* (Case C-300/95)) and rarely matters for everyday goods.
+- **Damage limits (s 5)** hit consumer claims hardest:
+  - there is no claim for the product itself;
+  - property must be for private use;
+  - property damage of **£275 or less** is excluded, so many small household losses fall outside the Act.
+- **Time:** the 10-year long-stop (Limitation Act 1980, s 11A) can defeat claims for durable goods.
+- **Modern shopping:** goods bought directly from overseas sellers on online marketplaces may have **no UK importer** within s 2(2)(c), leaving no one in the UK to sue. The Law Commission's current review proposes extending liability to online marketplaces and covering software and digital products.
 
-The answer might also mention that the Law Commission is currently reviewing the Act, for example on the meaning of defect.
+#### 4. Conclusion
+Answer "has it achieved its aim?", for everyday products. For example:
+- **yes, largely, for manufacturing defects:** the rogue bottle, the contaminated food, the faulty buckle;
+- **only partly for design and warning cases**, where the defect test asks fault-like questions (*Pollard*, *Bogle*);
+- **the £275 threshold, the exclusion of the product itself, and the gap for online imports** limit its practical value. Reform is under consideration.
 
 #### Guide to the marks
 
 | Point | Marks |
 |---|---|
-| Introduction: negligence background, the purpose of the Act, thesis | 5 |
-| Who is liable and what damage is covered (ss 2, 5, 7; time limits) | 6 |
-| Defect (s 3): *A v NBA* v *Wilkes*/*Gee*, other cases | 11 |
-| Defences, especially s 4(1)(e) | 7 |
-| Comparison with negligence: manufacturing v design defects | 6 |
-| Conclusion: your own view | 5 |
+| Introduction: the aim of the Act; thesis | 3 |
+| 1. The problems with negligence (proof of fault, *Daniels*, defendants, cost) | 8 |
+| 2. The advantages of the Act (no fault, s 2 defendants, s 7, manufacturing defects, *Abouzaid*) | 11 |
+| 3. The remaining problems (defect cases, defences, s 5 limits, time, online sellers) | 13 |
+| 4. Conclusion answering the question for everyday products | 5 |
 | **Total** | **40** |
 
 #### Where answers go wrong (B1)
-- **Describing the Act section by section** without comparing it with negligence, which is what the statement asks you to do.
-- **Writing only about the development risks defence.** The statement also concerns the meaning of defect, causation and damage.
-- **Saying fault must be proved under the Act.** It need not; the argument is that defect *resembles* fault.
-- **Forgetting that negligence is still available** alongside the Act.
+- **Ignoring the focus.** The question says "everyday consumer products". Examples should come from household goods, children's products, food and drink, not mainly from medicines or medical devices.
+- **Describing the Act section by section** without comparing it with negligence.
+- **Saying fault must be proved under the Act.** It need not; the argument is that the defect test can *resemble* fault.
+- **Forgetting the s 5 limits**, which matter most for cheap everyday goods.
+- **No conclusion**, or one that does not answer "has it achieved its aim?".
 
 #### Band descriptors (B1, out of 40)
-- **Distinction (29–34+):** a clear, nuanced thesis (for example distinguishing kinds of defect), with accurate use of the competing approaches to defect and the defences, compared with negligence throughout.
-- **Commendation (25–27):** accurate law and good comment, with a less developed comparison.
-- **Pass (21–23):** an accurate account of the Act and the main cases, with limited evaluation.
+- **Distinction (29–34+):** follows a clear structure, keeps to everyday products, compares the Act with negligence throughout, and reaches a nuanced conclusion (for example distinguishing manufacturing from design defects).
+- **Commendation (25–27):** accurate law across all four parts, with good comment but less sustained comparison.
+- **Pass (21–23):** an accurate account of negligence and the Act, with limited evaluation or little use of the focus.
 - **Marginal fail (17–19):** largely descriptive, or with errors about who is liable or what damage is covered.
 - **Clear fail (0–15):** significant inaccuracy, such as treating the Act as fault-based.
 
