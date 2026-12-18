@@ -80,7 +80,10 @@ const callClaude = (port, payload, extra) => req(port, { method: 'POST', path: '
   const logFile = path.join(WORK, 'calls.log');
   const nodeDir = path.dirname(process.execPath);
   const home = path.join(WORK, 'home'); fs.mkdirSync(home);
-  const baseEnv = { PATH: bin + ':' + nodeDir + ':/usr/bin:/bin', HOME: home, FAKE_CLAUDE_LOG: logFile, ANTHROPIC_API_KEY: 'sk-ant-should-not-leak' };
+  const legacyDir = path.join(WORK, 'LawInterviewTrainer');
+  const dataDir = path.join(WORK, 'InterviewTrainer');
+  require('./legacy-fixture').write(legacyDir);
+  const baseEnv = { PATH: bin + ':' + nodeDir + ':/usr/bin:/bin', HOME: home, FAKE_CLAUDE_LOG: logFile, ANTHROPIC_API_KEY: 'sk-ant-should-not-leak', LIT_DATA_DIR: legacyDir, IT_DATA_DIR: dataDir };
   const calls = () => fs.existsSync(logFile) ? fs.readFileSync(logFile, 'utf8').trim().split('\n').filter(Boolean).map(l => JSON.parse(l)) : [];
 
   /* ---- server basics and security ---- */
@@ -140,6 +143,20 @@ const callClaude = (port, payload, extra) => req(port, { method: 'POST', path: '
   let secOut = ''; second.stdout.on('data', d => { secOut += d; });
   const code = await new Promise(res => second.on('close', res));
   ok(code === 0 && /already running/.test(secOut), 'second launch opens the running app instead of failing');
+
+  /* ---- old history and backups over HTTP ---- */
+  r = await req(P, { path: '/api/legacy', headers: H_OK(P) });
+  ok(r.json && r.json.found && r.json.store.sessions.length === 3, 'old progress file found');
+  r = await req(P, { path: '/api/legacy', headers: { host: '127.0.0.1:' + P } });
+  ok(r.status === 403, 'old progress needs the app\'s own header');
+  r = await req(P, { path: '/legacy-recordings/k1abc_0.webm', headers: { host: '127.0.0.1:' + P, range: 'bytes=100-199' } });
+  ok(r.status === 206 && /video\/webm/.test(r.type), 'old recordings stream with byte ranges');
+  r = await req(P, { path: '/legacy-recordings/..%2Fprogress.json', headers: { host: '127.0.0.1:' + P } });
+  ok(r.status === 404, 'only recording files can be read from the old folder');
+  r = await req(P, { method: 'PUT', path: '/api/backup', headers: Object.assign({ 'content-type': 'application/json' }, H_OK(P)) }, '{"nope":1}');
+  ok(r.status === 400, 'malformed backups refused');
+  r = await req(P, { method: 'PUT', path: '/api/backup', headers: Object.assign({ 'content-type': 'application/json' }, H_OK(P), { origin: 'https://evil.example' }) }, '{"sessions":[]}');
+  ok(r.status === 403, 'other websites cannot overwrite the backup');
 
   /* ---- error modes ---- */
   const P2 = 47401;
@@ -210,6 +227,41 @@ const callClaude = (port, payload, extra) => req(port, { method: 'POST', path: '
     const rep = await page.textContent('main');
     ok(/Bridge debrief: not yet at the bar/.test(rep) && /used your Claude subscription/.test(rep) && !/AI cost about/.test(rep), 'marked through your subscription, no cost shown');
     ok(page.errors.length === 0, 'no page errors: ' + page.errors.join(' | '));
+    await ctx.close();
+  }
+  {
+    // Bring in the old history, then lose the browser's data and restore from the Mac backup.
+    const { ctx, page } = await H.newPage(browser);
+    const BASE = 'http://127.0.0.1:' + P + '/';
+    await page.goto(BASE + '#/progress');
+    await page.waitForSelector('#legacyImport', { timeout: 20000 });
+    ok(/Found 2 interviews from your previous Law Interview Trainer/.test(await page.textContent('main')), 'offers the old history');
+    const before = (await page.$$('table.hist tbody tr')).length;
+    await page.click('#legacyImport');
+    await page.waitForFunction(n => document.querySelectorAll('table.hist tbody tr').length === n + 2, before, { timeout: 10000 });
+    ok(!(await page.$('#legacyImport')), 'offer disappears once imported');
+    await page.goto(BASE + '#/report/legacy-k1abc');
+    await page.waitForSelector('.verdict');
+    const rep = await page.textContent('main');
+    ok(/marked in Law Interview Trainer \(54\/100 there\)/.test(rep) && /backdate a file note/.test(rep) && /Would be rejected: sound instincts/.test(rep), 'old report shows marks, transcript and verdict');
+    ok(await page.$('video[src="/legacy-recordings/k1abc_0.webm"]'), 'old recording linked');
+    await page.goto(BASE + '#/report/legacy-k2def');
+    await page.waitForSelector('#markNow');
+    await page.click('#markNow');
+    await page.waitForSelector('.verdict', { timeout: 30000 });
+    ok(/Bridge debrief/.test(await page.textContent('main')), 'unmarked old interview marked through your Claude subscription');
+    await page.waitForTimeout(2500); // the backup is written 1.5 s after the last save
+    const bk = JSON.parse(fs.readFileSync(path.join(dataDir, 'backup.json'), 'utf8'));
+    ok(bk.sessions.some(x => x.id === 'legacy-k1abc') && bk.settings.apiKey === '', 'progress backed up to the Mac folder, without any key');
+    ok(fs.existsSync(path.join(dataDir, 'daily')), 'dated daily copies kept');
+    const total = bk.sessions.length;
+    await page.evaluate(() => localStorage.clear());
+    await page.goto(BASE + '#/progress');
+    await page.reload();
+    await page.waitForFunction(n => document.querySelectorAll('table.hist tbody tr').length === n, total, { timeout: 20000 });
+    ok(true, 'after the browser data is cleared, all ' + total + ' interviews come back from the Mac backup');
+    ok(!(await page.$('#legacyImport')), 'and the old history is not offered twice');
+    ok(page.errors.length === 0, 'no page errors (history): ' + page.errors.join(' | '));
     await ctx.close();
   }
   {

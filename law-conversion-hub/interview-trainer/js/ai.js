@@ -209,7 +209,9 @@
   function firmBriefing(firm) {
     const notes = (IT.store.state.firmNotes[firm.id] || '').trim();
     const lines = ['Firm: ' + firm.name + ' (' + firm.group + ')'];
+    if (firm.about) lines.push('About: ' + firm.about);
     if (firm.known && firm.known.length) lines.push('Known for: ' + firm.known.join('; '));
+    if (firm.values) lines.push('Values and what it looks for: ' + firm.values);
     if (firm.facts && firm.facts.length) lines.push('Facts:\n- ' + firm.facts.join('\n- '));
     if (firm.format && firm.format.length) lines.push('Its interview process (as reported):\n- ' + firm.format.join('\n- '));
     if (firm.style) lines.push('Interviewing style to adopt: ' + firm.style);

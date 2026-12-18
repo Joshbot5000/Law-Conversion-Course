@@ -53,10 +53,15 @@
     return state;
   }
 
+  const saveListeners = [];
   function save() {
-    try { g.localStorage.setItem(KEY, JSON.stringify(state)); persistent = true; return true; }
-    catch (e) { persistent = false; return false; }
+    let okSave;
+    try { g.localStorage.setItem(KEY, JSON.stringify(state)); persistent = true; okSave = true; }
+    catch (e) { persistent = false; okSave = false; }
+    saveListeners.forEach(fn => { try { fn(); } catch (e) { /* ignore */ } });
+    return okSave;
   }
+  function onSave(fn) { saveListeners.push(fn); }
 
   /* First run: record the real Mishcon interview that prompted this app. */
   function seed() {
@@ -163,7 +168,7 @@
   }
 
   IT.store = {
-    load, save, uid, clips, usage, askPersist, exportData, importData, resetAll,
+    load, save, onSave, uid, clips, usage, askPersist, exportData, importData, resetAll,
     get state() { return state; },
     get persistent() { return persistent; }
   };

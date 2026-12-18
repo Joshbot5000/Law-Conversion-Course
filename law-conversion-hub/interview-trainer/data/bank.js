@@ -430,6 +430,61 @@
       qs: ['Do you have any questions for me?', 'Is there anything you would like to ask about {firm}?', 'What would you like to know about the training contract that you have not been able to find out?']
     }
   };
+  /* Categories added with the questions from Law Interview Trainer 2. */
+  Object.assign(SUBS, {
+    'self-awareness': {
+      cat: 'strengths', label: 'Self-awareness',
+      look: ['Real weaknesses that matter, with evidence of the weakness in action and the steps you are taking', 'Strengths backed by proof', 'Comfortable being imperfect on camera'],
+      traps: ['"Perfectionism" or another disguised strength', 'Claims with no example', 'Defensiveness about criticism'],
+      probes: ['Give me a specific time that weakness showed.', 'What have you actually changed as a result?', 'Who would disagree with that description of you, and why?'],
+      shape: 'Honest point -> real example -> what you did about it -> where you are now.',
+      qs: []
+    },
+    'workplace-scenario': {
+      cat: 'ethics', label: 'Workplace scenarios',
+      look: ['A clear sequence of steps, in order', 'Spots the competing interests', 'Communicates early and escalates to the right person at the right time', 'Protects the client and the firm, and takes responsibility'],
+      traps: ['Hiding the problem', 'Guessing at legal advice', 'Going straight to the most senior person without trying the supervisor', 'No first step'],
+      probes: ['What is the very first thing you do?', 'Who do you tell, and what exactly do you say?', 'What if your supervisor cannot be reached?', 'What would you do differently to stop it happening again?'],
+      shape: 'First step -> who you tell and when -> protect the client -> fix and learn.',
+      qs: []
+    },
+    'your-application': {
+      cat: 'motivation', label: 'Your application and CV',
+      look: ['A concise walk-through that selects rather than lists', 'Transferable skills drawn out of each experience', 'Handles challenge on weak points without defensiveness'],
+      traps: ['Reciting the CV in order', 'Repeating the application word for word', 'Getting defensive about grades or gaps'],
+      probes: ['What did that experience teach you that you could not have learned elsewhere?', 'What is the weakest part of your application, and how would you answer a sceptic?', 'Which of those experiences matters most for a trainee here, and why?'],
+      shape: 'Select two or three experiences -> what each shows -> why it prepares you for this role.',
+      qs: []
+    },
+    'closing-round': {
+      cat: 'closing', label: 'Closing round',
+      look: ['Thoughtful, specific questions that could not be answered from the website', 'A concise final pitch that adds something new', 'Honest, balanced self-review'],
+      traps: ['"No questions"', 'Repeating earlier answers as the pitch', 'Salary or holiday questions'],
+      probes: ['Why does that matter to you?', 'Anything else you would like us to know?'],
+      shape: 'One new point -> evidence -> why it matters to the firm.',
+      qs: []
+    }
+  });
+  SUBS.detail.label = 'Organisation and attention to detail';
+
+  /* Merge in the questions from Law Interview Trainer 2, without duplicates. */
+  IT.LEGACY_CAT_MAP = {
+    why_law: 'why-law', why_firm: 'why-firm', teamwork: 'teamwork', leadership: 'leadership', resilience: 'resilience', integrity: 'integrity',
+    communication: 'communication', organisation: 'detail', problem_solving: 'problem', client: 'client', self: 'self-awareness', strengths: 'strengths',
+    commercial_news: 'news', commercial_firm: 'legal-market', legal_tech: 'ai-tech', scenario: 'workplace-scenario', ethics: 'ethics-dilemma',
+    case: 'case-study', curveball: 'curveball', values: 'inclusion', cv: 'your-application', closing: 'closing-round'
+  };
+  (function mergeLegacy() {
+    const norm = t => String(t).toLowerCase().replace(/\{firm\}/g, 'firm').replace(/[^a-z0-9]+/g, ' ').trim();
+    const seen = new Set();
+    Object.values(SUBS).forEach(sb => sb.qs.forEach(q => seen.add(norm(q))));
+    (IT.LEGACY_QCATS || []).forEach(c => {
+      const sb = SUBS[IT.LEGACY_CAT_MAP[c.id]];
+      if (!sb) return;
+      if (c.top && !sb.look.includes(c.top)) sb.look.push(c.top);
+      c.q.forEach(q => { const k = norm(q); if (!seen.has(k)) { seen.add(k); sb.qs.push(q); } });
+    });
+  })();
   IT.SUBS = SUBS;
 
   /* Flatten into individual questions with stable ids. */
@@ -444,7 +499,7 @@
   IT.qById = id => QUESTIONS.find(q => q.id === id) || null;
 
   /* Questions you can drill as "quick-fire": short answers expected. */
-  IT.QUICKFIRE_SUBS = ['strengths', 'weakness', 'energy', 'curveball', 'why-law', 'why-solicitor', 'culture-fit'];
+  IT.QUICKFIRE_SUBS = ['strengths', 'weakness', 'energy', 'curveball', 'why-law', 'why-solicitor', 'culture-fit', 'self-awareness'];
 
   /* Sector words used to turn a commercial answer into a client-impact follow-up. */
   IT.TOPICS = [

@@ -30,8 +30,9 @@
     }
     return IT.firmById(firmId) || IT.firmById('generic');
   }
-  const firmLabel = firm => (firm.id === 'generic' ? 'this firm' : firm.name);
-  const fillFirm = (text, firm) => String(text).replace(/\{firm\}'s/g, firm.id === 'generic' ? 'this firm\'s' : IT.coach.possessive(firm.name)).replace(/\{firm\}/g, firmLabel(firm));
+  const isGeneric = firm => !!(firm && (firm.generic || firm.id === 'generic'));
+  const firmLabel = firm => (isGeneric(firm) ? 'this firm' : firm.name);
+  const fillFirm = (text, firm) => String(text).replace(/\{firm\}'s/g, isGeneric(firm) ? 'this firm\'s' : IT.coach.possessive(firm.name)).replace(/\{firm\}/g, firmLabel(firm));
 
   /* Which competency an unlisted question tests, from its wording. */
   function guessSub(text) {
@@ -467,4 +468,6 @@
   IT.buildPlan = buildPlan;
   IT.resolveFirm = resolveFirm;
   IT.fillFirm = fillFirm;
+  IT.isGenericFirm = isGeneric;
+  IT.firmLabel = firmLabel;
 })(typeof window !== 'undefined' ? window : globalThis);

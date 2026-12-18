@@ -72,6 +72,7 @@
       '<div><span class="q">' + (j ? 'Follow-up ' + j + ': ' : '') + esc(tu.q) + '</span>' + (tu.intent && j ? '<div class="small muted">' + esc(tu.intent) + '</div>' : '') + '</div>' +
       '<div class="a">' + (tu.transcript ? esc(tu.transcript) : '<i class="muted">No answer</i>') + '</div>' +
       '<div class="stats">' + stats.map(s => '<span>' + esc(s) + '</span>').join('') + '</div>' +
+      (tu.legacyClip ? '<div><video controls preload="metadata" playsinline src="/legacy-recordings/' + encodeURIComponent(tu.legacyClip) + '"></video><div class="small muted">Recording from Law Interview Trainer</div></div>' : '') +
       (tu.clipId ? '<div data-clip="' + esc(tu.clipId) + '" data-type="' + esc(tu.clipType || '') + '" class="small muted">Recording loads when opened…</div>' : '') +
       (note ? '<div class="notice info">' + esc(note.note) + '</div>' : '') + '</div>';
   }
@@ -79,6 +80,7 @@
   function renderReport(rec) {
     const sum = rec.summary || {};
     const ai = sum.source === 'ai';
+    const legacy = sum.source === 'legacy';
     const urls = [];
     const threads = rec.threads.filter(t => t.turns.length && !t.practice);
     const practice = rec.threads.filter(t => t.turns.length && t.practice);
@@ -86,12 +88,13 @@
     let html = '<main class="wrap">' +
       '<p class="eyebrow">' + esc(fmtDateTime(rec.started)) + ' · ' + esc({ standard: 'Standard', tough: 'Tough', brutal: 'Brutal' }[rec.harshness] || '') + ' pressure</p>' +
       '<h1 class="page">' + esc(rec.formatName) + ' · ' + esc(rec.firmName) + '</h1>' +
-      '<p class="muted small" style="margin:0 0 16px">' + (rec.application ? 'Based on your application (' + esc(rec.application.name) + ') · ' : '') + plural(threads.length, 'question') + ', ' + plural(threads.reduce((a, t) => a + t.turns.length - 1, 0), 'follow-up') + ' · ' + (rec.aiInterviewer ? 'AI interviewer' : 'offline interviewer') + ' · ' + (ai ? 'marked by AI' : 'estimated without AI') + esc(cost) + '</p>' +
+      '<p class="muted small" style="margin:0 0 16px">' + (rec.application ? 'Based on your application (' + esc(rec.application.name) + ') · ' : '') + plural(threads.length, 'question') + ', ' + plural(threads.reduce((a, t) => a + t.turns.length - 1, 0), 'follow-up') + ' · ' + (rec.aiInterviewer ? 'AI interviewer' : 'offline interviewer') + ' · ' + (ai ? 'marked by AI' : legacy ? 'marked in Law Interview Trainer' + (sum.legacyScore != null ? ' (' + sum.legacyScore + '/100 there)' : '') : 'estimated without AI') + esc(cost) + '</p>' +
       '<div class="card"><div class="verdict"><div class="score ' + scoreClass(sum.overall) + '"><div><b>' + (sum.overall || '–') + '</b><small>out of 5</small></div></div>' +
       '<div><span class="vtag ' + esc(sum.verdict) + '">' + esc(sum.verdict || '') + '</span><p style="margin:8px 0 6px;font-weight:600">' + esc(sum.readiness || '') + '</p><p style="margin:0">' + esc(sum.summary || '') + '</p></div></div>' +
       (sum.errors && sum.errors.length ? '<div class="notice" style="margin-top:12px">Some steps fell back to the offline estimate: ' + esc(sum.errors.slice(0, 3).join(' · ')) + '</div>' : '') +
-      (!ai && IT.ai.available() ? '<div class="row" style="margin-top:12px"><button class="btn primary" id="remark">Mark again with AI</button><span class="small muted">Your API key is set now, so this interview can get a full assessor\'s marking.</span></div>' : '') +
-      (!ai && !IT.ai.available() ? '<div class="notice info" style="margin-top:12px">These are estimates from what the app can measure (structure words, numbers, "I" versus "we", pace, fillers). Accuracy, insight and firm knowledge need judgement: rate those yourself under each answer, or <a href="#/settings">add an API key</a> and mark again.</div>' : '') +
+      (legacy ? '<div class="notice info" style="margin-top:12px">Imported from your previous Law Interview Trainer. Marks there were out of 10 per answer and 100 overall; here they are shown out of 5.' + (IT.ai.available() ? ' <button class="btn small" id="remark" style="min-height:0;padding:4px 10px;margin-left:6px">Mark it again with this app</button>' : '') + '</div>' : '') +
+      (!ai && !legacy && IT.ai.available() ? '<div class="row" style="margin-top:12px"><button class="btn primary" id="remark">Mark again with AI</button><span class="small muted">The AI is on now, so this interview can get a full assessor\'s marking.</span></div>' : '') +
+      (!ai && !legacy && !IT.ai.available() ? '<div class="notice info" style="margin-top:12px">These are estimates from what the app can measure (structure words, numbers, "I" versus "we", pace, fillers). Accuracy, insight and firm knowledge need judgement: rate those yourself under each answer, or <a href="#/settings">add an API key</a> and mark again.</div>' : '') +
       '</div>' +
       '<div class="grid2" style="margin-top:16px"><div class="card"><h3>Fix these first</h3>' +
       ((sum.priorities || []).length ? '<ol class="prio">' + sum.priorities.map(p => '<li><div><b>' + esc(p.title) + '</b><div class="small">' + esc(p.why || '') + '</div><div class="small muted" style="margin-top:2px">How: ' + esc(p.how || '') + '</div></div></li>').join('') + '</ol>' : '<p class="muted small">No priorities recorded.</p>') +
@@ -204,7 +207,7 @@
     if (delivery && +delivery.fpm > 3) recs.push({ t: 'Cut filler words (' + delivery.fpm + ' a minute recently)', d: 'Replace "um" with a silent pause. Record a 60-second answer and count them yourself.', cat: null });
     if (!recs.length) recs.push({ t: 'Do your first interview', d: 'Start with the Mishcon replay, then an AI adaptive interview.', cat: null });
 
-    view.innerHTML = '<main class="wrap"><p class="eyebrow">Progress</p><h1 class="page">How you are improving</h1><p class="lede">Everything is saved in this browser on this device. Export a backup below to keep it safe or move it to another computer.</p>' +
+    view.innerHTML = '<main class="wrap">' + IT.ui.legacyBanner() + '<p class="eyebrow">Progress</p><h1 class="page">How you are improving</h1><p class="lede">Everything is saved in this browser on this device. Export a backup below to keep it safe or move it to another computer.</p>' +
       '<div class="kpis" style="margin-top:16px">' +
       kpi(sessions.length, 'interviews') + kpi(turns.length, 'answers given') + kpi(Math.round(secs / 60), 'minutes speaking') + kpi(IT.ui.streak(), 'day streak') +
       kpi(marked.length ? marked[marked.length - 1].summary.overall + '/5' : '–', 'latest score') +
@@ -327,7 +330,7 @@
     const l = id ? S().log.find(x => x.id === id) : { id: null, date: new Date().toISOString().slice(0, 10), firm: '', stage: '', format: '', questions: [], reflection: '', outcome: '' };
     const box = overlay('<h2 style="font-family:var(--f-display);font-size:1.3rem;margin-bottom:12px">' + (id ? 'Edit' : 'Log') + ' a real interview</h2><div class="stack">' +
       '<div class="cols2"><label class="f">Date<input type="date" id="lDate" value="' + esc(l.date) + '"></label><label class="f">Firm<input type="text" id="lFirm" value="' + esc(l.firm) + '" list="firmNames"></label></div>' +
-      '<datalist id="firmNames">' + IT.FIRMS.filter(f => f.id !== 'generic').map(f => '<option value="' + esc(f.name) + '">').join('') + '</datalist>' +
+      '<datalist id="firmNames">' + IT.FIRMS.filter(f => !IT.isGenericFirm(f)).map(f => '<option value="' + esc(f.name) + '">').join('') + '</datalist>' +
       '<div class="cols2"><label class="f">Stage<input type="text" id="lStage" value="' + esc(l.stage) + '" placeholder="e.g. Vacation scheme video interview"></label><label class="f">Outcome<input type="text" id="lOut" value="' + esc(l.outcome) + '" placeholder="e.g. Awaiting result"></label></div>' +
       '<label class="f">Format<input type="text" id="lFmt" value="' + esc(l.format) + '" placeholder="e.g. AI chat, 30 s thinking, 2 min answers"></label>' +
       '<label class="f">Questions they asked (one per line)<textarea id="lQs" rows="5">' + esc((l.questions || []).join('\n')) + '</textarea></label>' +
@@ -367,7 +370,7 @@
         const s = IT.SUBS[q.sub];
         return '<details class="qitem"><summary><span class="tag">' + esc(s.label) + '</span><span class="qq">' + esc(IT.fillFirm(q.q, firm)) + '</span>' + (seen[q.id] ? '<span class="seen">practised ×' + seen[q.id] + '</span>' : '') + '</summary><div class="qb">' +
           '<div class="cols2"><div class="box good"><h4>Assessors credit</h4><ul>' + s.look.map(x => '<li>' + esc(IT.fillFirm(x, firm)) + '</li>').join('') + '</ul></div><div class="box badl"><h4>Red flags</h4><ul>' + s.traps.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div></div>' +
-          '<div class="cols2"><div class="box"><h4>Strong answer shape</h4><p>' + esc(s.shape) + '</p></div><div class="box"><h4>Follow-ups to expect</h4><ul>' + s.probes.map(x => '<li>' + esc(IT.coach.fill(x, firm.id === 'generic' ? 'this firm' : firm.name, 'that')) + '</li>').join('') + '</ul></div></div>' +
+          '<div class="cols2"><div class="box"><h4>Strong answer shape</h4><p>' + esc(s.shape) + '</p></div><div class="box"><h4>Follow-ups to expect</h4><ul>' + s.probes.map(x => '<li>' + esc(IT.coach.fill(x, IT.firmLabel(firm), 'that')) + '</li>').join('') + '</ul></div></div>' +
           '<div class="row"><button class="btn primary" data-q="' + esc(q.id) + '">Practise with follow-ups</button></div></div></details>';
       }).join('');
       $$('[data-q]').forEach(b => b.addEventListener('click', () => practiseQuestion(b.dataset.q)));
@@ -380,8 +383,8 @@
   pages.firms = function () {
     const notes = S().firmNotes;
     view.innerHTML = '<main class="wrap"><p class="eyebrow">Firms</p><h1 class="page">Who you are practising for</h1>' +
-      '<p class="lede">Each briefing is what the AI interviewer knows about the firm, plus your own research notes. Facts marked "reported" come from press coverage; anything still developing is listed under "check before your interview". Choose "Another firm" on the Practise page for any firm not listed.</p>' +
-      '<div class="firmlist" style="margin-top:16px">' + IT.FIRMS.map(f => '<a class="firmbtn' + (notes[f.id] ? ' has' : '') + '" href="#/firm/' + f.id + '"><b>' + esc(f.name) + '</b><small>' + esc(f.group) + (notes[f.id] ? ' · your notes' : '') + '</small></a>').join('') + '</div></main>';
+      '<p class="lede">' + IT.FIRMS.length + ' firms. Each briefing is what the AI interviewer knows about the firm, plus your own research notes and application. Facts marked "reported" come from press coverage; anything still developing is listed under "check before your interview". Choose "Another firm" on the Practise page for any firm not listed.</p>' +
+      '<div class="firmlist" style="margin-top:16px">' + IT.FIRMS.map(f => '<a class="firmbtn' + (notes[f.id] || IT.application.get(f.id) ? ' has' : '') + '" href="#/firm/' + f.id + '"><b>' + esc(f.name) + '</b><small>' + esc(f.group) + (notes[f.id] ? ' · your notes' : '') + '</small></a>').join('') + '</div></main>';
   };
 
   pages.firm = function (args) {
@@ -389,7 +392,8 @@
     if (!f) { location.hash = '#/firms'; return; }
     const list = (title, arr) => arr && arr.length ? '<div class="box"><h4>' + title + '</h4><ul>' + arr.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>' : '';
     view.innerHTML = '<main class="wrap"><p class="eyebrow"><a href="#/firms">Firms</a> · ' + esc(f.group) + '</p><h1 class="page">' + esc(f.name) + '</h1>' +
-      '<div class="grid2" style="margin-top:12px"><div class="stack">' + list('Known for', f.known) + list('Facts', f.facts) + list('Interview process (as reported)', f.format) +
+      (f.about ? '<p class="lede" style="margin-top:0">' + esc(f.about) + '</p>' : '') +
+      '<div class="grid2" style="margin-top:12px"><div class="stack">' + list('Known for', f.known) + (f.values ? '<div class="box"><h4>Values and what it looks for</h4><p>' + esc(f.values) + '</p></div>' : '') + list('Facts', f.facts) + list('Interview process (as reported)', f.format) +
       (f.style ? '<div class="box"><h4>How the AI interviewer plays this firm</h4><p>' + esc(f.style) + '</p></div>' : '') + list('Firm-specific questions in the bank', f.extra) + list('Check before your interview', f.check) + '</div>' +
       '<div class="stack"><div class="card" id="appCard"></div><div class="card"><h3>Your research notes</h3><p class="small muted" style="margin:0 0 8px">Recent deals, people you met, the firm\'s strategy in your own words. The AI interviewer uses these to ask sharper questions, and the assessor checks your answers against them. Saved as you type.</p><textarea id="fNotes" rows="14" placeholder="e.g. Met a trainee at the open day who said...">' + esc(S().firmNotes[f.id] || '') + '</textarea><p class="small muted" id="fSaved" style="margin:6px 0 0"></p></div>' +
       '<button class="btn primary big" id="fGo">Practise with ' + esc(f.name) + '</button></div></div></main>';

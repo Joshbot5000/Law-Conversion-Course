@@ -14,7 +14,7 @@
 'use strict';
 const path = require('path');
 const root = path.join(__dirname, '..');
-['data/bank.js', 'data/firms.js', 'js/store.js', 'js/coach.js', 'js/ai.js', 'js/application.js', 'js/interview.js'].forEach(f => require(path.join(root, f)));
+['data/legacy.js', 'data/bank.js', 'data/firms.js', 'js/store.js', 'js/coach.js', 'js/ai.js', 'js/application.js', 'js/interview.js'].forEach(f => require(path.join(root, f)));
 const IT = globalThis.IT;
 IT.store.load();
 

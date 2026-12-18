@@ -40,16 +40,33 @@ Double-click "Start_Interview_Trainer_Mac.command". To stop, close the
 Terminal window (or press Ctrl+C in it).
 
 
+COMING FROM LAW INTERVIEW TRAINER 2
+-----------------------------------
+
+This version includes everything from it: all 62 firms (63 with
+Penningtons Manches Cooper), its whole question bank (650 questions in
+total here) and its interview types, plus application upload and Bright
+Apply style interviews.
+
+Your old history is in the "LawInterviewTrainer" folder in your home folder.
+The first time you open this app, the Progress page offers to "Bring them
+in": your interviews, marks, reports and recordings. The old folder is only
+read, never changed, so you can keep or delete it afterwards. (Its
+recordings are played from that folder, so keep it if you want to watch
+them.)
+
+
 GOOD TO KNOW
 ------------
 
 - Use Google Chrome (or Microsoft Edge): they turn your speech into text.
   Without them the app opens in your default browser and you type answers.
-- Your progress, recordings and uploaded applications are saved in Chrome
-  for the address http://127.0.0.1:47321 on this Mac. Nothing is uploaded
-  except what the AI needs (your answers and application text go to Claude).
-- Coming from an older copy of the trainer? In the OLD copy go to
-  Progress > Export backup; in this one go to Progress > Import backup.
+- Your progress and uploaded applications are saved in Chrome, and backed
+  up automatically to the "InterviewTrainer" folder in your home folder
+  (with a dated copy each day). If Chrome's data is ever cleared, the app
+  restores everything from there. New video recordings are kept in Chrome.
+  Nothing is uploaded except what the AI needs (your answers and
+  application text go to Claude).
 - Updating later: replace this folder with the new one. Your progress stays,
   because the address stays the same.
 - Each AI call runs Claude Code locked down: no tools except web search

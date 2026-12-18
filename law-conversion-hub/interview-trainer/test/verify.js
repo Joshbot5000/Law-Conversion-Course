@@ -16,7 +16,7 @@
 'use strict';
 const path = require('path');
 const root = path.join(__dirname, '..');
-['data/bank.js', 'data/firms.js', 'js/store.js', 'js/coach.js', 'js/ai.js', 'js/interview.js'].forEach(f => require(path.join(root, f)));
+['data/legacy.js', 'data/bank.js', 'data/firms.js', 'js/store.js', 'js/coach.js', 'js/ai.js', 'js/interview.js'].forEach(f => require(path.join(root, f)));
 const IT = globalThis.IT;
 
 let failures = 0, checks = 0;
@@ -237,6 +237,24 @@ async function run(opts, answerFn) {
     const loose = await IT.ai._call({ system: 's', messages: [{ role: 'user', content: 'x' }], schema: {} });
     ok(loose.a === 1, 'extracts JSON from surrounding text');
     IT.store.state.settings.apiKey = '';
+  }
+
+  /* ---------------- nothing lost from Law Interview Trainer 2 ---------------- */
+  {
+    ok(IT.LEGACY_FIRMS.length === 62 && IT.FIRMS.length >= 63, 'all firms present: ' + IT.FIRMS.length);
+    IT.LEGACY_FIRMS.forEach(o => {
+      const f = IT.firmById(IT.LEGACY_FIRM_MAP[o.id] || o.id);
+      ok(f, 'old firm present: ' + o.name);
+      if (f) (o.probes || []).forEach(p => ok(f.extra.includes(p), 'old firm question kept for ' + o.name + ': ' + p));
+    });
+    const norm = t => String(t).toLowerCase().replace(/\{firm\}/g, 'firm').replace(/[^a-z0-9]+/g, ' ').trim();
+    const have = new Set(IT.QUESTIONS.map(q => norm(q.q)));
+    let n = 0;
+    IT.LEGACY_QCATS.forEach(c => c.q.forEach(q => { n++; ok(have.has(norm(q)), 'old question kept: ' + q); }));
+    ok(n === 395, 'all 395 old questions checked');
+    IT.LEGACY_QCATS.forEach(c => ok(IT.SUBS[IT.LEGACY_CAT_MAP[c.id]], 'old category mapped: ' + c.id));
+    ['competency', 'motivation', 'strengths', 'scenario'].forEach(id => ok(IT.formatById(id).id === id, 'old interview type present: ' + id));
+    ok(IT.fillFirm('Why {firm}?', IT.firmById('generic_us')) === 'Why this firm?', 'generic firms read as "this firm"');
   }
 
   console.log((failures ? 'FAILED ' + failures : 'All passed') + ' (' + checks + ' checks, ' + IT.QUESTIONS.length + ' questions, ' + IT.FIRMS.length + ' firms)');

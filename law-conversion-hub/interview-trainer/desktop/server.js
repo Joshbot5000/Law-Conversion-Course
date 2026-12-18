@@ -12,6 +12,11 @@
  *   search, for fact checks), none of your MCP servers, settings, hooks or
  *   CLAUDE.md files, an empty temporary folder, and nothing saved.
  *
+ * - Keeps a backup of your progress in ~/InterviewTrainer/backup.json, so
+ *   clearing the browser cannot lose it, and restores it when needed.
+ * - Reads your history from Law Interview Trainer 2 (~/LawInterviewTrainer),
+ *   read-only, so the app can bring it in, and plays its recordings.
+ *
  * Only this computer can reach it, and only the app's own page can use the
  * Claude connection: other websites and other addresses are refused.
  * No dependencies beyond Node.js. Stop it with Ctrl+C or by closing the window.
@@ -31,11 +36,16 @@ const VERSION = '2026.12.18';
 const CLAUDE_TIMEOUT_MS = 240000;
 const MAX_PARALLEL = 3;
 const MAX_BODY = 2 * 1024 * 1024;
+const MAX_BACKUP = 16 * 1024 * 1024;
+const DATA_DIR = process.env.IT_DATA_DIR || path.join(os.homedir(), 'InterviewTrainer');
+const BACKUP_FILE = path.join(DATA_DIR, 'backup.json');
+const LEGACY_DIR = process.env.LIT_DATA_DIR || path.join(os.homedir(), 'LawInterviewTrainer');
+const LEGACY_REC = /^[A-Za-z0-9_-]{1,80}\.(webm|mp4)$/;
 
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json',
-  '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.md': 'text/plain; charset=utf-8'
+  '.webm': 'video/webm', '.mp4': 'video/mp4', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.md': 'text/plain; charset=utf-8'
 };
 
 /* ---------------- finding Claude Code ---------------- */
@@ -173,10 +183,55 @@ function serveStatic(req, res) {
   });
 }
 
-function readBody(req) {
+/* A file, with byte ranges so videos can be scrubbed. */
+function serveRanged(req, res, file) {
+  fs.stat(file, (err, st) => {
+    if (err || !st.isFile()) return send(res, 404, 'Not found', 'text/plain');
+    const type = MIME[path.extname(file).toLowerCase()] || 'application/octet-stream';
+    const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+    if (m && (m[1] || m[2])) {
+      let start = m[1] ? parseInt(m[1], 10) : st.size - parseInt(m[2], 10);
+      let end = m[1] && m[2] ? parseInt(m[2], 10) : st.size - 1;
+      if (isNaN(start) || start < 0) start = 0;
+      if (end >= st.size) end = st.size - 1;
+      if (start > end) { res.writeHead(416, { 'Content-Range': 'bytes */' + st.size }); return res.end(); }
+      res.writeHead(206, { 'Content-Type': type, 'Content-Range': 'bytes ' + start + '-' + end + '/' + st.size, 'Accept-Ranges': 'bytes', 'Content-Length': end - start + 1, 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
+      return fs.createReadStream(file, { start, end }).pipe(res);
+    }
+    res.writeHead(200, { 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Content-Length': st.size, 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
+    fs.createReadStream(file).pipe(res);
+  });
+}
+
+function readJsonFile(file) {
+  for (const f of [file, file + '.bak']) {
+    try { return { data: JSON.parse(fs.readFileSync(f, 'utf8')), mtime: fs.statSync(f).mtimeMs }; } catch (e) { /* try the next */ }
+  }
+  return null;
+}
+
+function writeBackup(text) {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  const tmp = BACKUP_FILE + '.tmp';
+  fs.writeFileSync(tmp, text);
+  if (fs.existsSync(BACKUP_FILE)) {
+    try { fs.copyFileSync(BACKUP_FILE, BACKUP_FILE + '.bak'); } catch (e) { /* ignore */ }
+    // One dated copy a day, the last 14 kept, so nothing can be lost by a bad save.
+    try {
+      const dir = path.join(DATA_DIR, 'daily');
+      fs.mkdirSync(dir, { recursive: true });
+      const day = path.join(dir, 'backup-' + new Date().toISOString().slice(0, 10) + '.json');
+      if (!fs.existsSync(day)) fs.copyFileSync(BACKUP_FILE, day);
+      fs.readdirSync(dir).filter(f => /^backup-\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort().slice(0, -14).forEach(f => fs.unlinkSync(path.join(dir, f)));
+    } catch (e) { /* ignore */ }
+  }
+  fs.renameSync(tmp, BACKUP_FILE);
+}
+
+function readBody(req, limit) {
   return new Promise((resolve, reject) => {
     let size = 0; const chunks = [];
-    req.on('data', c => { size += c.length; if (size > MAX_BODY) { reject(new Error('too large')); req.destroy(); } else chunks.push(c); });
+    req.on('data', c => { size += c.length; if (size > (limit || MAX_BODY)) { reject(new Error('too large')); req.destroy(); } else chunks.push(c); });
     req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
     req.on('error', reject);
   });
@@ -187,6 +242,12 @@ const server = http.createServer(async (req, res) => {
   if (!hostOk(req)) return send(res, 403, { ok: false, error: 'Wrong address.' });
   const url = req.url.split('?')[0];
   if (url === '/api/health') return send(res, 200, { app: 'interview-trainer-desktop', version: VERSION });
+  if (url.startsWith('/legacy-recordings/') && (req.method === 'GET' || req.method === 'HEAD')) {
+    let name = '';
+    try { name = decodeURIComponent(url.slice('/legacy-recordings/'.length)); } catch (e) { /* bad name */ }
+    if (!LEGACY_REC.test(name)) return send(res, 404, 'Not found', 'text/plain');
+    return serveRanged(req, res, path.join(LEGACY_DIR, 'recordings', name));
+  }
   if (url.startsWith('/api/')) {
     // Only the app's own page may use Claude: browsers always send Origin on these
     // requests, and the custom header forces other sites through a preflight we never allow.
@@ -194,6 +255,22 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'OPTIONS') return send(res, 403, { ok: false });
     if ((origin && !ORIGINS.includes(origin)) || req.headers['x-interview-trainer'] !== '1') return send(res, 403, { ok: false, error: 'Not allowed.' });
     if (url === '/api/claude/status' && req.method === 'GET') return send(res, 200, await claudeStatus());
+    if (url === '/api/legacy' && req.method === 'GET') {
+      const r = readJsonFile(path.join(LEGACY_DIR, 'progress.json'));
+      return send(res, 200, r && r.data && Array.isArray(r.data.sessions) ? { found: true, store: r.data, folder: LEGACY_DIR } : { found: false });
+    }
+    if (url === '/api/backup' && req.method === 'GET') {
+      const r = readJsonFile(BACKUP_FILE);
+      return send(res, 200, r && r.data ? { found: true, data: r.data, savedAt: r.mtime, folder: DATA_DIR } : { found: false, folder: DATA_DIR });
+    }
+    if (url === '/api/backup' && req.method === 'PUT') {
+      if (!/^application\/json/.test(req.headers['content-type'] || '')) return send(res, 415, { ok: false, error: 'JSON only.' });
+      let text;
+      try { text = await readBody(req, MAX_BACKUP); const d = JSON.parse(text); if (!d || !Array.isArray(d.sessions)) throw new Error('bad'); }
+      catch (e) { return send(res, 400, { ok: false, error: 'Bad backup.' }); }
+      try { writeBackup(text); return send(res, 200, { ok: true }); }
+      catch (e) { return send(res, 500, { ok: false, error: 'Could not write the backup: ' + e.message }); }
+    }
     if (url === '/api/claude' && req.method === 'POST') {
       if (!/^application\/json/.test(req.headers['content-type'] || '')) return send(res, 415, { ok: false, error: 'JSON only.' });
       let body;
@@ -261,6 +338,8 @@ server.listen(PORT, HOST, async () => {
   if (!st.installed) console.log('  Claude Code was not found: open the app\'s Settings page for the two-step setup.');
   else if (!st.loggedIn) console.log('  Claude Code is installed but not signed in: in Terminal, type claude and sign in.');
   else console.log('  Connected to your Claude account through Claude Code (' + st.version + ').');
+  console.log('  Your progress is also backed up in: ' + DATA_DIR);
+  if (fs.existsSync(path.join(LEGACY_DIR, 'progress.json'))) console.log('  Found your Law Interview Trainer history in ' + LEGACY_DIR + ' (the app offers to bring it in).');
   console.log('  Keep this window open while you practise. Press Ctrl+C or close it to stop.');
   console.log('');
   openWindow(URL_);

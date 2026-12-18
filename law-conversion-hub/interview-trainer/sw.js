@@ -7,7 +7,7 @@
  * runs interviews with offline follow-ups and estimated marks.
  * Bump VERSION whenever any app file changes.
  */
-const VERSION = 'interview-trainer-v3';
+const VERSION = 'interview-trainer-v4';
 const CORE = [
   './',
   'index.html',
@@ -15,6 +15,7 @@ const CORE = [
   'vendor/pdf-6.5.438.min.js',
   'vendor/pdf-6.5.438.worker.min.js',
   'vendor/mammoth-1.13.0.browser.min.js',
+  'data/legacy.js',
   'data/bank.js',
   'data/firms.js',
   'js/store.js',
@@ -23,6 +24,7 @@ const CORE = [
   'js/media.js',
   'js/application.js',
   'js/interview.js',
+  'js/legacy.js',
   'js/app.js',
   'js/app-pages.js',
   'manifest.webmanifest',

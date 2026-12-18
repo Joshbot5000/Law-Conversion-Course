@@ -168,7 +168,7 @@
     const score = s => (/\d/.test(s) ? 3 : 0) + (/[A-Z][a-z]+\s[A-Z]/.test(s.slice(1)) ? 1 : 0) + Math.min(3, s.split(/\s+/).length / 12);
     const firmRe = key && !/^city$/i.test(key) ? new RegExp('\\b' + key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') : null;
     // 1. Why this firm, from what they wrote about the firm.
-    take(s => (firmRe && firmRe.test(s)) && MOTIVE.test(s), s => ({ sub: 'why-firm', anchor: s, text: 'In your application you wrote: "' + shorten(s, 28) + '" Tell me more about that. What exactly drew you to ' + (firm && firm.id !== 'generic' ? firm.name : 'us') + ', and what have you done to find out more?' }));
+    take(s => (firmRe && firmRe.test(s)) && MOTIVE.test(s), s => ({ sub: 'why-firm', anchor: s, text: 'In your application you wrote: "' + shorten(s, 28) + '" Tell me more about that. What exactly drew you to ' + (firm && !firm.generic && firm.id !== 'generic' ? firm.name : 'us') + ', and what have you done to find out more?' }));
     // 2-4. Experiences they described.
     const PROBES = [
       s => 'Your application says: "' + shorten(s, 28) + '" Take me through that in more detail: what did you personally do, and what was the result?',
@@ -183,7 +183,7 @@
     // Fill with general Bright Apply-style prompts.
     const fill = [
       { sub: 'about-you', anchor: '', text: 'What is something important about you that you did not have space to include in your written application?' },
-      { sub: 'news', anchor: '', text: 'Which recent commercial news story have you been following, and how might it affect ' + (firm && firm.id !== 'generic' ? firm.name : 'the firm') + '\'s clients?' },
+      { sub: 'news', anchor: '', text: 'Which recent commercial news story have you been following, and how might it affect ' + (firm && !firm.generic && firm.id !== 'generic' ? firm.name : 'the firm') + '\'s clients?' },
       { sub: 'strengths', anchor: '', text: 'Looking back at your application, which strength do you think you showed most clearly, and where else have you used it?' }
     ];
     for (const f of fill) { if (out.length >= n) break; out.push(f); }

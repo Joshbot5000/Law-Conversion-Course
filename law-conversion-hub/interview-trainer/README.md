@@ -20,8 +20,9 @@ Formats: Bright Apply style (practice question, questions built from your applic
 
 ## Files
 
-- `data/bank.js`: 268 questions in 44 competencies. Each competency has what assessors credit, red flags, the strong answer shape and the follow-ups interviewers use.
-- `data/firms.js`: 27 firm briefings the interviewer plays. Press-reported facts say "reported"; anything still developing is under "check". Your own research notes (Firms page) are added to the briefing.
+- `data/legacy.js`: the firms and questions from Law Interview Trainer 2 (data only), merged in by `data/bank.js` and `data/firms.js`; `js/legacy.js` imports that app's history from `~/LawInterviewTrainer` in the Mac version.
+- `data/bank.js`: 650 questions in 48 competencies. Each competency has what assessors credit, red flags, the strong answer shape and the follow-ups interviewers use.
+- `data/firms.js`: 63 firm briefings the interviewer plays. Press-reported facts say "reported"; anything still developing is under "check". Your own research notes (Firms page) are added to the briefing.
 - `js/interview.js`: runs an interview: plans questions (least-practised first), asks follow-ups (AI, scripted or offline), saves after every answer, and falls back to offline follow-ups if the AI is slow or fails.
 - `js/ai.js`: Claude calls through the official SDK (`vendor/anthropic-sdk-1.3.0.js`, bundled from `@anthropic-ai/sdk` 1.3.0): the interviewer's next move (low effort, fast), fact checks of news claims with live web search, marking (high effort) and the debrief. All return JSON matching a schema.
 - `js/coach.js`: delivery metrics, offline follow-ups and offline estimated marks.

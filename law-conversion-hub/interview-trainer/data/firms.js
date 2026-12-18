@@ -295,6 +295,43 @@
 
   IT.firmById = id => IT.FIRMS.find(f => f.id === id) || null;
 
+  /* Merge in the 62 firms from Law Interview Trainer 2. Firms in both lists keep
+     the briefing above and gain that app's description, values, reported
+     approach and questions; the rest are added as they were. */
+  IT.LEGACY_FIRM_MAP = {
+    clifford_chance: 'cliffordchance', ao_shearman: 'aoshearman', linklaters: 'linklaters', freshfields: 'freshfields', slaughter_and_may: 'slaughter',
+    baker_mckenzie: 'baker', mishcon: 'mishcon', hsf_kramer: 'hsfkramer', hogan_lovells: 'hoganlovells', norton_rose: 'nrf', ashurst: 'ashurst', cms: 'cms',
+    dla_piper: 'dla', eversheds: 'eversheds', pinsent_masons: 'pinsent', macfarlanes: 'macfarlanes', travers_smith: 'travers', bird_bird: 'birdbird',
+    taylor_wessing: 'winstontaylor', osborne_clarke: 'osborne', latham: 'latham', kirkland: 'kirkland', white_case: 'whitecase', irwin_mitchell: 'irwin',
+    bristows: 'bristows', generic_city: 'generic'
+  };
+  (function mergeLegacy() {
+    const uniq = arr => { const seen = new Set(); return arr.filter(x => { const k = String(x).toLowerCase().trim(); if (!k || seen.has(k)) return false; seen.add(k); return true; }); };
+    (IT.LEGACY_FIRMS || []).forEach(o => {
+      const id = IT.LEGACY_FIRM_MAP[o.id] || o.id;
+      const f = IT.firmById(id);
+      const approach = o.style ? ['Reported approach: ' + o.style] : [];
+      if (f) {
+        f.group = o.tier || f.group;
+        if (o.about) f.about = o.about;
+        if (o.values) f.values = o.values;
+        if (o.focus) f.focus = o.focus;
+        f.format = uniq((f.format || []).concat(approach));
+        f.extra = uniq((f.extra || []).concat(o.probes || []));
+      } else {
+        IT.FIRMS.push({
+          id, name: o.name, group: o.tier || 'Other', about: o.about, values: o.values, focus: o.focus,
+          known: String(o.focus || '').replace(/\.$/, '').split(/[;,]\s*/).map(x => x.trim()).filter(Boolean),
+          facts: [], format: approach, style: o.style || '', extra: uniq(o.probes || []), check: [], generic: o.tier === 'Generic'
+        });
+      }
+    });
+    const g = IT.firmById('generic');
+    if (g) g.generic = true;
+    const pen = IT.firmById('penningtons');
+    if (pen) pen.group = 'National';
+  })();
+
   /* Interview formats. */
   IT.FORMATS = [
     { id: 'brightapply', name: 'Bright Apply style (from your application)', blurb: 'Like the AI interviews Bristows, Mishcon and Penningtons use: a practice question, then questions built from the application you uploaded, follow-ups until your answers are specific, and a short video answer at the end.', mains: 4, depth: 3, prep: -1, answer: 0, mix: ['competency', 'motivation', 'firm', 'commercial'] },
@@ -302,6 +339,10 @@
     { id: 'oneway', name: 'One-way video (HireVue style)', blurb: 'A question appears, you get thinking time, then you are recorded against the clock. No retakes, no follow-ups.', mains: 5, depth: 0, prep: 30, answer: 120, mix: ['motivation', 'firm', 'competency', 'commercial', 'strengths'] },
     { id: 'partner', name: 'Partner interview', blurb: 'A conversational final-round interview: motivation, commercial depth, a case study and challenge to your views.', mains: 5, depth: 2, prep: 5, answer: 180, mix: ['firm', 'commercial', 'case', 'competency', 'curveball', 'closing'] },
     { id: 'commercial', name: 'Commercial awareness grill', blurb: 'A news story, then relentless follow-ups: client impact, practice areas, business development, counter-arguments.', mains: 3, depth: 3, prep: 15, answer: 150, mix: ['commercial'] },
+    { id: 'competency', name: 'Competency deep-dive', blurb: 'Past-behaviour questions with probing follow-ups that test whether your examples hold up.', mains: 6, depth: 2, prep: 30, answer: 120, mix: ['competency'] },
+    { id: 'motivation', name: 'Motivation: why law, why this firm', blurb: 'The questions every firm asks, with challenges to anything generic.', mains: 6, depth: 1, prep: 30, answer: 120, mix: ['motivation', 'firm', 'motivation', 'firm', 'strengths', 'closing'] },
+    { id: 'strengths', name: 'Strengths-based interview', blurb: 'Fast, instinctive questions with little time to prepare. Tests the real you.', mains: 8, depth: 1, prep: 10, answer: 60, mix: ['strengths'] },
+    { id: 'scenario', name: 'Scenarios and ethics', blurb: 'Situational judgement, professional conduct dilemmas and mini case studies.', mains: 6, depth: 2, prep: 30, answer: 120, mix: ['ethics', 'case'] },
     { id: 'quickfire', name: 'Quick-fire pressure round', blurb: 'Ten short questions with five seconds to think and sixty seconds to answer. Trains thinking on your feet.', mains: 10, depth: 0, prep: 5, answer: 60, mix: ['strengths', 'curveball', 'motivation', 'competency'] },
     { id: 'replay', name: 'Replay: Mishcon AI interview', blurb: 'The sequence you faced on 9 November 2026: integrity and setbacks, then a news story, its impact on a Mishcon client and on Mishcon\'s business development.', mains: 2, depth: 3, prep: 10, answer: 180, mix: [] }
   ];

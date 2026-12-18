@@ -70,8 +70,9 @@
 
   /* The word that shows a candidate named the firm: "Mishcon", "Baker", "Kirkland". */
   function firmKey(name) {
-    const w = String(name || '').replace(/^A\s+/, '').split(/\s+/)[0] || '';
-    if (!w || /^city$/i.test(w)) return '';
+    if (/^(?:a|an|this|the|our)\s/i.test(String(name || ''))) return '';
+    const w = String(name || '').split(/\s+/)[0] || '';
+    if (!w) return '';
     return w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   }
 
@@ -112,7 +113,8 @@
     }
     const key = firmKey(firmName);
     if (thread.cat === 'firm' && key && !new RegExp('\\b' + key, 'i').test(last.transcript || '')) cands.push('Most of that could apply to any firm. What is specific to ' + firm + '?');
-    const pool = (thread.script || []).concat(cands, shuffle((sub.probes || []).map(p => fill(p, firm, topic)), r));
+    const general = shuffle((IT.LEGACY_FOLLOWUPS || []).map(p => fill(p, firm, topic)), r);
+    const pool = (thread.script || []).concat(cands, shuffle((sub.probes || []).map(p => fill(p, firm, topic)), r), general);
     for (const p of pool) { if (!asked.has(p.toLowerCase())) return p; }
     return 'Is there anything you would add to that answer?';
   }

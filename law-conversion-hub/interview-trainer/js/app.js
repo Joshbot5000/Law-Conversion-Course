@@ -91,9 +91,11 @@
   function firmOptions(sel) {
     const groups = {};
     IT.FIRMS.forEach(f => { (groups[f.group] = groups[f.group] || []).push(f); });
-    const order = ['Generic', 'London independent', 'Magic Circle', 'Global', 'US', 'Transatlantic (formerly Taylor Wessing UK)', 'UK national and international', 'International', 'UK national'];
-    const keys = Object.keys(groups).sort((a, b) => (order.indexOf(a) + 99) % 99 - (order.indexOf(b) + 99) % 99);
-    return keys.map(k => '<optgroup label="' + esc(k.replace(/ \(formerly.*\)/, '')) + '">' + groups[k].map(f => '<option value="' + f.id + '"' + (f.id === sel ? ' selected' : '') + '>' + esc(f.name) + '</option>').join('') + '</optgroup>').join('') +
+    const order = ['Generic', 'Magic Circle', 'Silver Circle', 'US firm', 'International', 'City', 'City / Private wealth', 'National', 'Private client', 'Specialist'];
+    const rank = k => { const i = order.indexOf(k); return i < 0 ? 99 : i; };
+    const keys = Object.keys(groups).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+    keys.forEach(k => { if (k !== 'Generic') groups[k].sort((a, b) => a.name.localeCompare(b.name)); });
+    return keys.map(k => '<optgroup label="' + esc(k) + '">' + groups[k].map(f => '<option value="' + f.id + '"' + (f.id === sel ? ' selected' : '') + '>' + esc(f.name) + '</option>').join('') + '</optgroup>').join('') +
       '<option value="custom"' + (sel === 'custom' ? ' selected' : '') + '>Another firm (type its name)…</option>';
   }
 
@@ -132,6 +134,7 @@
     else if (!IT.ai.available()) warn.push('<div class="notice">The AI interviewer is off, so follow-ups come from the question bank and scores are estimates. <a href="#/settings">' + (br.desktop ? 'Connect your Claude account' : 'Add your Claude API key') + '</a> for follow-ups built from your own words and assessor-standard marking.</div>');
     if (!sup.stt) warn.push('<div class="notice">This browser cannot turn speech into text, so you will type your answers. Use <b>Chrome</b> or <b>Edge</b> on your laptop to speak them.</div>');
     if (!sup.secure) warn.push('<div class="notice bad">This page is not running from a secure address, so the camera and microphone are blocked. Open the published site (https) or run it from localhost.</div>');
+    if (legacyBanner()) warn.unshift(legacyBanner());
     if (!store.persistent) warn.push('<div class="notice bad">This browser is not letting the app save (private window or blocked storage). Your progress will be lost when you close it.</div>');
     view.innerHTML = '<main class="wrap">' +
       '<div class="grid2"><div>' +
@@ -235,7 +238,7 @@
   const APP_ACCEPT = '.pdf,.docx,.doc,.html,.htm,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/html,text/plain';
   function appRowHtml(firm) {
     if (!firm) return '';
-    if (firm.id === 'generic') return '<div class="approw">To be questioned on your written application, choose the firm you applied to (or "Another firm").</div>';
+    if (IT.isGenericFirm(firm)) return '<div class="approw">To be questioned on your written application, choose the firm you applied to (or "Another firm").</div>';
     const a = IT.application.get(firm.id);
     const link = IT.firmById(firm.id) ? ' · <a href="#/firm/' + esc(firm.id) + '">View or edit the text</a>' : '';
     return a
@@ -717,6 +720,7 @@
     const rec = S().sessions.find(s => s.id === id);
     if (!rec) return null;
     if (force) rec.threads.forEach(t => { if (t.grade && t.grade.source !== 'ai') t.grade = null; });
+    if (force && rec.summary && rec.summary.source === 'legacy') rec.legacySummary = rec.summary;
     const job = { id, progress: { done: 0, total: 1, label: 'Starting' }, error: null, listeners: new Set() };
     jobs[id] = job;
     job.promise = IT.markSession(rec, ctxFor(rec), store, IT.ai, pr => { job.progress = pr; job.listeners.forEach(fn => fn(pr)); })
@@ -728,18 +732,58 @@
   IT.markingJob = id => jobs[id] || null;
 
   /* Shared with app-pages.js */
-  IT.ui = { appRowHtml, uploadApplication, APP_ACCEPT, $, $$, esc, view, fmtTime, fmtDate, fmtDateTime, plural, dayKey, overlay, closeOverlay, toast, pages, route, aiPill, setCleanup: fn => { cleanup = fn; }, ctxFor, streak, firmOptions, setupPrefs, savePrefs };
+  IT.ui = { legacyBanner, appRowHtml, uploadApplication, APP_ACCEPT, $, $$, esc, view, fmtTime, fmtDate, fmtDateTime, plural, dayKey, overlay, closeOverlay, toast, pages, route, aiPill, setCleanup: fn => { cleanup = fn; }, ctxFor, streak, firmOptions, setupPrefs, savePrefs };
 
   // Voices load late in Chrome; the settings page refreshes its list when they arrive.
   if (window.speechSynthesis) { try { window.speechSynthesis.getVoices(); window.speechSynthesis.onvoiceschanged = () => { if (IT.ui.refreshVoices) IT.ui.refreshVoices(); }; } catch (e) { /* ignore */ } }
   window.addEventListener('load', () => { if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {}); });
+  /* ---------------- the Mac app: backup on disk and old history ---------------- */
+  const HELPER = { 'x-interview-trainer': '1' };
+  async function helperGet(u) {
+    try { const r = await fetch(u, { headers: HELPER, cache: 'no-store' }); return r.ok ? await r.json() : null; } catch (e) { return null; }
+  }
+  let backupTimer = 0, backupOn = false;
+  async function pushBackup() {
+    try { await fetch('/api/backup', { method: 'PUT', headers: Object.assign({ 'content-type': 'application/json' }, HELPER), body: JSON.stringify(store.exportData()) }); } catch (e) { /* the helper may have stopped */ }
+  }
+  async function desktopSync() {
+    // 1. If this browser has no interviews but the Mac backup does, restore them.
+    const bk = await helperGet('/api/backup');
+    if (bk && bk.found && bk.data && Array.isArray(bk.data.sessions) && bk.data.sessions.length && !S().sessions.length) {
+      try { store.importData(bk.data); toast('Restored ' + plural(bk.data.sessions.length, 'interview') + ' from the backup on your Mac.', 'ok'); } catch (e) { /* ignore */ }
+    }
+    // 2. Offer the history from Law Interview Trainer 2.
+    const lg = await helperGet('/api/legacy');
+    if (lg && lg.found && !S().legacyImported) {
+      const n = IT.legacy.countIn(lg.store);
+      if (n) IT.legacyOffer = { store: lg.store, count: n, folder: lg.folder };
+    }
+    // 3. Keep the Mac backup up to date from now on.
+    if (!backupOn) { backupOn = true; store.onSave(() => { clearTimeout(backupTimer); backupTimer = setTimeout(pushBackup, 1500); }); }
+    await pushBackup();
+  }
+  function legacyBanner() {
+    const o = IT.legacyOffer;
+    if (!o || S().legacyImported) return '';
+    return '<div class="notice ok" style="margin-bottom:14px">Found <b>' + plural(o.count, 'interview') + '</b> from your previous Law Interview Trainer, with their marks, reports and recordings. <button class="btn primary small" id="legacyImport" style="min-height:0;padding:5px 12px;margin-left:6px">Bring them in</button></div>';
+  }
+  document.addEventListener('click', e => {
+    if (!e.target || e.target.id !== 'legacyImport' || !IT.legacyOffer) return;
+    const n = IT.legacy.importInto(S(), IT.legacyOffer.store);
+    IT.legacyOffer = null;
+    store.save();
+    toast('Brought in ' + plural(n, 'interview') + ' from Law Interview Trainer.', 'ok');
+    if (location.hash === '#/progress') route(); else location.hash = '#/progress';
+  });
+
   // Start once part two has registered its pages, then look for the Mac helper.
   IT.boot = () => {
     route();
-    IT.ai.detectBridge().then(b => {
+    IT.ai.detectBridge().then(async b => {
       aiPill();
+      if (b.desktop) await desktopSync();
       const h = location.hash.replace(/^#\/?/, '').split('/')[0];
-      if (b.desktop && !room && (h === '' || h === 'settings')) route();
+      if (b.desktop && !room && (h === '' || h === 'settings' || h === 'progress')) route();
     });
   };
 })();
