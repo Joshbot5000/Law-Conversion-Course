@@ -15,7 +15,7 @@
   const DEFAULTS = () => ({
     v: 1,
     settings: {
-      apiKey: '', model: 'claude-opus-5-5', factCheck: true,
+      apiKey: '', model: 'claude-opus-5-5', provider: 'subscription', subModel: 'default', factCheck: true,
       voice: true, voiceName: '', camera: true, record: true, answerMode: 'speak',
       harshness: 'tough', feedback: 'end', breathe: false
     },

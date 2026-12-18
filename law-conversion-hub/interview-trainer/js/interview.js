@@ -167,6 +167,7 @@
         id: this.store.uid('s'), started: this.started, ended: null, status: 'in-progress',
         firmId: this.firm.id, firmName: this.firm.name, formatId: this.format.id, formatName: this.format.name,
         harshness: this.harshness, aiInterviewer: !this.aiOff, model: this.store.state.settings.model,
+        provider: this.ai && this.ai.provider ? this.ai.provider() : null,
         threads: this.threads, summary: null, cost: null,
         application: this.application ? { name: appRec && this.application === appRec.text ? appRec.name : 'Application', words: (this.application.match(/\S+/g) || []).length } : null
       };

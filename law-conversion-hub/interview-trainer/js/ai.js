@@ -27,10 +27,83 @@
     constructor(code, message, cause) { super(message); this.code = code; this.cause = cause; }
   }
 
+  /* ---------------- the Mac app: your Claude subscription ----------------
+   * When the app is opened by the Mac launcher (desktop/server.js), AI calls go
+   * to that local helper, which runs Claude Code signed in with your Claude
+   * account. No API key is needed and nothing extra is charged. */
+  const SUB_MODELS = [
+    { id: 'default', name: 'Your plan\'s default model', note: 'Recommended' },
+    { id: 'opus', name: 'Opus', note: 'Strongest, uses more of your plan\'s limits' },
+    { id: 'sonnet', name: 'Sonnet', note: 'Faster, uses less of your limits' }
+  ];
+  IT.SUB_MODELS = SUB_MODELS;
+  const bridge = { state: 'none', desktop: false, info: null, version: null };
+  const BRIDGE_HEADERS = { 'x-interview-trainer': '1' };
+
+  async function fetchJson(url, opts, ms) {
+    const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    const t = setTimeout(() => { if (ctrl) ctrl.abort(); }, ms || 5000);
+    try {
+      const r = await g.fetch(url, Object.assign({ cache: 'no-store', signal: ctrl && ctrl.signal }, opts || {}));
+      if (!r.ok) return null;
+      return await r.json();
+    } finally { clearTimeout(t); }
+  }
+
+  /* Find out whether the Mac helper is running and Claude Code is signed in. */
+  async function detectBridge() {
+    if (!g.fetch || !g.location || !/^https?:$/.test(g.location.protocol)) return bridge;
+    try {
+      const h = await fetchJson('/api/health', {}, 2500);
+      if (!h || h.app !== 'interview-trainer-desktop') { bridge.state = 'none'; bridge.desktop = false; return bridge; }
+      bridge.desktop = true; bridge.version = h.version;
+      bridge.state = 'checking';
+      const st = await fetchJson('/api/claude/status', { headers: BRIDGE_HEADERS }, 30000);
+      bridge.info = st;
+      bridge.state = !st ? 'error' : !st.installed ? 'not-installed' : !st.loggedIn ? 'not-signed-in' : 'ready';
+    } catch (e) { bridge.state = bridge.desktop ? 'error' : 'none'; }
+    return bridge;
+  }
+
+  function usingSubscription() { return bridge.state === 'ready' && settings().provider !== 'apikey'; }
+  function provider() { return usingSubscription() ? 'subscription' : (settings().apiKey ? 'apikey' : 'none'); }
+
+  const BRIDGE_CODES = { 'not-logged-in': 'auth', 'not-installed': 'no-key', model: 'not-found', rate: 'rate', timeout: 'timeout', busy: 'busy', offline: 'offline', 'bad-request': 'bad-request' };
+  async function bridgeCall(opts) {
+    const prompt = opts.messages.map(m => typeof m.content === 'string' ? m.content : '').join('\n\n');
+    const ctrl = new AbortController();
+    const timeout = opts.timeout || 120000;
+    const timer = setTimeout(() => ctrl.abort(), timeout + 5000);
+    const onAbort = () => ctrl.abort();
+    if (opts.signal) { if (opts.signal.aborted) ctrl.abort(); else opts.signal.addEventListener('abort', onAbort); }
+    let out;
+    try {
+      const r = await g.fetch('/api/claude', {
+        method: 'POST', headers: Object.assign({ 'content-type': 'application/json' }, BRIDGE_HEADERS), signal: ctrl.signal,
+        body: JSON.stringify({ system: opts.system, prompt, schema: opts.schema || null, webSearch: !!opts.tools, effort: opts.effort || 'medium', model: settings().subModel || 'default', timeoutMs: timeout })
+      });
+      out = await r.json();
+    } catch (e) {
+      if (opts.signal && opts.signal.aborted) throw new AIError('aborted', 'Cancelled.', e);
+      if (ctrl.signal.aborted) throw new AIError('timeout', 'Claude took too long to reply.', e);
+      throw new AIError('offline', 'The Interview Trainer helper stopped. Open it again from the launcher.', e);
+    } finally { clearTimeout(timer); if (opts.signal) opts.signal.removeEventListener('abort', onAbort); }
+    meter.calls++;
+    if (!out || !out.ok) throw new AIError(BRIDGE_CODES[out && out.code] || 'api', (out && out.error) || 'Claude Code returned an error.');
+    if (!opts.schema) return String(out.text || '').trim();
+    if (out.structured && typeof out.structured === 'object') return out.structured;
+    const text = String(out.text || '');
+    try { return JSON.parse(text); } catch (e) {
+      const m = text.match(/\{[\s\S]*\}/);
+      if (m) { try { return JSON.parse(m[0]); } catch (e2) { /* fall through */ } }
+      throw new AIError('bad-json', 'Claude\'s reply could not be read.');
+    }
+  }
+
   /* ---------------- client and metering ---------------- */
   let client = null, clientKey = '';
   function settings() { return IT.store.state.settings; }
-  function available() { return !!(settings().apiKey && g.AnthropicSDK); }
+  function available() { return usingSubscription() || !!(settings().apiKey && g.AnthropicSDK); }
   function getClient() {
     const key = settings().apiKey;
     if (!key) throw new AIError('no-key', 'Add your Claude API key in Settings to switch on the AI interviewer and marking.');
@@ -79,6 +152,7 @@
   }
 
   async function call(opts) {
+    if (usingSubscription()) return bridgeCall(opts);
     const c = getClient();
     const model = settings().model || IT.MODELS[0].id;
     const body = {
@@ -114,6 +188,7 @@
   }
 
   async function test() {
+    if (usingSubscription()) return true;
     const c = getClient();
     try { await c.models.retrieve(settings().model || IT.MODELS[0].id, {}, { timeout: 20000, maxRetries: 1 }); return true; }
     catch (e) { throw friendly(e); }
@@ -350,5 +425,5 @@
     return out;
   }
 
-  IT.ai = { available, planFromApplication, applicationBlock, test, nextMove, factCheck, grade, summarise, meter, costOf, criteriaFor, friendly, AIError, _call: call };
+  IT.ai = { bridge, detectBridge, usingSubscription, provider, available, planFromApplication, applicationBlock, test, nextMove, factCheck, grade, summarise, meter, costOf, criteriaFor, friendly, AIError, _call: call };
 })(typeof window !== 'undefined' ? window : globalThis);

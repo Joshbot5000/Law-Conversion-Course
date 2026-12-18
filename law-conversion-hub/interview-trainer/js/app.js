@@ -48,7 +48,9 @@
 
   function aiPill() {
     const p = $('#aiPill');
-    if (IT.ai.available()) { const m = IT.MODELS.find(x => x.id === S().settings.model) || IT.MODELS[0]; p.className = 'aipill on'; p.textContent = 'AI on · ' + m.name.replace('Claude ', ''); p.title = 'The AI interviewer and marking are on.'; }
+    if (IT.ai.usingSubscription()) { p.className = 'aipill on'; p.textContent = 'AI on · your Claude plan'; p.title = 'AI runs on your Claude subscription through Claude Code.'; }
+    else if (IT.ai.bridge.state === 'checking') { p.className = 'aipill off'; p.textContent = 'Connecting to Claude…'; p.title = ''; }
+    else if (IT.ai.available()) { const m = IT.MODELS.find(x => x.id === S().settings.model) || IT.MODELS[0]; p.className = 'aipill on'; p.textContent = 'AI on · ' + m.name.replace('Claude ', ''); p.title = 'The AI interviewer and marking are on.'; }
     else { p.className = 'aipill off'; p.textContent = 'AI off'; p.title = 'Add an API key in Settings for AI follow-ups and marking.'; }
   }
 
@@ -124,7 +126,10 @@
     const fmtBtns = IT.FORMATS.map(f => '<button type="button" class="fmt' + (f.id === 'replay' ? ' replay' : '') + '" data-fmt="' + f.id + '" aria-pressed="' + (f.id === p.formatId) + '"><b>' + esc(f.name) + '</b><span>' + esc(f.blurb) + '</span></button>').join('');
     const cats = Object.keys(IT.CATS).map(k => '<option value="' + k + '"' + (p.focus === k ? ' selected' : '') + '>' + esc(IT.CATS[k].label) + '</option>').join('');
     const warn = [];
-    if (!IT.ai.available()) warn.push('<div class="notice">The AI interviewer is off, so follow-ups come from the question bank and scores are estimates. <a href="#/settings">Add your Claude API key</a> for follow-ups built from your own words and assessor-standard marking.</div>');
+    const br = IT.ai.bridge;
+    if (br.desktop && br.state === 'not-installed') warn.push('<div class="notice">Connect your Claude account to switch on the AI interviewer: <a href="#/settings">two quick steps in Settings</a>. Until then, follow-ups come from the question bank and scores are estimates.</div>');
+    else if (br.desktop && br.state === 'not-signed-in') warn.push('<div class="notice">Claude Code is installed but not signed in. Open Terminal, type <b>claude</b> and sign in with your Claude account, then <a href="#/settings">check again in Settings</a>.</div>');
+    else if (!IT.ai.available()) warn.push('<div class="notice">The AI interviewer is off, so follow-ups come from the question bank and scores are estimates. <a href="#/settings">' + (br.desktop ? 'Connect your Claude account' : 'Add your Claude API key') + '</a> for follow-ups built from your own words and assessor-standard marking.</div>');
     if (!sup.stt) warn.push('<div class="notice">This browser cannot turn speech into text, so you will type your answers. Use <b>Chrome</b> or <b>Edge</b> on your laptop to speak them.</div>');
     if (!sup.secure) warn.push('<div class="notice bad">This page is not running from a secure address, so the camera and microphone are blocked. Open the published site (https) or run it from localhost.</div>');
     if (!store.persistent) warn.push('<div class="notice bad">This browser is not letting the app save (private window or blocked storage). Your progress will be lost when you close it.</div>');
@@ -728,6 +733,13 @@
   // Voices load late in Chrome; the settings page refreshes its list when they arrive.
   if (window.speechSynthesis) { try { window.speechSynthesis.getVoices(); window.speechSynthesis.onvoiceschanged = () => { if (IT.ui.refreshVoices) IT.ui.refreshVoices(); }; } catch (e) { /* ignore */ } }
   window.addEventListener('load', () => { if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {}); });
-  // Start once part two has registered its pages.
-  IT.boot = route;
+  // Start once part two has registered its pages, then look for the Mac helper.
+  IT.boot = () => {
+    route();
+    IT.ai.detectBridge().then(b => {
+      aiPill();
+      const h = location.hash.replace(/^#\/?/, '').split('/')[0];
+      if (b.desktop && !room && (h === '' || h === 'settings')) route();
+    });
+  };
 })();

@@ -82,7 +82,7 @@
     const urls = [];
     const threads = rec.threads.filter(t => t.turns.length && !t.practice);
     const practice = rec.threads.filter(t => t.turns.length && t.practice);
-    const cost = rec.cost && rec.cost.usd != null ? ' · AI cost about $' + rec.cost.usd.toFixed(2) : '';
+    const cost = rec.provider === 'subscription' ? ' · used your Claude subscription' : (rec.cost && rec.cost.usd != null ? ' · AI cost about $' + rec.cost.usd.toFixed(2) : '');
     let html = '<main class="wrap">' +
       '<p class="eyebrow">' + esc(fmtDateTime(rec.started)) + ' · ' + esc({ standard: 'Standard', tough: 'Tough', brutal: 'Brutal' }[rec.harshness] || '') + ' pressure</p>' +
       '<h1 class="page">' + esc(rec.formatName) + ' · ' + esc(rec.firmName) + '</h1>' +
@@ -454,11 +454,23 @@
     const st = S().settings;
     const pr = S().profile;
     const sup = IT.media.support();
-    const costs = S().sessions.filter(s => s.cost && s.cost.usd != null).map(s => s.cost.usd);
+    const costs = S().sessions.filter(s => s.provider !== 'subscription' && s.cost && s.cost.usd != null).map(s => s.cost.usd);
+    const br = IT.ai.bridge;
+    const subStatus = {
+      ready: '<div class="notice ok">Connected to your Claude account through Claude Code' + (br.info && br.info.version ? ' (' + esc(br.info.version) + ')' : '') + '. No API key needed: interviews count towards your plan\'s usage limits, with nothing extra to pay.' + (br.info && br.info.apiKeyInUse ? ' <b>Note:</b> Claude Code is signed in with an API key, not your subscription. To use your subscription, type <b>claude</b> in Terminal, then <b>/login</b>, and choose your Claude account.' : '') + '</div>',
+      'not-signed-in': '<div class="notice">Claude Code is installed but not signed in. Open <b>Terminal</b>, type <b>claude</b>, press Return and sign in with your Claude account (Pro or Max). Then click Check again.</div>',
+      'not-installed': '<div class="notice">Two steps, once only:<ol style="margin:8px 0 0;padding-left:1.3em"><li>Open <b>Terminal</b> (press Cmd+Space, type Terminal), paste this line and press Return:<br><code class="kbd" style="user-select:all">curl -fsSL https://claude.ai/install.sh | bash</code></li><li>When it finishes, type <b>claude</b>, press Return, and sign in with your Claude account (Pro or Max).</li></ol><p style="margin:8px 0 0">Then click Check again.</p></div>',
+      checking: '<div class="notice info">Checking for Claude Code…</div>',
+      error: '<div class="notice bad">The helper could not check Claude Code. Close the Terminal window and open the app again from the launcher.</div>'
+    }[br.state] || '';
+    const subCard = br.desktop ? '<div class="card"><h3>Your Claude subscription</h3><p class="small" style="margin:0 0 10px">The Mac app runs the interviewer and marking through Claude Code, signed in with your Claude account.</p>' + subStatus +
+      '<div class="row" style="margin-top:10px"><button class="btn" id="recheck">Check again</button></div>' +
+      '<label class="f" style="margin-top:12px">Use<select id="provider"><option value="subscription"' + (st.provider !== 'apikey' ? ' selected' : '') + '>My Claude subscription (no API key)</option><option value="apikey"' + (st.provider === 'apikey' ? ' selected' : '') + '>An API key instead (pay per use)</option></select></label>' +
+      '<label class="f" style="margin-top:12px">Model<select id="subModel">' + IT.SUB_MODELS.map(m => '<option value="' + m.id + '"' + ((st.subModel || 'default') === m.id ? ' selected' : '') + '>' + esc(m.name + ' · ' + m.note) + '</option>').join('') + '</select></label></div>' : '';
     const avgCost = costs.length ? costs.reduce((a, b) => a + b, 0) / costs.length : null;
     view.innerHTML = '<main class="wrap"><p class="eyebrow">Settings</p><h1 class="page">Settings</h1>' +
-      '<div class="grid2" style="margin-top:14px"><div class="stack">' +
-      '<div class="card"><h3>AI interviewer and marking</h3>' +
+      '<div class="grid2" style="margin-top:14px"><div class="stack">' + subCard +
+      '<div class="card"' + (br.desktop && st.provider !== 'apikey' ? ' hidden' : '') + '><h3>' + (br.desktop ? 'API key (only if you chose it above)' : 'AI interviewer and marking') + '</h3>' +
       '<p class="small" style="margin:0 0 10px">The AI uses Claude through your own Anthropic API key. Get one at <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a> (sign up, add a little credit under Billing, then create a key). The key is stored only in this browser and sent only to Anthropic.</p>' +
       '<label class="f">API key<div class="row" style="flex-wrap:nowrap"><input type="password" id="key" value="' + esc(st.apiKey) + '" placeholder="sk-ant-..." autocomplete="off" spellcheck="false"><button class="btn" id="showKey" type="button">Show</button></div></label>' +
       '<div class="row" style="margin-top:10px"><button class="btn primary" id="saveKey">Save and test</button>' + (st.apiKey ? '<button class="btn danger" id="clearKey">Remove key</button>' : '') + '<span class="small" id="keyMsg"></span></div>' +
@@ -482,6 +494,12 @@
       '<div class="row"><button class="btn" id="delClips">Delete all recordings</button><button class="btn danger" id="reset">Reset everything</button></div></div>' +
       '</div></div></main>';
 
+    const rc = $('#recheck');
+    if (rc) rc.addEventListener('click', async () => { rc.disabled = true; rc.textContent = 'Checking…'; await IT.ai.detectBridge(); IT.ui.aiPill(); route(); });
+    const pv = $('#provider');
+    if (pv) pv.addEventListener('change', () => { st.provider = pv.value; store.save(); IT.ui.aiPill(); route(); });
+    const sm = $('#subModel');
+    if (sm) sm.addEventListener('change', () => { st.subModel = sm.value; store.save(); });
     const key = $('#key');
     $('#showKey').addEventListener('click', () => { key.type = key.type === 'password' ? 'text' : 'password'; $('#showKey').textContent = key.type === 'password' ? 'Show' : 'Hide'; });
     $('#saveKey').addEventListener('click', async () => {

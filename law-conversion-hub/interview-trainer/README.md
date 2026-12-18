@@ -14,6 +14,10 @@ Open it in **Chrome or Edge on your laptop** (from the published revision hub, o
 
 Formats: Bright Apply style (practice question, questions built from your application, untimed follow-ups, a one-minute video answer at the end), AI adaptive interview (Mishcon style), one-way video (HireVue style), partner interview, commercial awareness grill, quick-fire pressure round, and a replay of the Mishcon AI interview of 9 November 2026. Pressure can be Standard, Tough or Brutal.
 
+## Mac download (uses your Claude subscription)
+
+`desktop/` holds the Mac version: `Start_Interview_Trainer_Mac.command` (downloads Node.js on first run if needed), `server.js` (serves the app at http://127.0.0.1:47321, opens a Chrome or Edge window, and runs each AI step through Claude Code signed in with your Claude account, locked down: no tools except web search for fact checks, none of your settings, MCP servers or history) and `README.txt`. Build the zip with `python3 desktop/build.py <output-folder>`. In the Mac version the app finds the helper by itself; no API key is needed.
+
 ## Files
 
 - `data/bank.js`: 268 questions in 44 competencies. Each competency has what assessors credit, red flags, the strong answer shape and the follow-ups interviewers use.
@@ -33,5 +37,7 @@ From `law-conversion-hub`, serve the folder: `python3 -m http.server 8765`. Then
 - `node test/smoke.js`: every page in light and dark mode at laptop and phone widths, with no console errors or horizontal scrolling.
 - `node test/e2e.js`: full interviews in Chromium with a fake camera and microphone, simulated speech recognition and a simulated Claude API.
 - `node test/verify-application.js` and `node test/e2e-application.js`: reading real PDF, Word and HTML applications (`test/fixtures`, built by `make.py`), and the Bright Apply format with and without AI.
+
+- `node test/desktop.js`: builds the Mac zip, unzips it and tests the packaged helper with a stand-in Claude Code (`test/fake-claude.js`): security, locked-down calls, errors, and a full Bright Apply interview through your subscription with no API key.
 
 The browser tests need Playwright.

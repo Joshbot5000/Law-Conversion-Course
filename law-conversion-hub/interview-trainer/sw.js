@@ -7,7 +7,7 @@
  * runs interviews with offline follow-ups and estimated marks.
  * Bump VERSION whenever any app file changes.
  */
-const VERSION = 'interview-trainer-v2';
+const VERSION = 'interview-trainer-v3';
 const CORE = [
   './',
   'index.html',
