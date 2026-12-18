@@ -254,6 +254,39 @@
       check: ['Current assessment stages']
     },
     {
+      id: 'penningtons', name: 'Penningtons Manches Cooper', group: 'UK national and international',
+      known: ['Private client and private wealth', 'Real estate', 'Commercial disputes', 'Corporate and commercial', 'Shipping, marine and international trade', 'Family', 'Technology and life sciences', 'Employment and immigration'],
+      facts: [
+        'Formed in 2022 when Penningtons Manches combined with Thomas Cooper, a firm known for shipping and international trade work.',
+        'Advises both businesses and private individuals; UK offices in London, Basingstoke, Birmingham, Cambridge, Guildford, Oxford and Reading, and international offices in Antibes, Madrid, Paris, Piraeus and Singapore (as listed by the firm).',
+        'Training contract of four six-month seats; a third-party guide reports about 12 training contract places and 24 vacation scheme places a year (may be out of date).'
+      ],
+      format: [
+        'The firm\'s careers page describes a video interview on Bright Apply, an AI-powered platform, where candidates talk about why they want to join.',
+        'Vacation scheme route (reported): online application, a virtual assessment centre (a written assessment, an interview with an associate and a role-play exercise), then a final training contract interview with the Early Careers team and a partner that includes a presentation on a legal case study.',
+        'Spring and Summer 2027 vacation scheme applications opened on 12 October 2026, with assessment centres between January and March (firm careers page).'
+      ],
+      style: 'Friendly and people-focused. Interested in why a candidate wants a full-service firm that serves both businesses and private clients, with offices outside London, and in genuine interest in its sectors rather than generic City ambitions.',
+      extra: ['Penningtons advises both businesses and private individuals. Which side of that work interests you more, and why?', 'Why a full-service firm with regional and international offices rather than a City-only firm?', 'The combination with Thomas Cooper added shipping and international trade expertise. How might current disruption to global trade affect those clients?', 'What have you found out about training at Penningtons Manches Cooper, and why does it suit you?'],
+      check: ['Current vacation scheme and Bright Apply stage details on penningtonslaw.com', 'Recent deals, cases and sector news']
+    },
+    {
+      id: 'bristows', name: 'Bristows', group: 'London independent',
+      known: ['Intellectual property (patents, trade marks, copyright) and IP litigation', 'Technology, data protection and privacy', 'Life sciences', 'Commercial disputes', 'Corporate', 'Regulatory', 'Real estate'],
+      facts: [
+        'London firm specialising in intellectual property, technology and life sciences work.',
+        'Reported for the 2029 intake: recruits directly to the training contract with no vacation scheme, offering IP and STEM workshops instead; applications closed on 3 January 2027.',
+        'Reported: a mix of three- and six-month seats (usually five or six), with one seat guaranteed in IP litigation, and an intake of about ten trainees a year.',
+        'Reported: a science degree is not required, although many trainees have technical degrees or PhDs.'
+      ],
+      format: [
+        'From the firm\'s invitation: a chat-based interview through Bright Apply. The AI conducts a personalised interview based on your application about your experiences, motivations and interest in Bristows. You speak naturally, as in an in-person interview, and Bright Apply records and transcribes your answers.'
+      ],
+      style: 'Curious, precise and technical. Interested in genuine enthusiasm for IP, technology and science, in how innovation creates legal work, and in why the candidate wants a specialist firm rather than a full-service one.',
+      extra: ['Why a specialist IP and technology firm rather than a full-service firm?', 'Tell me about a technology or scientific development you find interesting, and the IP questions it raises.', 'How is AI creating new intellectual property and data protection issues for technology clients?', 'What appeals to you about contentious IP work, such as patent litigation?'],
+      check: ['Current training contract dates and interview stages on bristows.com', 'Recent IP cases and technology work']
+    },
+    {
       id: 'generic', name: 'A City law firm', group: 'Generic',
       known: ['Corporate', 'Finance', 'Disputes', 'Real estate'], facts: [], format: ['A typical one-way video interview: a question on screen, 30 seconds to prepare, two to three minutes to answer, no retakes.'],
       style: 'A neutral, professional graduate recruitment interviewer.', extra: [], check: []
@@ -264,6 +297,7 @@
 
   /* Interview formats. */
   IT.FORMATS = [
+    { id: 'brightapply', name: 'Bright Apply style (from your application)', blurb: 'Like the AI interviews Bristows, Mishcon and Penningtons use: a practice question, then questions built from the application you uploaded, follow-ups until your answers are specific, and a short video answer at the end.', mains: 4, depth: 3, prep: -1, answer: 0, mix: ['competency', 'motivation', 'firm', 'commercial'] },
     { id: 'adaptive', name: 'AI adaptive interview', blurb: 'Like Mishcon\'s AI interview: it builds follow-ups from what you say, keeps probing vague answers, and pivots from your answers to new themes.', mains: 4, depth: 3, prep: 10, answer: 180, mix: ['competency', 'motivation', 'commercial', 'firm', 'strengths'] },
     { id: 'oneway', name: 'One-way video (HireVue style)', blurb: 'A question appears, you get thinking time, then you are recorded against the clock. No retakes, no follow-ups.', mains: 5, depth: 0, prep: 30, answer: 120, mix: ['motivation', 'firm', 'competency', 'commercial', 'strengths'] },
     { id: 'partner', name: 'Partner interview', blurb: 'A conversational final-round interview: motivation, commercial depth, a case study and challenge to your views.', mains: 5, depth: 2, prep: 5, answer: 180, mix: ['firm', 'commercial', 'case', 'competency', 'curveball', 'closing'] },

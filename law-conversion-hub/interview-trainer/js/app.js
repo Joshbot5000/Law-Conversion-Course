@@ -138,6 +138,7 @@
       '<label class="f">Firm<select id="firm">' + firmOptions(p.firmId) + '</select></label>' +
       '<label class="f" id="customWrap"' + (p.firmId === 'custom' ? '' : ' hidden') + '>Firm name<input type="text" id="customFirm" value="' + esc(p.customFirm) + '" placeholder="e.g. Stephenson Harwood" maxlength="80"></label>' +
       '</div>' +
+      '<div id="appRow"></div>' +
       '<h3 style="margin:16px 0 8px">Format</h3><div class="formats">' + fmtBtns + '</div>' +
       '<div class="opts">' +
       '<label class="f">Main questions<select id="length">' + [1, 2, 3, 4, 5, 6, 8, 10, 12].map(n => '<option' + (n === +p.length ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label>' +
@@ -177,13 +178,25 @@
     const note = () => {
       const f = IT.formatById(read().formatId);
       const d = +$('#depth').value;
+      const r0 = read();
+      const fm = r0.firmId === 'custom' ? (r0.customFirm ? IT.resolveFirm('custom', r0.customFirm) : null) : IT.firmById(r0.firmId);
+      const hasApp = !!(fm && IT.application.get(fm.id));
       $('#fmtNote').textContent = (f.id === 'replay' ? 'Replays the questions in the order you faced them, with the firm set to Mishcon de Reya. ' : '') +
+        (f.id === 'brightapply' ? (hasApp ? 'Starts with an unmarked practice question, then questions built from your application, untimed with follow-ups, and a video answer at the end (1 minute to prepare, 1 minute to answer). ' : 'Upload your application above first: without it the questions come from the bank, not from what you wrote. ') : '') +
+        (f.id !== 'brightapply' && hasApp && IT.ai.available() ? 'The interviewer has your application and may ask about it. ' : '') +
         (d && !IT.ai.available() ? 'Without an API key, follow-ups come from the bank and from keywords in your answer. ' : '') +
         (d ? 'Up to ' + plural(d, 'follow-up') + ' per question, chosen from your answer. ' : 'No follow-ups: one question, one answer, like a one-way video interview. ');
       $('#length').disabled = f.id === 'replay';
     };
-    $('#firm').addEventListener('change', () => { $('#customWrap').hidden = $('#firm').value !== 'custom'; savePrefs(read()); });
-    $('#customFirm').addEventListener('input', () => savePrefs(read()));
+    const drawApp = () => {
+      const r = read();
+      const firm = r.firmId === 'custom' ? (r.customFirm ? IT.resolveFirm('custom', r.customFirm) : null) : IT.firmById(r.firmId);
+      $('#appRow').innerHTML = appRowHtml(firm);
+      const inp = $('#appRow input[type=file]');
+      if (inp) inp.addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (f && await uploadApplication(f, firm)) { drawApp(); note(); } });
+    };
+    $('#firm').addEventListener('change', () => { $('#customWrap').hidden = $('#firm').value !== 'custom'; savePrefs(read()); drawApp(); note(); });
+    $('#customFirm').addEventListener('input', () => { savePrefs(read()); drawApp(); });
     $$('.fmt').forEach(b => b.addEventListener('click', () => {
       $$('.fmt').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
       const f = IT.formatById(b.dataset.fmt);
@@ -192,7 +205,7 @@
       $('#prep').value = String(f.prep);
       $('#answer').value = String(f.answer);
       if (f.id === 'replay') { $('#firm').value = 'mishcon'; $('#customWrap').hidden = true; $('#focus').value = ''; }
-      savePrefs(read()); note();
+      savePrefs(read()); note(); drawApp();
     }));
     ['length', 'depth', 'prep', 'answer', 'focus'].forEach(id => $('#' + id).addEventListener('change', () => { savePrefs(read()); note(); }));
     $('#harsh').addEventListener('change', () => { st.harshness = $('#harsh').value; store.save(); });
@@ -203,6 +216,7 @@
     tog('tType', v => { st.answerMode = v ? 'type' : 'speak'; });
     tog('tEach', v => { st.feedback = v ? 'each' : 'end'; });
     tog('tBreathe', v => { st.breathe = v; });
+    drawApp();
     note();
     $('#go').addEventListener('click', () => {
       const r = read();
@@ -212,6 +226,30 @@
     });
   };
 
+  /* The "your application" row on the Practise page. */
+  const APP_ACCEPT = '.pdf,.docx,.doc,.html,.htm,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/html,text/plain';
+  function appRowHtml(firm) {
+    if (!firm) return '';
+    if (firm.id === 'generic') return '<div class="approw">To be questioned on your written application, choose the firm you applied to (or "Another firm").</div>';
+    const a = IT.application.get(firm.id);
+    const link = IT.firmById(firm.id) ? ' · <a href="#/firm/' + esc(firm.id) + '">View or edit the text</a>' : '';
+    return a
+      ? '<div class="approw ok"><span>Your application to <b>' + esc(firm.name) + '</b>: ' + esc(a.name) + ' (' + a.words + ' words)</span><label class="linkbtn">Replace<input type="file" accept="' + APP_ACCEPT + '" hidden></label>' + link + '</div>'
+      : '<div class="approw"><span>No application uploaded for <b>' + esc(firm.name) + '</b>. Upload the one you sent (PDF, Word or HTML) and the interviewer will question you on what you wrote.</span><label class="btn">Upload application<input type="file" accept="' + APP_ACCEPT + '" hidden></label></div>';
+  }
+
+  /* Read a file and save it as the application for a firm. Resolves true on success. */
+  async function uploadApplication(file, firm) {
+    if (!firm) return false;
+    toast('Reading ' + file.name + '…', 'info');
+    try {
+      const r = await IT.application.read(file);
+      if (!IT.application.set(firm.id, r)) { toast('The application was read but could not be saved: this browser is blocking storage.', 'bad'); return false; }
+      toast('Read ' + r.words + ' words from ' + r.name + (r.truncated ? ' (cut to the first ' + IT.application.MAX_CHARS.toLocaleString() + ' characters)' : '') + '. Check the text on the firm\'s page if anything looks wrong.', 'ok');
+      return true;
+    } catch (e) { toast(e.message || 'That file could not be read.', 'bad'); return false; }
+  }
+
   function startInterview(cfg) {
     const st = S().settings;
     const sup = IT.media.support();
@@ -220,7 +258,8 @@
       firmId: cfg.formatId === 'replay' ? 'mishcon' : cfg.firmId, customFirm: cfg.customFirm, formatId: cfg.formatId,
       length: cfg.formatId === 'replay' ? undefined : cfg.length, depth: cfg.depth, prep: cfg.prep, answer: cfg.answer, focus: cfg.focus || '',
       qids: cfg.qids, customQs: cfg.customQs,
-      harshness: st.harshness, camera: st.camera, record: st.record && sup.recorder, voice: st.voice && sup.tts,
+      // Bright Apply ends with a video answer, so the camera is on for it.
+      harshness: st.harshness, camera: st.camera || cfg.formatId === 'brightapply', record: (st.record || cfg.formatId === 'brightapply') && sup.recorder, voice: st.voice && sup.tts,
       mode: st.answerMode === 'type' || !sup.stt ? 'type' : 'speak', feedback: st.feedback, breathe: st.breathe, formatName: fmt.name
     });
     if (location.hash === '#/interview') route(); else location.hash = '#/interview';
@@ -283,6 +322,8 @@
         '<div><span class="st ' + (c.record ? 'y' : 'w') + '">' + (c.record ? 'On' : 'Off') + '</span><span>Recording your answers' + (c.record ? ' (saved on this device only)' : '') + '</span></div>' +
         '<div><span class="st ' + (c.voice ? 'y' : 'w') + '">' + (c.voice ? 'On' : 'Off') + '</span><span>Interviewer reads questions aloud ' + (c.voice ? '<button class="btn ghost small" id="testVoice" style="min-height:0;padding:2px 6px">Test</button>' : '') + '</span></div>' +
         '<div><span class="st ' + (ai ? 'y' : 'w') + '">' + (ai ? 'On' : 'Off') + '</span><span>' + (ai ? 'AI interviewer and marking' : 'AI off: bank follow-ups and estimated scores') + '</span></div>' +
+        (this.iv.application ? '<div><span class="st y">Yes</span><span>Your application' + (this.iv.record.application ? ' (' + esc(this.iv.record.application.name) + ', ' + this.iv.record.application.words + ' words)' : '') + (ai ? ': the interviewer will ask about it' : ': questions are taken from it') + '</span></div>'
+          : (this.iv.format.id === 'brightapply' ? '<div><span class="st w">No</span><span>No application uploaded for this firm, so questions come from the bank</span></div>' : '')) +
         '</div>' +
         (c.mode === 'speak' ? '<div class="live empty" id="testLive" data-empty="Your words will appear here as you speak…"></div>' : '') +
         '<div id="readyMsg"></div>' +
@@ -379,7 +420,7 @@
     }
 
     flushNotices() {
-      while (this.noticesShown < this.iv.notices.length) this.notes.push({ msg: this.iv.notices[this.noticesShown++], kind: '' });
+      while (this.noticesShown < this.iv.notices.length) { const m = this.iv.notices[this.noticesShown++]; this.notes.push({ msg: m, kind: /^Practice complete/.test(m) ? 'ok' : '' }); }
     }
 
     async ask(q) {
@@ -525,12 +566,12 @@
 
     async coachFeedback(i) {
       const t = this.iv.threads[i];
-      if (!t || !t.turns.length) return;
+      if (!t || !t.turns.length || t.practice) return; // practice is never marked
       this.phase = 'feedback';
       const box = overlay('<p class="eyebrow">Feedback</p><h2 style="font-family:var(--f-display);font-size:1.25rem">' + esc(t.turns[0].q) + '</h2><div class="row" style="margin-top:14px"><span class="phase" style="background:var(--sunk)"><span class="spin"></span> Marking this answer…</span></div>');
       let g;
       try {
-        if (IT.ai.available() && t.turns.some(x => x.transcript)) { g = await IT.ai.grade({ firm: this.iv.firm, format: this.iv.format, harshness: this.iv.harshness }, t, null); g._final = true; }
+        if (IT.ai.available() && t.turns.some(x => x.transcript)) { g = await IT.ai.grade(this.iv.ctx(), t, null); g._final = true; }
         else g = IT.coach.grade(t, this.iv.firm.name);
       } catch (e) { g = IT.coach.grade(t, this.iv.firm.name); g.error = 'AI marking failed (' + e.message + '). This is the offline estimate.'; }
       t.grade = g;
@@ -552,11 +593,12 @@
       const q = this.q;
       const ph = this.phase;
       if (ph === 'waiting' || !q) {
-        this.panel(this.who(false) + '<div class="phase"><span class="spin"></span>' + (this.iv.threads.length ? 'The interviewer is considering your answer…' : 'Preparing your first question…') + '</div>' + this.notesHtml());
+        const first = this.iv.threads.length ? 'The interviewer is considering your answer…' : (this.iv.format.id === 'brightapply' && this.iv.application && !this.iv.aiOff ? 'Reading your application and preparing your questions…' : 'Preparing your first question…');
+        this.panel(this.who(false) + '<div class="phase"><span class="spin"></span>' + first + '</div>' + this.notesHtml());
         return;
       }
       const head = this.who(ph === 'speaking') +
-        '<div class="qmeta"><span class="chip' + (q.kind === 'follow' ? ' follow' : '') + '">' + (q.kind === 'follow' ? 'Follow-up' : 'Question ' + q.number + ' of ' + q.total) + '</span><span>' + esc(q.label || '') + '</span></div>' +
+        '<div class="qmeta"><span class="chip' + (q.kind === 'follow' ? ' follow' : q.practice ? ' practice' : q.video ? ' video' : '') + '">' + (q.kind === 'follow' ? 'Follow-up' : q.practice ? 'Practice · not marked' : q.video ? 'Video question' : 'Question ' + q.number + ' of ' + (q.total - (this.iv.plan.some(p => p.video) ? 1 : 0))) + '</span><span>' + esc(q.practice || q.video ? '' : q.label || '') + '</span></div>' +
         '<div class="qtext" id="qtext">' + esc(q.text) + '</div>';
       let body = '';
       if (ph === 'speaking') body = '<div class="phase"><span class="spin"></span>The interviewer is asking…</div><div class="row"><button class="btn" id="skipVoice">Skip to answering</button></div>';
@@ -662,7 +704,8 @@
   const jobs = {};
   function ctxFor(rec) {
     const firm = rec.firmId && rec.firmId.indexOf('custom-') === 0 ? IT.resolveFirm('custom', rec.firmName) : (IT.firmById(rec.firmId) || IT.resolveFirm('custom', rec.firmName));
-    return { firm, format: IT.formatById(rec.formatId), harshness: rec.harshness || 'tough' };
+    const app = IT.application.get(firm.id);
+    return { firm, format: IT.formatById(rec.formatId), harshness: rec.harshness || 'tough', application: rec.application && app ? app.text : null };
   }
   IT.startMarking = function (id, force) {
     if (jobs[id] && !force) return jobs[id];
@@ -680,7 +723,7 @@
   IT.markingJob = id => jobs[id] || null;
 
   /* Shared with app-pages.js */
-  IT.ui = { $, $$, esc, view, fmtTime, fmtDate, fmtDateTime, plural, dayKey, overlay, closeOverlay, toast, pages, route, aiPill, setCleanup: fn => { cleanup = fn; }, ctxFor, streak, firmOptions, setupPrefs, savePrefs };
+  IT.ui = { appRowHtml, uploadApplication, APP_ACCEPT, $, $$, esc, view, fmtTime, fmtDate, fmtDateTime, plural, dayKey, overlay, closeOverlay, toast, pages, route, aiPill, setCleanup: fn => { cleanup = fn; }, ctxFor, streak, firmOptions, setupPrefs, savePrefs };
 
   // Voices load late in Chrome; the settings page refreshes its list when they arrive.
   if (window.speechSynthesis) { try { window.speechSynthesis.getVoices(); window.speechSynthesis.onvoiceschanged = () => { if (IT.ui.refreshVoices) IT.ui.refreshVoices(); }; } catch (e) { /* ignore */ } }

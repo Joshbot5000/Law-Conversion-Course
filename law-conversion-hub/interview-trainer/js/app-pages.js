@@ -80,12 +80,13 @@
     const sum = rec.summary || {};
     const ai = sum.source === 'ai';
     const urls = [];
-    const threads = rec.threads.filter(t => t.turns.length);
+    const threads = rec.threads.filter(t => t.turns.length && !t.practice);
+    const practice = rec.threads.filter(t => t.turns.length && t.practice);
     const cost = rec.cost && rec.cost.usd != null ? ' · AI cost about $' + rec.cost.usd.toFixed(2) : '';
     let html = '<main class="wrap">' +
       '<p class="eyebrow">' + esc(fmtDateTime(rec.started)) + ' · ' + esc({ standard: 'Standard', tough: 'Tough', brutal: 'Brutal' }[rec.harshness] || '') + ' pressure</p>' +
       '<h1 class="page">' + esc(rec.formatName) + ' · ' + esc(rec.firmName) + '</h1>' +
-      '<p class="muted small" style="margin:0 0 16px">' + plural(threads.length, 'question') + ', ' + plural(allTurns(rec).length - threads.length, 'follow-up') + ' · ' + (rec.aiInterviewer ? 'AI interviewer' : 'offline interviewer') + ' · ' + (ai ? 'marked by AI' : 'estimated without AI') + esc(cost) + '</p>' +
+      '<p class="muted small" style="margin:0 0 16px">' + (rec.application ? 'Based on your application (' + esc(rec.application.name) + ') · ' : '') + plural(threads.length, 'question') + ', ' + plural(threads.reduce((a, t) => a + t.turns.length - 1, 0), 'follow-up') + ' · ' + (rec.aiInterviewer ? 'AI interviewer' : 'offline interviewer') + ' · ' + (ai ? 'marked by AI' : 'estimated without AI') + esc(cost) + '</p>' +
       '<div class="card"><div class="verdict"><div class="score ' + scoreClass(sum.overall) + '"><div><b>' + (sum.overall || '–') + '</b><small>out of 5</small></div></div>' +
       '<div><span class="vtag ' + esc(sum.verdict) + '">' + esc(sum.verdict || '') + '</span><p style="margin:8px 0 6px;font-weight:600">' + esc(sum.readiness || '') + '</p><p style="margin:0">' + esc(sum.summary || '') + '</p></div></div>' +
       (sum.errors && sum.errors.length ? '<div class="notice" style="margin-top:12px">Some steps fell back to the offline estimate: ' + esc(sum.errors.slice(0, 3).join(' · ')) + '</div>' : '') +
@@ -124,6 +125,7 @@
         (IT.qById(t.qid) ? '<div class="row"><button class="btn" data-again="' + esc(t.qid) + '">Practise this question again</button></div>' : '') +
         '</div></details>';
     });
+    if (practice.length) html += '<details class="thread"><summary><span class="tscore">–</span><span><span class="small muted">Practice round · not marked</span><br><span class="tq">' + esc(practice[0].turns[0].q) + '</span></span><span></span></summary><div class="tbody">' + practice.map(t => t.turns.map((tu, j) => turnHtml(tu, j, null)).join('')).join('') + '</div></details>';
     html += '<div class="row noprint" style="margin-top:20px"><a class="btn primary" href="#/">New interview</a><button class="btn" id="print">Print or save as PDF</button><button class="btn danger" id="del">Delete this interview</button></div></main>';
     view.innerHTML = html;
 
@@ -389,11 +391,43 @@
     view.innerHTML = '<main class="wrap"><p class="eyebrow"><a href="#/firms">Firms</a> · ' + esc(f.group) + '</p><h1 class="page">' + esc(f.name) + '</h1>' +
       '<div class="grid2" style="margin-top:12px"><div class="stack">' + list('Known for', f.known) + list('Facts', f.facts) + list('Interview process (as reported)', f.format) +
       (f.style ? '<div class="box"><h4>How the AI interviewer plays this firm</h4><p>' + esc(f.style) + '</p></div>' : '') + list('Firm-specific questions in the bank', f.extra) + list('Check before your interview', f.check) + '</div>' +
-      '<div class="stack"><div class="card"><h3>Your research notes</h3><p class="small muted" style="margin:0 0 8px">Recent deals, people you met, the firm\'s strategy in your own words. The AI interviewer uses these to ask sharper questions, and the assessor checks your answers against them. Saved as you type.</p><textarea id="fNotes" rows="14" placeholder="e.g. Met a trainee at the open day who said...">' + esc(S().firmNotes[f.id] || '') + '</textarea><p class="small muted" id="fSaved" style="margin:6px 0 0"></p></div>' +
+      '<div class="stack"><div class="card" id="appCard"></div><div class="card"><h3>Your research notes</h3><p class="small muted" style="margin:0 0 8px">Recent deals, people you met, the firm\'s strategy in your own words. The AI interviewer uses these to ask sharper questions, and the assessor checks your answers against them. Saved as you type.</p><textarea id="fNotes" rows="14" placeholder="e.g. Met a trainee at the open day who said...">' + esc(S().firmNotes[f.id] || '') + '</textarea><p class="small muted" id="fSaved" style="margin:6px 0 0"></p></div>' +
       '<button class="btn primary big" id="fGo">Practise with ' + esc(f.name) + '</button></div></div></main>';
+    const drawApp = () => {
+      const a = IT.application.get(f.id);
+      const card = $('#appCard');
+      card.innerHTML = '<h3>Your application to ' + esc(f.name) + '</h3>' +
+        '<p class="small muted" style="margin:0 0 10px">Upload the application you sent (PDF, Word .docx or HTML). The text is read on this device. The interviewer then questions you on what you wrote, as Bright Apply does, and the assessor checks your answers go beyond it.</p>' +
+        '<div class="row"><label class="btn' + (a ? '' : ' primary') + '">' + (a ? 'Replace file' : 'Upload application') + '<input type="file" id="appFile" accept="' + IT.ui.APP_ACCEPT + '" hidden></label>' +
+        (a ? '<span class="small"><b>' + esc(a.name) + '</b> · ' + a.words + ' words</span><button class="btn danger" id="appDel">Remove</button>' : '') + '</div>' +
+        '<label class="f" style="margin-top:12px">' + (a ? 'Extracted text (correct anything that was read wrongly; saved as you type)' : 'Or paste the text of your application') + '<textarea id="appText" class="apptext" placeholder="Paste your application answers here…">' + esc(a ? a.text : '') + '</textarea></label><p class="small muted" id="appSaved" style="margin:6px 0 0"></p>';
+      $('#appFile').addEventListener('change', async e => { const file = e.target.files[0]; e.target.value = ''; if (file && await IT.ui.uploadApplication(file, f)) drawApp(); });
+      const del = $('#appDel');
+      if (del) del.addEventListener('click', () => { if (!confirm('Remove your application for ' + f.name + '?')) return; IT.application.remove(f.id); drawApp(); });
+      let at = 0;
+      $('#appText').addEventListener('input', e => {
+        clearTimeout(at);
+        at = setTimeout(() => {
+          const v = e.target.value.trim();
+          const cur = IT.application.get(f.id);
+          if (!v) { if (cur) IT.application.remove(f.id); $('#appSaved').textContent = 'Cleared.'; return; }
+          IT.application.set(f.id, { name: cur ? cur.name : 'Pasted text', kind: cur ? cur.kind : 'text', text: v });
+          $('#appSaved').textContent = 'Saved · ' + IT.application.words(v) + ' words.';
+        }, 500);
+      });
+    };
+    drawApp();
     let t = 0;
     $('#fNotes').addEventListener('input', e => { clearTimeout(t); t = setTimeout(() => { S().firmNotes[f.id] = e.target.value; store.save(); $('#fSaved').textContent = 'Saved.'; }, 400); });
-    IT.ui.setCleanup(() => { clearTimeout(t); const ta = $('#fNotes'); if (ta) { S().firmNotes[f.id] = ta.value; store.save(); } });
+    IT.ui.setCleanup(() => {
+      clearTimeout(t);
+      const ta = $('#fNotes'); if (ta) { S().firmNotes[f.id] = ta.value; store.save(); }
+      const at = $('#appText');
+      if (at) {
+        const v = at.value.trim(); const cur = IT.application.get(f.id);
+        if (v && (!cur || cur.text !== IT.application.clean(v))) IT.application.set(f.id, { name: cur ? cur.name : 'Pasted text', kind: cur ? cur.kind : 'text', text: v });
+      }
+    });
     $('#fGo').addEventListener('click', () => { const p = IT.ui.setupPrefs(); p.firmId = f.id; if (p.formatId === 'replay') p.formatId = 'adaptive'; IT.ui.savePrefs(p); location.hash = '#/'; });
   };
 
@@ -408,7 +442,7 @@
       '<div class="card"><h3>5. Why this firm: the two-fact test</h3><p>Give two reasons that are true of this firm and not of its closest competitor, each with evidence: a deal you followed, a sector strategy, a person you met, a training feature. Link each to your own story. If a reason would work for any firm, the assessor discounts it.</p></div>' +
       '</div><div>' +
       '<div class="card"><h3>How you are marked</h3><ul>' + IT.SCALE.map(s => '<li><b>' + s.n + ' ' + esc(s.label) + ':</b> ' + esc(s.text) + '</li>').join('') + '</ul><p class="small muted">Firms score each answer against set criteria (typically motivation, commercial awareness and competencies), then compare notes. This app uses the same approach with the criteria shown in each report.</p></div>' +
-      '<div class="card"><h3>AI interviews like Mishcon\'s</h3><ul><li>The AI keeps probing until it has enough detail. Longer, specific answers (with names, numbers, your own role and the result) mean fewer follow-ups.</li><li>It builds questions from your application, so know every line of it.</li><li>Expect pivots from one theme to the next. Each answer can become the next question.</li><li>It is untimed, but do not ramble: answer, give evidence, stop.</li></ul></div>' +
+      '<div class="card"><h3>Bright Apply interviews (Bristows, Mishcon, Penningtons)</h3><ul><li>Everyone gets a practice question first. Use it to check your microphone and settle your pace; it is not marked.</li><li>The AI keeps probing until it has enough detail. Longer, specific answers (with names, numbers, your own role and the result) mean fewer follow-ups.</li><li>It builds questions from your application, so know every line of it, and add something new each time: the firm already has what you wrote. Upload your application on the firm\'s page to practise exactly this.</li><li>There may be a short video question at the end, often with one minute to prepare and one minute to answer.</li><li>Expect pivots from one theme to the next. Each answer can become the next question.</li><li>It is untimed, but do not ramble: answer, give evidence, stop.</li></ul></div>' +
       '<div class="card"><h3>One-way video technique</h3><ul><li>Camera at eye level, light in front of you, plain background.</li><li>Look at the lens when you make your key point.</li><li>Speak at about 140-160 words a minute; the app measures this.</li><li>Use your thinking time to choose a structure, not to write a script.</li><li>Finish with a clear final line rather than trailing off; it is fine to stop before the clock.</li></ul></div>' +
       '<div class="card"><h3>Nerves</h3><ul><li>Use the one-minute settle-in before each interview (box breathing: 4 in, 4 hold, 4 out, 4 hold).</li><li>Reframe: a racing heart is your body preparing to perform. Say "I am excited", not "I am calm".</li><li>Exposure works: ten unpredictable interviews make the eleventh feel ordinary. Use Brutal pressure in practice so the real thing feels easier.</li></ul></div>' +
       '<div class="card"><h3>A weekly plan</h3><ul><li><b>Mon:</b> AI adaptive interview, then redo your weakest answer.</li><li><b>Tue:</b> Read three business stories; run a Commercial awareness grill on one.</li><li><b>Wed:</b> Quick-fire pressure round.</li><li><b>Thu:</b> Partner interview for your target firm, with your research notes added.</li><li><b>Fri:</b> One-way video round; watch your recordings back.</li><li><b>Weekend:</b> Review Progress and update your eight stories.</li></ul></div>' +

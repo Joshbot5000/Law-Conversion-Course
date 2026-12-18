@@ -21,6 +21,7 @@
     },
     profile: { name: '', stage: '', education: '', experience: '', achievements: '', targets: '', extra: '' },
     firmNotes: {},
+    applications: {},
     sessions: [],
     log: [],
     seen: {},
@@ -36,6 +37,7 @@
     out.settings = Object.assign({}, base.settings, saved.settings || {});
     out.profile = Object.assign({}, base.profile, saved.profile || {});
     out.firmNotes = Object.assign({}, saved.firmNotes || {});
+    out.applications = Object.assign({}, saved.applications || {});
     out.sessions = Array.isArray(saved.sessions) ? saved.sessions : [];
     out.log = Array.isArray(saved.log) ? saved.log : [];
     out.seen = Object.assign({}, saved.seen || {});
@@ -137,6 +139,8 @@
     if (!obj || typeof obj !== 'object' || !Array.isArray(obj.sessions)) throw new Error('That file is not an Interview Trainer backup.');
     const key = state.settings.apiKey;
     const next = merge(DEFAULTS(), obj);
+    next.applications = Object.assign({}, state.applications, next.applications);
+    next.firmNotes = Object.assign({}, state.firmNotes, next.firmNotes);
     next.settings.apiKey = key;
     next.seeded = true;
     // Keep sessions from both, newest first, no duplicates.

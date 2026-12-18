@@ -7,17 +7,21 @@
  * runs interviews with offline follow-ups and estimated marks.
  * Bump VERSION whenever any app file changes.
  */
-const VERSION = 'interview-trainer-v1';
+const VERSION = 'interview-trainer-v2';
 const CORE = [
   './',
   'index.html',
   'vendor/anthropic-sdk-1.3.0.js',
+  'vendor/pdf-6.5.438.min.js',
+  'vendor/pdf-6.5.438.worker.min.js',
+  'vendor/mammoth-1.13.0.browser.min.js',
   'data/bank.js',
   'data/firms.js',
   'js/store.js',
   'js/coach.js',
   'js/ai.js',
   'js/media.js',
+  'js/application.js',
   'js/interview.js',
   'js/app.js',
   'js/app-pages.js',

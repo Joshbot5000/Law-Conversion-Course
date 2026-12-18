@@ -62,6 +62,8 @@
       return o.customQs.map((text, i) => { const sub = guessSub(text); return { qid: 'own-' + i + '-' + String(text).toLowerCase().replace(/[^a-z]+/g, '').slice(0, 24), sub, cat: IT.SUBS[sub].cat, text: fillFirm(text, firm), label: (IT.SUBS[sub] || {}).label, script: [], offlineScript: [] }; });
     }
 
+    if (fmt.id === 'brightapply') return brightApplyPlan(o);
+
     if (fmt.id === 'replay') {
       return IT.REPLAY.map((r, i) => {
         const q = IT.qById(r.qid);
@@ -113,6 +115,27 @@
     return plan;
   }
 
+  const PRACTICE_TEXT = 'This is a practice question to help you get used to the interview, so your answer will not be marked. Tell me a little about yourself and what you are doing at the moment.';
+  const VIDEO_TEXT = 'For the final question, please record a short video answer. You have one minute to prepare and one minute to answer. Why do you want to train at {firm}, and what would you bring to the firm?';
+
+  /* A question taken from (or planned around) the candidate's application. */
+  function fromTopic(t, i, source) {
+    const sub = IT.SUBS[t.sub] ? t.sub : 'about-you';
+    return { qid: 'app-' + i + '-' + String(t.text).toLowerCase().replace(/[^a-z]+/g, '').slice(0, 20), sub, cat: IT.SUBS[sub].cat, text: t.text, label: 'From your application · ' + IT.SUBS[sub].label, anchor: t.anchor || '', source: source || 'application', script: [], offlineScript: [] };
+  }
+
+  /* Bright Apply: practice question, questions from the application, then a short video answer. */
+  function brightApplyPlan(o) {
+    const fmt = o.format;
+    const n = Math.max(1, Math.min(8, o.length || fmt.mains));
+    const practice = { qid: 'practice', sub: 'about-you', cat: 'motivation', text: PRACTICE_TEXT, label: 'Practice round', practice: true, depth: 0, script: [], offlineScript: [] };
+    let middle;
+    if (o.application) middle = IT.application.topics(o.application, o.firm, n, o.rng).map((t, i) => fromTopic(t, i));
+    else middle = buildPlan(Object.assign({}, o, { format: Object.assign({}, IT.formatById('adaptive'), { mix: fmt.mix }), length: n }));
+    const video = { qid: 'video-why-firm', sub: 'why-firm', cat: 'firm', text: fillFirm(VIDEO_TEXT, o.firm), label: 'Video question', video: true, prep: 60, answer: 60, depth: 0, script: [], offlineScript: [] };
+    return [practice].concat(middle, [video]);
+  }
+
   class Interview {
     constructor(o) {
       this.o = o;
@@ -126,11 +149,14 @@
       this.depth = Math.max(0, Math.min(5, o.depth != null ? o.depth : this.format.depth + (brutal && this.format.depth ? 1 : 0)));
       this.prep = o.prep != null ? o.prep : (brutal ? Math.floor(this.format.prep / 2) : this.format.prep);
       this.limit = o.answer != null ? o.answer : this.format.answer;
-      this.plan = buildPlan({ firm: this.firm, format: this.format, length: o.length, focus: o.focus, qids: o.qids, customQs: o.customQs, seen: this.store.state.seen, rng: this.rng });
+      const appRec = (this.store.state.applications || {})[this.firm.id];
+      this.application = o.application !== undefined ? o.application : (appRec && appRec.text) || null;
+      this.plan = buildPlan({ firm: this.firm, format: this.format, length: o.length, focus: o.focus, qids: o.qids, customQs: o.customQs, application: this.application, seen: this.store.state.seen, rng: this.rng });
       this.threads = [];
       this.mainIndex = -1;
       this.pending = null;
       this.aiTimeout = o.aiTimeout || AI_MOVE_TIMEOUT;
+      this.aiPlanTimeout = o.aiPlanTimeout || 60000;
       this.aiFailures = 0;
       this.aiOff = !this.useAI();
       this.notices = [];
@@ -141,37 +167,74 @@
         id: this.store.uid('s'), started: this.started, ended: null, status: 'in-progress',
         firmId: this.firm.id, firmName: this.firm.name, formatId: this.format.id, formatName: this.format.name,
         harshness: this.harshness, aiInterviewer: !this.aiOff, model: this.store.state.settings.model,
-        threads: this.threads, summary: null, cost: null
+        threads: this.threads, summary: null, cost: null,
+        application: this.application ? { name: appRec && this.application === appRec.text ? appRec.name : 'Application', words: (this.application.match(/\S+/g) || []).length } : null
       };
+    }
+
+    /* Bright Apply with AI: plan the questions around the application before the first question. */
+    async prepare() {
+      if (this.prepared) return;
+      this.prepared = true;
+      const custom = (this.o.qids && this.o.qids.length) || (this.o.customQs && this.o.customQs.length);
+      if (this.format.id !== 'brightapply' || !this.application || this.aiOff || custom || !this.ai.planFromApplication) return;
+      const count = Math.max(1, this.plan.length - 2);
+      try {
+        const out = await this._withTimeout(signal => this.ai.planFromApplication({ firm: this.firm, format: this.format, harshness: this.harshness, application: this.application, count }, signal), this.aiPlanTimeout);
+        if (this.done) return;
+        const topics = (out && out.topics || []).filter(t => t && String(t.question || '').trim()).slice(0, count)
+          .map((t, i) => fromTopic({ sub: t.sub, text: String(t.question).trim(), anchor: t.anchor }, i, 'ai'));
+        if (topics.length) this.plan.splice(1, this.plan.length - 2, ...topics);
+        const vq = String(out && out.video_question || '').trim();
+        if (vq) this.plan[this.plan.length - 1].text = vq;
+      } catch (e) {
+        if (this.done) return;
+        this.notices.push('Could not plan questions from your application with AI (' + ((e && e.message) || 'error') + '). Using questions taken straight from your application instead.');
+      }
     }
 
     useAI() { return !!(this.ai && this.ai.available && this.ai.available() && this.o.useAI !== false); }
 
-    ctx() { return { firm: this.firm, format: this.format, harshness: this.harshness }; }
+    ctx() { return { firm: this.firm, format: this.format, harshness: this.harshness, application: this.application }; }
 
     /* The question being asked now. */
     get current() { return this.pending; }
 
     _ask(kind, text, extra) {
       const thread = this.threads[this.threads.length - 1];
-      this.pending = Object.assign({ kind, text, threadIndex: this.threads.length - 1, turnIndex: thread ? thread.turns.length : 0, limit: this.limit, prep: kind === 'main' ? this.prep : Math.min(this.prep, 10), label: thread ? thread.label : '', number: this.threads.length, total: this.plan.length }, extra || {});
+      const prep = thread && thread.prep != null ? thread.prep : this.prep;
+      const practiceCount = this.plan.filter(p => p.practice).length;
+      this.pending = Object.assign({
+        kind, text, threadIndex: this.threads.length - 1, turnIndex: thread ? thread.turns.length : 0,
+        limit: thread && thread.limit != null ? thread.limit : this.limit, prep: kind === 'main' ? prep : Math.min(prep, 10),
+        label: thread ? thread.label : '', practice: !!(thread && thread.practice), video: !!(thread && thread.video),
+        number: this.threads.length - practiceCount, total: this.plan.length - practiceCount
+      }, extra || {});
       return this.pending;
     }
 
     _startMain(text, source) {
       this.mainIndex++;
       const p = this.plan[this.mainIndex];
+      const prev = this.threads[this.threads.length - 1];
+      if (prev && prev.practice) this.notices.push('Practice complete. The interview starts now, and every answer from here is marked.');
       const thread = { qid: p.qid, sub: p.sub, cat: p.cat, label: p.label, script: p.script.slice(), offlineScript: p.offlineScript.slice(), turns: [], grade: null };
+      if (p.depth != null) thread.depth = p.depth;
+      if (p.prep != null) thread.prep = p.prep;
+      if (p.answer != null) thread.limit = p.answer;
+      if (p.practice) thread.practice = true;
+      if (p.video) thread.video = true;
+      if (p.anchor) thread.anchor = p.anchor;
       this.threads.push(thread);
-      const seen = this.store.state.seen;
-      seen[p.qid] = (seen[p.qid] || 0) + 1;
-      return this._ask('main', text || p.text, { source: source || 'bank', intent: 'Tests: ' + p.label, qid: p.qid });
+      if (IT.qById(p.qid)) { const seen = this.store.state.seen; seen[p.qid] = (seen[p.qid] || 0) + 1; }
+      return this._ask('main', text || p.text, { source: source || p.source || 'bank', intent: p.practice ? 'Practice: not marked' : 'Tests: ' + p.label, qid: p.qid });
     }
 
     /* Decide what to ask next. Resolves to a question object, or null when the interview is over. */
     async next() {
       if (this.done) return null;
       if (this.pending) return this.pending; // unanswered question still showing
+      if (!this.prepared) { await this.prepare(); if (this.done) return null; }
       if (!this.threads.length) {
         if (!this.plan.length) return this._end();
         return this._startMain();
@@ -179,19 +242,20 @@
       const thread = this.threads[this.threads.length - 1];
       const last = thread.turns[thread.turns.length - 1];
       const followed = thread.turns.length - 1;
+      const depth = thread.depth != null ? thread.depth : this.depth;
       const hasMoreMains = this.mainIndex < this.plan.length - 1;
       const silent = !last || !String(last.transcript || '').trim();
 
       // Scripted follow-ups (the Mishcon replay) come first, in order.
       if (!silent && followed < thread.script.length) return this._ask('follow', thread.script[followed], { source: 'script', intent: 'The follow-up the real interview asked' });
 
-      if (!silent && followed < this.depth) {
+      if (!silent && followed < depth) {
         if (!this.aiOff) {
           const nextPlanned = hasMoreMains ? this.plan[this.mainIndex + 1] : null;
           try {
             const move = await this._withTimeout(signal => this.ai.nextMove({
               firm: this.firm, format: this.format, harshness: this.harshness,
-              threads: this.threads, followUpsLeft: this.depth - followed,
+              threads: this.threads, followUpsLeft: depth - followed, application: this.application,
               nextPlanned, remaining: Math.max(0, this.plan.length - this.mainIndex - 2), mustMove: false
             }, signal));
             if (this.done) return null; // ended while the AI was thinking
@@ -224,12 +288,12 @@
       return this.threads.some(th => th.turns.some(tu => norm(tu.q) === t));
     }
 
-    _withTimeout(fn) {
+    _withTimeout(fn, ms) {
       const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
       let timer;
       return Promise.race([
         fn(ctrl && ctrl.signal),
-        new Promise((_, rej) => { timer = setTimeout(() => { if (ctrl) ctrl.abort(); const err = new Error('The AI interviewer took too long, so an offline follow-up was used.'); err.code = 'timeout'; rej(err); }, this.aiTimeout); })
+        new Promise((_, rej) => { timer = setTimeout(() => { if (ctrl) ctrl.abort(); const err = new Error(ms ? 'The AI took too long to reply.' : 'The AI interviewer took too long, so an offline follow-up was used.'); err.code = 'timeout'; rej(err); }, ms || this.aiTimeout); })
       ]).finally(() => clearTimeout(timer));
     }
 
@@ -298,7 +362,7 @@
   async function markSession(record, ctx, store, ai, onProgress, signal) {
     store = store || IT.store;
     ai = ai === undefined ? IT.ai : ai;
-    const threads = record.threads.filter(t => t.turns.length);
+    const threads = record.threads.filter(t => t.turns.length && !t.practice);
     const settings = store.state.settings;
     const useAI = !!(ai && ai.available && ai.available());
     let done = 0;
@@ -374,7 +438,7 @@
   function withUsd(c, ai, model) { return Object.assign(c, { usd: ai && ai.costOf ? +ai.costOf(c, model).toFixed(3) : null }); }
 
   function offlineSummary(record) {
-    const gs = record.threads.filter(t => t.grade && t.grade.overall).map(t => t.grade.overall);
+    const gs = record.threads.filter(t => !t.practice && t.grade && t.grade.overall).map(t => t.grade.overall);
     const avg = gs.length ? gs.reduce((a, b) => a + b, 0) / gs.length : null;
     const overall = avg ? Math.max(1, Math.min(5, Math.round(avg))) : null;
     const verdicts = ['Reject', 'Reject', 'Borderline', 'Progress', 'Strong', 'Exceptional'];
@@ -383,7 +447,7 @@
     const counts = {};
     tips.forEach(w => { const k = w.split(/[.:(]/)[0]; counts[k] = (counts[k] || 0) + 1; });
     const top = Object.keys(counts).sort((a, b) => counts[b] - counts[a]).slice(0, 3);
-    const followUps = record.threads.reduce((a, t) => a + Math.max(0, t.turns.length - 1), 0);
+    const followUps = record.threads.filter(t => !t.practice).reduce((a, t) => a + Math.max(0, t.turns.length - 1), 0);
     const starts = record.threads.flatMap(t => t.turns).map(t => t.firstWordSec).filter(x => x != null);
     const avgStart = starts.length ? starts.reduce((a, b) => a + b, 0) / starts.length : null;
     return {
