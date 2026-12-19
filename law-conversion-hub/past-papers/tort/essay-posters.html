@@ -1,0 +1,294 @@
+<title>Tort essay posters</title>
+<meta name="claude:search" content="Three printable A4 posters for a Tort exam: 30 predicted essay questions for Units 1, 3, 5 and 7, each with arguments for and against, a conclusion you could reach and key authorities. Tiles are colour-coded by unit, with up and down arrows for each side so they still work in black and white. Looks like a dense, tidy exam crib sheet.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:ital,wght@0,400;0,600;0,700;0,800;1,400;1,600&family=Big+Shoulders+Display:wght@800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e3e7ee,#151a22);--ink:light-dark(#141a26,#e9edf4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Barlow Semi Condensed",system-ui,sans-serif;overflow-x:clip}
+.intro{padding:24px max(5vw,16px,env(safe-area-inset-left,0px)) 4px;max-width:900px;margin:0 auto}
+.intro h1{font:900 clamp(34px,5vw,52px)/1 "Big Shoulders Display",sans-serif;margin:0 0 8px;letter-spacing:.01em}
+.intro p{margin:0 0 6px;font-size:17px}
+.sheets{display:flex;flex-direction:column;align-items:center;gap:24px;padding:16px max(5vw,16px) 48px}
+.sw{max-width:100%;overflow-x:auto}
+/* ---------- the printed sheet ---------- */
+.sheet{position:relative;width:210mm;height:297mm;background:#fff;color:#141a26;box-shadow:0 6px 24px #0003;overflow:hidden;padding:7mm 7mm 6mm;display:flex;flex-direction:column;color-scheme:light;font:6.3pt/1.16 "Barlow Semi Condensed",sans-serif}
+.u1{--u:#1864ab;--t:#e7f0fa}.u3{--u:#6f3fd4;--t:#efe9fc}.u5{--u:#0b8a68;--t:#e3f5ef}.u7{--u:#d9480f;--t:#fdebe2}
+.ux{--u:#141a26;--t:#eef0f3}
+header{display:flex;align-items:flex-end;gap:4mm;border-bottom:.5mm solid #141a26;padding-bottom:1.6mm;margin-bottom:1.8mm}
+header h2{margin:0;white-space:nowrap;font:900 25pt/.82 "Big Shoulders Display",sans-serif;letter-spacing:.005em}
+header h2 small{display:block;white-space:nowrap;font:800 8.6pt/1.1 "Barlow Semi Condensed";letter-spacing:.02em;margin-bottom:1mm;color:#4a5466}
+.rail{margin-left:auto;display:flex;flex-direction:column;gap:.9mm;align-items:flex-end}
+.units{display:flex;gap:1mm}
+.units span{white-space:nowrap;font:800 6.6pt/1 "Barlow Semi Condensed";padding:1mm 1.6mm;border:.35mm solid var(--u);color:var(--u);border-radius:.8mm}
+.units span.on{background:var(--u);color:#fff}
+.key{font:600 6.3pt/1.1 "Barlow Semi Condensed";color:#3a4354;display:flex;gap:2.4mm}
+.key b{font-weight:800;color:#141a26}
+.grid{flex:1 1 0;min-height:0;display:flex;gap:3.2mm;align-items:flex-start}.col{flex:1 1 0;display:flex;flex-direction:column}
+.t{break-inside:avoid;position:relative;padding:1.2mm 1.5mm 1.3mm 2.5mm;margin:0 0 1.6mm;border:.25mm solid #cfd5de;border-left:0;border-radius:0 1.2mm 1.2mm 0}
+.t::before{content:"";position:absolute;left:0;top:-.25mm;bottom:-.25mm;width:1.3mm;background:var(--u)}
+.t.mix::before{background:linear-gradient(var(--c1) 0 50%,var(--c2) 50% 100%)}
+.hd{display:flex;align-items:baseline;gap:1.4mm;margin-bottom:.6mm}
+.no{font:900 13pt/.9 "Big Shoulders Display",sans-serif;color:var(--u);flex:none}
+.hd h3{margin:0;font:800 7.8pt/1.05 "Barlow Semi Condensed";flex:1}
+.lk{flex:none;display:flex;gap:.5mm;align-self:center}
+.lk i{width:1.5mm;height:1.5mm;border-radius:50%;border:.25mm solid var(--u)}
+.lk i.on{background:var(--u)}
+.new{flex:none;align-self:center;font:800 5pt/1 "Barlow Semi Condensed";letter-spacing:.06em;background:#141a26;color:#fff;padding:.5mm .8mm;border-radius:.6mm}
+.q{font-style:italic;color:#2d3545;margin:0 0 .9mm;line-height:1.16}
+.side{margin:.5mm 0 0}
+.how ol{margin:.4mm 0 .8mm;padding-left:3.4mm}.how li{margin-bottom:.4mm}.how p{margin:0;color:#3a4354}
+.side>b{display:block;font:800 5.4pt/1 "Barlow Semi Condensed";letter-spacing:.06em;text-transform:uppercase;color:var(--u);margin:.7mm 0 .35mm}
+.side ul{margin:0;padding:0;list-style:none}
+.side li{padding-left:2.6mm;position:relative;margin-bottom:.25mm}
+.side li::before{position:absolute;left:0;top:0;font-size:6pt;color:var(--u)}
+.up li::before{content:"\25B2"}.dn li::before{content:"\25BC"}
+.side li b{font-weight:800}
+.side li i{color:#4a5466}
+.v{margin-top:.8mm;background:var(--t);border-radius:.8mm;padding:.8mm 1.2mm .9mm 1.2mm;font-weight:600;line-height:1.16}
+.v::before{content:"\21D2  ";font-weight:800;color:var(--u)}
+.a{margin-top:.7mm;font-size:5.7pt;line-height:1.15;color:#4a5466}
+.a::before{content:"\00A7  ";font-weight:800;color:var(--u)}
+footer{display:flex;justify-content:space-between;font:600 5.8pt/1 "Barlow Semi Condensed";color:#6a7384;border-top:.25mm solid #cfd5de;padding-top:1.2mm;margin-top:1mm}
+@media print{
+ @page{size:A4;margin:0}
+ body{background:#fff}
+ .intro{display:none}
+ .sheets{padding:0;gap:0;display:block}
+ .sw{overflow:visible}
+ .sheet{box-shadow:none;break-after:page;height:296.5mm}
+ .sw:last-child .sheet{break-after:auto}
+}
+</style>
+
+<div class="intro">
+ <h1>Tort essay posters</h1>
+ <p>Three A4 sheets with all 30 essay questions: the 21 from your essay bank plus 9 new predictions marked <b>NEW</b>. Each one gives you arguments for (▲) and against (▼), a view you could take (⇒) and the key authorities (§).</p>
+ <p>Print at 100% (actual size). The arrows still work if you print in black and white.</p>
+</div>
+<div class="sheets" id="sheets"></div>
+
+<script>
+{
+const UN={1:'Duty & breach',3:'Psychiatric harm & economic loss',5:'Employers & vicarious liability',7:'Product liability'};
+const UC={1:'#1864ab',3:'#6f3fd4',5:'#0b8a68',7:'#d9480f'};
+// [id, units, likelihood 3/2/1, new?, short title, question, forLabel, for[], againstLabel, against[], view, authorities]
+const Q=[
+/* ---------------- SHEET 1 ---------------- */
+['1.1',[1],3,0,'Public bodies and the police: no duty to protect',
+ 'Critically evaluate the justifications for and against the general rule that public bodies, including the police, owe no duty of care to protect members of the public from harm.',
+ 'the rule is justified',['<b>Resources:</b> damages divert public money from frontline services <i>(Hill; Stovin)</i>','<b>Defensive practice:</b> fear of claims breeds caution and red tape <i>(Hill; X v Bedfordshire)</i>','<b>Same rules as private people:</b> no general duty to confer a benefit <i>(Robinson; Michael; Poole)</i>','<b>Other remedies:</b> complaints, inquiries, judicial review, HRA claims <i>(Michael)</i>'],
+ 'the rule is not justified',['<b>Wrongs should be remedied</b> <i>(X v Bedfordshire)</i>','<b>Defensive practice is unproven:</b> doctors are liable and medicine copes','<b>Known threat, known victim, still no duty</b> <i>(Smith v CC Sussex; Michael, Lady Hale and Lord Kerr dissenting)</i>','<b>Arbitrary act/omission line:</b> <i>Capital &amp; Counties</i> v <i>Alexandrou</i>; <i>Kent v Griffiths</i>','<b>ECHR gives what negligence won\u2019t</b> <i>(Osman v UK; Z v UK)</i>'],
+ 'Treating public bodies like private people (Robinson, Poole, HXA) beats blanket immunity, but identified, vulnerable victims are left without a remedy.',
+ 'Hill 1989 · X v Bedfordshire 1995 · Stovin 1996 · Capital & Counties 1997 · Kent v Griffiths 2000 · Smith v CC Sussex 2008 · Michael 2015 · Robinson 2018 · Poole 2019 · HXA 2023'],
+['1.2',[1],2,0,'Omissions: no general duty to act',
+ '\u201cEnglish law imposes no general duty to rescue or to prevent harm caused by others.\u201d Critically evaluate whether this rule, and its exceptions, are justified.',
+ 'justified',['<b>Liberty:</b> the law forbids harming, it doesn\u2019t demand helping <i>(Lord Hoffmann, Stovin)</i>','<b>\u201cWhy pick on me?\u201d</b> when many could have helped <i>(Stovin)</i>','<b>Certainty:</b> how much risk must a rescuer take, at what cost?','<b>Exceptions catch the deserving:</b> control <i>(Dorset Yacht)</i>, assumed responsibility, created danger, danger on D\u2019s land <i>(Smith v Littlewoods)</i>'],
+ 'not justified',['<b>Allows indefensible inaction:</b> no duty to save a child drowning in a shallow pool','<b>Easy to redescribe:</b> \u201cfailing to brake\u201d is careless driving','<b>Exceptions are uncertain:</b> compare <i>Dorset Yacht</i>, <i>Littlewoods</i>, <i>Michael</i>','<b>Some civil-law systems</b> impose limited duties to rescue without a flood of claims'],
+ 'Defensible for strangers, but read the exceptions more generously where D has special knowledge or could prevent serious harm at little cost.',
+ 'Dorset Yacht 1970 · Smith v Littlewoods 1987 · Stovin 1996 · Michael 2015 · Robinson 2018 · Poole 2019'],
+['1.3',[1],2,0,'The duty of care after Robinson: principle or policy?',
+ 'Critically evaluate whether the approach of the courts to establishing a duty of care in negligence, after Robinson v CC West Yorkshire Police, is coherent and principled.',
+ 'coherent',['<b>Precedent first</b> in established categories gives certainty <i>(Robinson)</i>','<b>Incrementalism:</b> novel cases by analogy, not one open-ended test <i>(Caparo; Robinson)</i>','<b>Policy is out in the open</b> at \u201cfair, just and reasonable\u201d <i>(Marc Rich)</i>','<b>Robinson corrected a myth:</b> Caparo was never a three-stage test for every case'],
+ 'not coherent',['<b>\u201cFair, just and reasonable\u201d is vague</b>','<b>Policy is asserted, not proved:</b> floodgates, defensive practice <i>(Hill; Marc Rich)</i>','<b>Which category a case is \u201clike\u201d</b> is itself a value judgment','<b>Separate regimes</b> for psychiatric harm, economic loss and omissions'],
+ 'More predictable for ordinary physical injury; in the special areas policy still decides, and the law would be more honest if it said so.',
+ 'Donoghue 1932 · Anns 1978 (overruled) · Caparo 1990 · Murphy 1991 · Marc Rich 1996 · Michael 2015 · Robinson 2018'],
+['1.4',[1],2,0,'The standard of care: objective or flexible?',
+ '\u201cThe standard of care in negligence is said to be objective, yet the courts adjust it so readily that it is better described as a flexible standard shaped by policy.\u201d Critically evaluate.',
+ 'flexible and policy-driven',['<b>Insurance drives results:</b> learner held to a competent driver\u2019s standard <i>(Nettleship)</i>','<b>Personal traits creep in:</b> children <i>(Mullin)</i>; sudden illness <i>(Mansfield v Weetabix)</i>','<b>Professions set their own standard</b> <i>(Bolam)</i>; experts rarely rejected <i>(Bolitho)</i>','<b>Social value lowers the bar:</b> <i>Watt</i>; Compensation Act 2006 s 1; SARAH Act 2015'],
+ 'still objective',['<b>It describes a class, not the person:</b> reasonable child, competent doctor in that post <i>(Wilsher)</i>','<b>No allowance for inexperience</b> <i>(Nettleship; Wilsher)</i>','<b>The court has the last word</b> <i>(Bolitho; Montgomery)</i>','<b>Breach factors are objective:</b> likelihood, seriousness, cost, utility <i>(Bolton v Stone; Paris; Latimer)</i>'],
+ 'Objective in form, flexible in content. Mostly principled, but it can mean liability without moral fault (Nettleship), acceptable because insurance spreads the loss.',
+ 'Blyth 1856 · Bolton v Stone 1951 · Watt 1954 · Wells v Cooper 1958 · Nettleship 1971 · Wilsher 1987 · Mullin 1998 · Mansfield 1998 · CA 2006 s 1 · SARAH 2015 ss 2\u20134'],
+['1.5',[1],2,0,'Medical negligence: who sets the standard?',
+ 'Critically evaluate the extent to which it is the courts, rather than the medical profession, that now decide whether a doctor has been negligent.',
+ 'the courts',['<b>Bolitho:</b> expert opinion must withstand logical analysis','<b>Montgomery:</b> material risks judged by the reasonable patient; <i>Sidaway</i> overruled on this','<b>Consistency:</b> otherwise only professionals are judged by their peers','<b>Patients\u2019 rights</b> are for courts, not doctors, to define <i>(Montgomery)</i>'],
+ 'the profession',['<b>Bolitho rarely bites</b> in practice','<b>Diagnosis and treatment</b> are still Bolam; Montgomery covers only advice','<b>Courts lack clinical expertise</b>','<b>Defensive medicine and NHS cost</b> favour deference'],
+ 'Courts set the standard for information; the profession still largely sets it for technical judgment. Defensible: patients are best placed to weigh risks to themselves.',
+ 'Bolam 1957 · Sidaway 1985 · Bolitho 1998 · Montgomery 2015'],
+['1.6',[1],1,0,'\u201cCompensation culture\u201d: the 2006 and 2015 Acts',
+ 'Critically evaluate whether the Compensation Act 2006, section 1, and the Social Action, Responsibility and Heroism Act 2015 were necessary or useful.',
+ 'useful',['<b>Reassure</b> volunteers, organisers and rescuers','<b>Counter the perception</b> that deters school trips and sport','<b>Make the common law visible</b> to non-lawyers <i>(Watt; Tomlinson)</i>'],
+ 'unnecessary',['<b>Restate existing law</b> <i>(Watt; Tomlinson; Scout Association v Barnes)</i>','<b>Perception, not reality:</b> the \u201ccompensation culture\u201d is weakly evidenced','<b>Vague factors:</b> \u201ca predominantly responsible approach\u201d','<b>Unclear weight:</b> \u201chave regard\u201d without saying how'],
+ 'Mostly symbolic: they change perceptions more than outcomes, which may still help socially useful activity.',
+ 'Watt 1954 · Tomlinson 2003 · Scout Association v Barnes 2010 · CA 2006 s 1 · SARAH 2015 ss 2\u20134'],
+['1.7',[1],2,1,'Fault and compensation: is negligence fit for purpose?',
+ '\u201cNegligence is a poor way of compensating people for accidents.\u201d Critically evaluate whether a fault-based system of liability remains justified.',
+ 'a poor system',['<b>A lottery:</b> recovery depends on finding an insured wrongdoer, not on need <i>(Atiyah, The Damages Lottery)</i>','<b>Slow and costly:</b> only a small minority of injured people receive tort damages <i>(Pearson Commission 1978)</i>','<b>\u201cFault\u201d is partly fiction:</b> liability without moral blame <i>(Nettleship)</i>','<b>No-fault works elsewhere:</b> New Zealand\u2019s accident scheme; Vaccine Damage Payments Act 1979'],
+ 'fault is justified',['<b>Corrective justice:</b> the wrongdoer puts right the wrong they did','<b>Deterrence and standards</b> for risky activities <i>(Woodroffe-Hedley v Cuthbertson)</i>','<b>Full, individual damages</b>, not fixed tariffs','<b>No-fault costs the state:</b> the NHS Redress Act 2006 was never brought into force in England'],
+ 'Fault fits corrective justice and standard-setting, but as a compensation system negligence is patchy; insurance and targeted no-fault schemes already do much of the work.',
+ 'Nettleship 1971 · Woodroffe-Hedley 1997 · Pearson Commission 1978 · Atiyah 1997 · Vaccine Damage Payments Act 1979 · NHS Redress Act 2006'],
+['1.8',[1],2,1,'Making things worse v failing to protect (Tindall)',
+ 'In Tindall v CC Thames Valley Police [2024] the Supreme Court called the distinction between making matters worse and failing to protect \u201cfundamental\u201d. Critically evaluate it as a basis for police and public body liability.',
+ 'a sound basis',['<b>A clear baseline:</b> compare with what would have happened if D had never got involved <i>(Tindall [44])</i>','<b>Equal treatment:</b> police judged like private people <i>(Robinson)</i>','<b>Catches real harm:</b> putting off others who were protecting C is making it worse <i>(Tindall [56]; Capital &amp; Counties)</i>','<b>Protection duties</b> still arise by assumption of responsibility'],
+ 'not sound',['<b>Turns on fine facts:</b> no duty, as police didn\u2019t know Mr Kendall had been warning drivers <i>(Tindall [62])</i>','<b>Rewards staying away:</b> doing nothing is safer than helping','<b>Public expectation:</b> the police exist to protect, yet statutory powers give no duty','<b>Human rights go further:</b> positive duties under Art 2 <i>(Osman v UK)</i>'],
+ 'Coherent and predictable, but it draws the line by a hypothetical baseline rather than by D\u2019s knowledge or the seriousness of the risk.',
+ 'Capital & Counties 1997 · Kent v Griffiths 2000 · Michael 2015 · Robinson 2018 · Poole 2019 · Tindall [2024] UKSC 33'],
+['1.9',[1],1,1,'Breach: a cost\u2013benefit calculation?',
+ '\u201cDeciding whether a defendant was in breach is really a cost\u2013benefit calculation.\u201d Critically evaluate.',
+ 'it is cost\u2013benefit',['<b>The factors weigh</b> likelihood, seriousness, cost of precautions and utility <i>(Bolton v Stone; Paris; Latimer; Watt)</i>','<b>The Hand formula:</b> breach if burden < probability \u00d7 loss <i>(US v Carroll Towing, 1947)</i>','<b>Tiny risks</b> may reasonably be ignored <i>(Bolton v Stone)</i>','<b>Social cost</b> of removing obvious risks <i>(Tomlinson)</i>'],
+ 'it is not',['<b>No numbers:</b> courts weigh the factors by judgment, never calculate','<b>Safety isn\u2019t just a figure</b> to trade against convenience','<b>Paris:</b> what matters is the risk to this one-eyed claimant','<b>No hindsight:</b> judged by what was known at the time <i>(Roe v Minister of Health)</i>'],
+ 'Cost\u2013benefit describes the factors, not the method: courts make a reasoned value judgment, less precise but more open about competing values.',
+ 'US v Carroll Towing 1947 · Bolton v Stone 1951 · Paris v Stepney 1951 · Latimer 1953 · Watt 1954 · Roe 1954 · Tomlinson 2003'],
+['X.1',[1,3],2,1,'Floodgates: principle or excuse?',
+ '\u201cThe floodgates argument is a convenient excuse rather than a principled reason for denying a duty of care.\u201d Critically evaluate, with reference to at least two areas of negligence.',
+ 'an excuse',['<b>Rarely evidenced:</b> courts assume a flood they never measure <i>(Hill; Marc Rich)</i>','<b>Other controls exist:</b> proximity, causation, remoteness','<b>Real claims denied</b> to block imagined ones <i>(Alcock; Paul)</i>','<b>Narrower tools work:</b> reliance, known purpose <i>(Hedley Byrne; Caparo)</i>'],
+ 'principled',['<b>Indeterminacy is real:</b> liability \u201cin an indeterminate amount for an indeterminate time to an indeterminate class\u201d <i>(Cardozo CJ, Ultramares)</i>','<b>Relational loss:</b> one cut cable, a whole area\u2019s losses <i>(Spartan Steel; Weller)</i>','<b>Proportionality:</b> liability should match fault','<b>Cost to the NHS</b> was a factor in <i>Paul</i> [117]'],
+ 'Principled where the class is truly open-ended (relational economic loss), weak where it is small and known (close relatives at a death). Courts should have to show it, not assume it.',
+ 'Ultramares 1931 (US) · Hedley Byrne 1964 · Weller 1966 · Spartan Steel 1973 · Hill 1989 · Caparo 1990 · Alcock 1992 · Marc Rich 1996 · Paul 2024'],
+/* ---------------- SHEET 2 ---------------- */
+['3.1',[3],3,0,'Secondary victims: are the Alcock controls fair?',
+ '\u201cThe control mechanisms for secondary victims are arbitrary and unfair.\u201d Critically evaluate this statement.',
+ 'arbitrary and unfair',['<b>Arbitrary proximity:</b> about 2 hours later at hospital, yes <i>(McLoughlin)</i>; about 8 hours later at the mortuary, no <i>(Alcock)</i>','<b>Close tie is intrusive:</b> brothers had to prove love <i>(Alcock)</i>','<b>Own unaided senses</b> excludes live TV and being told','<b>Others manage without:</b> Australia uses foreseeability <i>(Tame)</i>; Law Com 249: close tie, drop the rest'],
+ 'justified',['<b>Floodgates:</b> a wide, indeterminate class <i>(Alcock; Paul)</i>','<b>Certainty:</b> clear rules let cases settle','<b>Parliament\u2019s job:</b> it never enacted Law Com 249','<b>Paul [141]:</b> a \u201crough and ready logic\u201d, \u201ccertain and comprehensible\u201d'],
+ 'Some control is justified, but presence and own senses are arbitrary. Paul dropped \u201csudden shock\u201d and \u201chorrifying event\u201d but kept the rest; close tie plus foreseeability would be fairer.',
+ 'McLoughlin 1983 · Alcock 1992 · White 1999 · Tame 2002 (Aus) · Taylor v A Novo 2013 · Paul 2024 · Law Com 249 (1998)'],
+['3.2',[3],3,0,'Paul: no duty to relatives who saw a death from medical negligence',
+ 'Critically evaluate the arguments for and against the Court\u2019s finding that the claimants were not owed a duty of care by the defendants for their psychiatric harm. (Paul [2024] UKSC 1: daughters saw their father die, 14 months after a missed diagnosis.)',
+ 'the Court was right',['<b>The doctor\u2019s role:</b> protecting relatives from witnessing death goes beyond it [132]\u2013[138] <i>(Meadows v Khan)</i>','<b>An \u201caccident\u201d</b> gives a clear time and place to test presence [108]\u2013[109]','<b>Illness has no clear event:</b> every lower-court test failed [112]\u2013[113]','<b>Fairness:</b> why the hospital daughter but not the Alcock mortuary mother? [116]','<b>NHS exposure:</b> most deaths happen in hospital, family present [117]'],
+ 'the Court was wrong',['<b>Lord Burrows:</b> treat the death as the event and every Alcock control is met [198]\u2013[199]','<b>Shuts off medical claims;</b> overruling Walters an \u201cunwarranted backward step\u201d [250]','<b>Why must the event be external</b> to the patient? [211]','<b>Time gap irrelevant</b> in accident cases (scaffolding that collapses later) [227]\u2013[232]','<b>Government left it to the courts</b> (2009), so \u201cthus far and no further\u201d no longer fits [146]\u2013[148]'],
+ 'The majority gives certainty and a principled, role-based reason, and dropped \u201csudden shock\u201d [73]\u2013[78]; but its narrow \u201caccident\u201d leaves bereaved relatives with nothing. Lord Burrows fits the Government\u2019s handover better.',
+ 'Paul [2024] UKSC 1 (Lord Burrows dissenting) · McLoughlin 1983 · Alcock 1992 · Frost/White 1999 · Sion 1994 · Walters 2002 (overruled) · Taylor v A Novo 2013 · Meadows v Khan 2021 · Law Com 249'],
+['3.3',[3],2,0,'Primary and secondary victims: a sound distinction?',
+ 'Critically evaluate whether the distinction between primary and secondary victims provides a sound basis for deciding claims for psychiatric harm.',
+ 'sound',['<b>A real difference:</b> a primary victim feared for their own safety <i>(Page v Smith; Dulieu v White)</i>','<b>Keeps liability bounded:</b> Alcock controls only for secondary victims','<b>Rescuers and police treated like others:</b> recover only if in danger <i>(White)</i>'],
+ 'unsound',['<b>Page v Smith is anomalous:</b> no need to foresee psychiatric harm; not extended <i>(Rothwell)</i>','<b>Unfair to rescuers:</b> Hillsborough officers denied <i>(White)</i>; <i>Chadwick</i> recovered','<b>Bystanders excluded</b> however horrific <i>(McFarlane)</i>; \u201creasonable fortitude\u201d vague','<b>The label decides the case;</b> <i>Tame</i> rejected the distinction'],
+ 'Serves floodgates control but gives arbitrary results; one foreseeability test plus a close tie would be simpler and fairer.',
+ 'Dulieu v White 1901 · Chadwick 1967 · McFarlane 1994 · Page v Smith 1996 · White 1999 · Tame 2002 · Rothwell 2007'],
+['3.7',[3],2,1,'Should psychiatric harm be treated differently from physical harm?',
+ '\u201cPsychiatric injury is real injury, yet the law still treats it with suspicion.\u201d Critically evaluate whether the special restrictions on recovering for psychiatric harm are justified.',
+ 'justified',['<b>Lord Steyn\u2019s reasons</b> <i>(White)</i>: grief v illness is hard to tell apart; litigation may hinder recovery; far more claimants; a disproportionate burden','<b>The illness threshold</b> screens out ordinary grief and distress <i>(Hinz v Berry; Reilly)</i>','<b>Primary victims in danger</b> already recover as for physical injury <i>(Page v Smith)</i>','<b>One event can shock many</b> <i>(Alcock)</i>'],
+ 'not justified',['<b>Medicine treats it as illness;</b> the suspicion is outdated <i>(Law Com 249)</i>','<b>Physical injury</b> needs no close tie or presence: foreseeability only','<b>Distress gets nothing;</b> bereavement only a fixed statutory sum <i>(FAA 1976 s 1A)</i>; anxiety isn\u2019t damage <i>(Rothwell)</i>','<b>Reform is live:</b> the Law Commission\u2019s 2026 product liability consultation proposes \u201ca new framework for the compensation of psychiatric harm\u201d'],
+ 'The illness threshold is defensible. The extra controls on secondary victims are not, since physical harm is controlled by foreseeability alone.',
+ 'Hinz v Berry 1970 · Alcock 1992 · Reilly 1994 · Page v Smith 1996 · White 1999 · Rothwell 2007 · Paul 2024 · FAA 1976 s 1A · Law Com 249'],
+['3.4',[3],3,0,'Pure economic loss: the exclusionary rule',
+ 'Critically evaluate the justifications for and against the general rule that pure economic loss is not recoverable in negligence, reaching your own view.',
+ 'justified',['<b>Indeterminate liability:</b> one cut cable, a huge class <i>(Spartan Steel; Weller)</i>','<b>Contract and insurance</b> are the right tools <i>(Murphy)</i>','<b>Often a transfer:</b> one firm\u2019s loss is a rival\u2019s gain','<b>Parliament can step in</b> <i>(Defective Premises Act 1972)</i>'],
+ 'not justified',['<b>Arbitrary:</b> profit on the damaged melt yes, later melts no <i>(Spartan Steel)</i>','<b>Control by other means:</b> proximity and reliance <i>(Hedley Byrne line)</i>','<b>No contract</b> for a later house buyer <i>(Murphy)</i>','<b>Uncertain exceptions</b> <i>(C&amp;E v Barclays)</i>; the loss is real to C'],
+ 'Justified for relational losses, where the class is open-ended; harder to justify for defective buildings, where the class is small and known.',
+ 'Cattle 1875 · Hedley Byrne 1964 · Weller 1966 · Spartan Steel 1973 · Junior Books 1983 · Murphy 1991 · DPA 1972'],
+['3.5',[3],2,0,'Negligent misstatement: assumption of responsibility',
+ 'Critically evaluate whether \u201cassumption of responsibility\u201d provides a coherent basis for liability for negligent misstatements and services causing pure economic loss.',
+ 'coherent',['<b>Close to contract:</b> a voluntary undertaking, so no floodgates <i>(Hedley Byrne)</i>','<b>Extends to services</b> <i>(Henderson; Spring; White v Jones)</i>','<b>Reliance and known purpose</b> keep it narrow <i>(Caparo</i> v <i>Morgan Crucible)</i>','<b>Works with UCTA:</b> disclaimers must be reasonable <i>(Smith v Eric S Bush)</i>'],
+ 'not coherent',['<b>A fiction:</b> responsibility is imposed objectively <i>(Smith v Eric S Bush)</i>','<b>Competing tests:</b> sufficient, not necessary <i>(C&amp;E v Barclays)</i>','<b>Social settings:</b> an unpaid friend liable <i>(Chaudhry)</i>','<b>White v Jones:</b> responsibility to the client, not the beneficiaries'],
+ 'A sound core (undertaking plus reasonable reliance), but applied so flexibly that it often labels conclusions reached on other grounds.',
+ 'Hedley Byrne 1964 · Chaudhry 1989 · Caparo 1990 · Smith v Eric S Bush 1990 · Morgan Crucible 1991 · Henderson 1995 · White v Jones 1995 · Spring 1995 · C&E v Barclays 2006'],
+['3.6',[3],1,0,'Defective buildings: Murphy v Brentwood',
+ 'Critically evaluate the decision in Murphy v Brentwood DC that the cost of repairing a defect in a building or product is pure economic loss.',
+ 'Murphy was right',['<b>Logical:</b> the defect is in the thing itself, a matter for contract <i>(D &amp; F Estates)</i>','<b>Restored limits</b> after <i>Anns</i>','<b>Parliament had legislated</b> <i>(DPA 1972)</i>'],
+ 'Murphy was wrong',['<b>Punishes the careful owner</b> who repairs before anyone is hurt','<b>\u201cComplex structure\u201d</b> idea left confused','<b>Later buyers</b> have no contract; the DPA is limited','<b>Parliament stepped in again:</b> Building Safety Act 2022'],
+ 'Doctrinally neat, but owners of dangerous buildings are badly protected, which is why legislation keeps being needed.',
+ 'Anns 1978 · Junior Books 1983 · D & F Estates 1989 · Murphy 1991 · DPA 1972 s 1 · Building Safety Act 2022'],
+['5.1',[5],3,0,'The justifications for vicarious liability',
+ 'Critically evaluate the justifications for the imposition of liability on an employer under the principle of vicarious liability.',
+ 'convincing',['<b>Enterprise risk:</b> who creates and profits from the risk bears it <i>(Bazley; Christian Brothers; Mohamud)</i>','<b>Efficient compensation</b> <i>(Atiyah)</i>','<b>Deterrence:</b> an interest in selection, training, supervision','<b>Loss-spreading</b> through insurance and prices'],
+ 'weak',['<b>Liability without fault</b>','<b>Deep pockets isn\u2019t a principle</b> <i>(Williams; Cox; BXB)</i>','<b>Control is outdated</b> for skilled staff','<b>Logic doesn\u2019t stop at employees</b> <i>(Barclays)</i>; fits charities poorly <i>(Armes)</i>'],
+ 'Enterprise risk is the best justification and explains both stages; in practice the need for a solvent defendant draws the limits.',
+ 'Lister v Romford 1957 · Bazley 1999 (Can) · Christian Brothers 2012 · Cox 2016 · Mohamud 2016 · Armes 2017 · Barclays 2020 · Morrison 2020 · BXB 2023'],
+['5.2',[5],2,0,'Stage 1: \u201cakin to employment\u201d',
+ 'Critically evaluate whether the courts have drawn the boundaries of the relationships that can give rise to vicarious liability in the right place.',
+ 'right place',['<b>Principled extension:</b> priests, prisoners, foster parents <i>(Christian Brothers; Cox; Armes)</i>','<b>Contractor line gives certainty</b> <i>(Barclays)</i>','<b>BXB</b> restored a structured two-stage test','<b>Integral to D\u2019s business</b> fits enterprise risk <i>(Cox)</i>'],
+ 'wrong place',['<b>Gig economy:</b> dependent \u201cself-employed\u201d workers fall outside','<b>Contractors create risk too:</b> the line looks historical','<b>Five factors</b> can be weighed either way','<b>Contract labels</b> that D controls'],
+ 'Barclays rightly stopped endless expansion, but asking whether the worker genuinely runs their own business fits modern work better.',
+ 'Christian Brothers 2012 · Cox 2016 · Armes 2017 · Barclays 2020 · BXB 2023'],
+['5.3',[5],2,0,'Stage 2: close connection and deliberate wrongs',
+ 'Critically evaluate whether the close connection test provides a principled and predictable basis for holding employers vicariously liable for the deliberate wrongdoing of their employees.',
+ 'principled',['<b>Replaced Salmond:</b> abuse is never an \u201cunauthorised mode\u201d <i>(Lister)</i>','<b>Enterprise risk:</b> the job created the opportunity <i>(Lister)</i>','<b>Clear limits:</b> a personal vendetta is outside <i>(Morrison; BXB)</i>','<b>Old cases fit:</b> <i>Limpus; Rose v Plenty; Century</i> v <i>Twine</i>'],
+ 'unpredictable',['<b>A conclusion, not a test</b>','<b>Mohamud\u2019s \u201cunbroken sequence\u201d</b> stretched it; <i>Morrison</i> narrowed it','<b>Sympathy</b> may drive abuse cases','<b>Motive v job</b> is a fine line <i>(Warren v Henlys; Morrison)</i>'],
+ 'Better than before; Morrison and BXB restored discipline, but it remains an evaluative judgment.',
+ 'Limpus 1862 · Lloyd v Grace Smith 1912 · Century 1942 · Warren v Henlys 1948 · Rose v Plenty 1976 · Lister v Hesley Hall 2001 · Mohamud 2016 · Morrison 2020 · BXB 2023'],
+/* ---------------- SHEET 3 ---------------- */
+['5.4',[5],1,0,'Stress at work',
+ 'Critically evaluate whether the law strikes the right balance between protecting employees and the interests of employers in claims for psychiatric injury caused by stress at work.',
+ 'right balance',['<b>Threshold:</b> injury to this employee\u2019s health foreseeable <i>(Hatton)</i>','<b>Face value:</b> employers may take what staff say <i>(Hatton)</i>','<b>Once on notice, act</b> <i>(Walker; Barber)</i>','<b>Ordinary negligence</b>, no special category'],
+ 'wrong balance',['<b>Employees hide stress</b> for fear of their jobs','<b>First breakdown</b> uncompensated <i>(Walker)</i>','<b>Counselling</b> may count even if workload is untouched','<b>Physical risks</b> must be assessed actively'],
+ 'Hatton protects employers from open-ended claims but puts the burden on employees to speak up; Barber pushes employers to act on warning signs.',
+ 'Wilsons & Clyde 1938 · Walker 1995 · Hatton 2002 · Barber 2004'],
+['5.5',[5],1,0,'Breach of statutory duty after ERRA 2013',
+ 'Critically evaluate whether Parliament was right, in s 69 of the Enterprise and Regulatory Reform Act 2013, to remove civil liability for breach of health and safety regulations.',
+ 'right',['<b>Strict rules</b> made reasonable employers liable','<b>Negligence still applies;</b> regulations still evidence the standard','<b>Consistency:</b> civil claims depend on Parliament\u2019s intention <i>(X v Bedfordshire)</i>'],
+ 'wrong',['<b>Fault must now be proved</b>: harder, costlier','<b>Compensation-culture case</b> weakly evidenced','<b>Weaker deterrence</b> with limited enforcement','<b>The claim\u2019s value</b> <i>(Groves v Lord Wimborne)</i>'],
+ 'Shifts risk onto injured employees; softened because regulations shape the negligence standard, but claims are harder.',
+ 'Gorris v Scott 1874 · Groves 1898 · X v Bedfordshire 1995 · ERRA 2013 s 69 · EL(Defective Equipment)A 1969 · EL(Compulsory Insurance)A 1969'],
+['5.6',[5],1,1,'Non-delegable duties',
+ 'Critically evaluate whether non-delegable duties are a principled exception to the rule that a defendant is not liable for the negligence of its independent contractors.',
+ 'principled',['<b>Long-standing for employers</b> <i>(Wilsons &amp; Clyde; EL(Defective Equipment)A 1969)</i>','<b>Woodland\u2019s limits:</b> a vulnerable C in D\u2019s care; C has no control; D hands over that very task','<b>Protects dependants:</b> a school still liable for outsourced swimming lessons <i>(Woodland)</i>','<b>Stops outsourcing</b> core duties to escape liability'],
+ 'not principled',['<b>Strict liability</b> for someone else\u2019s fault, beside VL','<b>Armes:</b> no non-delegable duty for foster care (too demanding), but VL anyway: two routes, one result','<b>Unclear edges</b> of an \u201cintegral\u201d function','<b>Picks the solvent defendant</b>'],
+ 'Principled where D took a vulnerable person into its care and handed over that very task (Woodland); Armes rightly kept it narrow.',
+ 'Wilsons & Clyde 1938 · EL(Defective Equipment)A 1969 · Woodland v Swimming Teachers [2013] UKSC 66 · Armes [2017] UKSC 60'],
+['7.1',[7],3,0,'Has the Consumer Protection Act 1987 helped consumers?',
+ 'The Consumer Protection Act 1987 was passed to improve the position of consumers in respect of defective products. Critically evaluate whether the Act has succeeded in its objective.',
+ 'succeeded',['<b>No fault:</b> defect plus causation (ss 2(1), 3), unlike <i>Daniels v R White</i>','<b>More defendants:</b> producer, own-brander, importer, silent supplier (s 2(2)\u2013(3))','<b>No exclusion</b> (s 7); anyone injured can sue','<b>Near-strict for manufacturing defects</b> <i>(A v NBA; Abouzaid)</i>'],
+ 'not fully',['<b>Defect has become fault-like</b> <i>(Wilkes; Gee)</i>','<b>Development risks defence</b> (s 4(1)(e))','<b>Damage limits:</b> not the product, no business property, \u00a3275 floor (s 5)','<b>Proof is costly;</b> 10-year long-stop; written before software'],
+ 'Largely a success for manufacturing defects; only partly for design and warning defects and for small or business losses.',
+ 'Donoghue 1932 · Daniels v R White 1938 · Abouzaid 2000 · A v NBA 2001 · Wilkes 2016 · Gee 2018 · CPA ss 2\u20135, 7 · LA 1980 s 11A'],
+['7.2',[7],2,0,'The meaning of \u201cdefect\u201d',
+ 'Critically evaluate whether the courts\u2019 interpretation of \u201cdefect\u201d in s 3 of the Consumer Protection Act 1987 is consistent with the strict liability the Act was intended to create.',
+ 'consistent',['<b>Public\u2019s legitimate expectation,</b> not the producer\u2019s care <i>(A v NBA)</i>','<b>Fault still formally irrelevant</b> <i>(Wilkes; Gee)</i>','<b>\u201cAll the circumstances\u201d</b> (s 3) includes risk\u2013benefit and warnings <i>(Wilkes)</i>','<b>Sensible results:</b> hot drinks <i>(Bogle)</i>; imperfect products <i>(Richardson)</i>'],
+ 'brings back fault',['<b>Risk\u2013benefit is a negligence test</b>','<b>Regulatory approval weighs heavily</b> <i>(Gee)</i>','<b>A v NBA v Wilkes:</b> hard to predict','<b>Low expectations:</b> a cap that failed the British Standard wasn\u2019t defective <i>(Pollard v Tesco)</i>'],
+ 'Strict for manufacturing defects; for design defects the holistic approach looks like negligence.',
+ 'Abouzaid 2000 · Richardson 2000 · A v NBA 2001 · Bogle 2002 · Pollard 2006 · Wilkes 2016 · Gee 2018'],
+['7.3',[7],2,0,'The development risks defence',
+ 'Critically evaluate whether the development risks defence in s 4(1)(e) of the Consumer Protection Act 1987 strikes a fair balance between injured consumers and producers.',
+ 'fair',['<b>Encourages innovation</b> in medicines and technology','<b>Unknowable risks</b> can\u2019t be insured','<b>Narrow:</b> the most advanced knowledge counts <i>(Commission v UK)</i>; fails once a risk is known <i>(A v NBA)</i>','<b>Burden on the producer;</b> rarely succeeds <i>(Abouzaid)</i>'],
+ 'unfair',['<b>Reintroduces fault</b>','<b>The worst injured</b> are often victims of unknown risks (thalidomide)','<b>UK wording looks wider</b> than the Directive\u2019s','<b>The producer profits</b> and can spread the cost'],
+ 'Narrow in practice, so it does little harm; in principle it sits uneasily with strict liability.',
+ 'Commission v UK C-300/95 1997 · Abouzaid 2000 · A v NBA 2001 · CPA s 4(1)(e)'],
+['7.4',[7],1,0,'Three routes: contract, negligence and the Act',
+ '\u201cHaving three overlapping routes to compensation for defective products (contract, negligence and the CPA 1987) produces complexity without fairness.\u201d Critically evaluate.',
+ 'agree',['<b>Different rules</b> for claimants, defendants, damage, time limits','<b>Gaps:</b> the product itself only in contract; business property only in negligence','<b>\u00a3275 floor</b> (s 5)','<b>Software, AI and online marketplaces</b> not in mind in 1987'],
+ 'disagree',['<b>Complementary:</b> strict contract (CRA 2015 ss 9\u201311), strict CPA for anyone injured, negligence fills gaps','<b>Claimants choose</b> the best route, or several','<b>Each fits a relationship:</b> bargain v injury to strangers'],
+ 'The overlap gives claimants options; the gaps and the Act\u2019s age justify reform.',
+ 'CRA 2015 ss 9\u201311 · Donoghue 1932 · Murphy 1991 · CPA ss 2, 5, 7'],
+['7.5',[7],3,1,'Product liability in the digital age',
+ '\u201cThe Consumer Protection Act 1987 was built for tangible goods and has not kept pace with the digital age.\u201d Critically evaluate, with reference to the Law Commission\u2019s provisional proposals for reform.',
+ 'out of date',['<b>\u201cProduct\u201d means goods:</b> software alone may not count <i>(St Albans v ICL, obiter)</i>','<b>Missing defendants:</b> online marketplaces and fulfilment services','<b>\u201cSignificant evidential hurdles\u201d</b> proving defect in complex technology (Law Com)','<b>Uncovered losses:</b> data, mixed private and business property; the long-stop ignores updates'],
+ 'it can cope',['<b>Flexible s 3:</b> \u201call the circumstances\u201d adapts case by case','<b>Contract covers</b> paid digital content <i>(CRA 2015 ss 33\u201347)</i>','<b>Innovation:</b> wide liability for AI may deter development, which is why Law Com keeps the defences','<b>A presumption of defect</b> shifts costs to producers and prices'],
+ 'Law Com 2026 targets these gaps: software and AI as products, online marketplaces liable, a presumption of defect in hard cases, data loss, a 25-year long-stop for latent harm.',
+ 'St Albans v ICL 1996 · A v NBA 2001 · Wilkes 2016 · Gee 2018 · CPA ss 1\u20135 · CRA 2015 ss 33\u201347 · Law Com product liability consultation (2026)'],
+['X.2',[5,7],1,1,'Enterprise risk: one idea behind two areas?',
+ '\u201cThose who profit from a risky activity should bear the losses it causes.\u201d Critically evaluate how far this idea explains vicarious liability and liability for defective products.',
+ 'it explains both',['<b>Vicarious liability rests on it</b> <i>(Bazley; Christian Brothers; Mohamud)</i>','<b>The Directive\u2019s aim:</b> \u201ca fair apportionment of the risks inherent in modern technological production\u201d','<b>The business as insurer:</b> it can spread the cost through prices'],
+ 'it doesn\u2019t',['<b>The limits contradict it:</b> contractors <i>(Barclays)</i>; development risks (s 4(1)(e))','<b>Non-profit defendants:</b> councils and charities <i>(Armes)</i>','<b>Fault creeps back:</b> defect and close connection <i>(Wilkes; Gee; Morrison)</i>','<b>\u201cProfit\u201d may hide deep pockets</b> <i>(Williams)</i>'],
+ 'A real common thread, but both areas are cut back by policy limits it cannot explain.',
+ 'Bazley 1999 · Christian Brothers 2012 · Mohamud 2016 · Armes 2017 · Barclays 2020 · Directive 85/374/EEC · CPA s 4(1)(e) · A v NBA 2001 · Wilkes 2016'],
+['X.3',[1,5],1,1,'Insurance: the hidden engine of negligence?',
+ '\u201cInsurance, not fault, is the real engine of the law of negligence.\u201d Critically evaluate.',
+ 'agree',['<b>Nettleship:</b> learner held to a competent standard; Lord Denning relied on compulsory insurance','<b>Compulsory cover</b> for drivers and employers; passengers\u2019 consent defence barred <i>(RTA 1988 s 149; EL(CI)A 1969)</i>','<b>Vicarious liability:</b> means and insurance is a <i>Christian Brothers</i> factor; insurers don\u2019t pursue <i>Lister v Romford</i> indemnities','<b>Duty stage</b> weighs insurance <i>(Marc Rich)</i>'],
+ 'disagree',['<b>Wealth is no reason for liability</b> <i>(Cox)</i>','<b>Fault is still required:</b> duty, breach, causation','<b>Circular:</b> insurance follows liability, it can\u2019t create it','<b>It cuts both ways:</b> existing insurance arrangements told against a duty <i>(Marc Rich)</i>'],
+ 'Insurance shapes the standard (Nettleship) and the choice of defendant (vicarious liability), but courts still insist on fault: a strong influence, not the engine.',
+ 'Lister v Romford 1957 · Nettleship 1971 · Marc Rich 1996 · Christian Brothers 2012 · Cox 2016 · RTA 1988 s 149 · EL(CI)A 1969'],
+];
+const SHEETS=[
+ {ids:['1.1','1.2','1.3','1.4','1.5','1.6','1.7','1.8','1.9','HOW'],title:'Duty & breach',sub:'Unit 1',on:[1]},
+ {ids:['3.1','3.2','3.3','3.7','3.4','3.5','3.6','5.1','5.2','5.3'],title:'Psych harm, PEL & VL',sub:'Units 3 and 5',on:[3,5]},
+ {ids:['5.4','5.5','5.6','7.1','7.2','7.3','7.4','7.5','X.1','X.2','X.3'],title:'Employers & products',sub:'Units 5, 7 + cross-unit',on:[5,7]},
+];
+const byId=Object.fromEntries(Q.map(q=>[q[0],q]));
+const HOW=`<article class="t how ux"><div class="hd"><span class="no">\u2192</span><h3>Turning a tile into an essay</h3></div><ol><li><b>Introduction:</b> state the rule and say where you will end up.</li><li><b>3\u20134 \u25B2 points:</b> each one is point, then authority, then why it matters.</li><li><b>3\u20134 \u25BC points,</b> the same way, answering the \u25B2 side where you can.</li><li><b>Conclusion:</b> your \u21D2 view, plus what reform would fix.</li></ol><p>A link to another unit (X.1\u2013X.3) shows breadth. Questions on sheets 2 and 3 can borrow points from here.</p></article>`;
+const esc=s=>s.replace(/&(?!amp;|#)/g,'&amp;');
+const tile=q=>{
+ const [id,u,lk,nw,t,qq,fl,fo,al,ag,v,a]=q;
+ const cls=u.length>1?`mix" style="--u:${UC[u[0]]};--c1:${UC[u[0]]};--c2:${UC[u[1]]};--t:#eef0f3`:`u${u[0]}`;
+ return `<article class="t ${cls}"><div class="hd"><span class="no">${id}</span><h3>${t}</h3>${nw?'<span class="new">NEW</span>':''}<span class="lk" title="likelihood">${[1,2,3].map(i=>`<i class="${i<=lk?'on':''}"></i>`).join('')}</span></div>
+ <p class="q">${qq}</p>
+ <div class="side up"><b>\u25B2 for: ${fl}</b><ul>${fo.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+ <div class="side dn"><b>\u25BC against: ${al}</b><ul>${ag.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+ <div class="v">${v}</div><div class="a">${esc(a)}</div></article>`;
+};
+document.getElementById('sheets').innerHTML=SHEETS.map((s,i)=>`<div class="sw"><section class="sheet"><header><h2><small>Tort essay bank \u00b7 sheet ${i+1} of 3 \u00b7 ${s.sub}</small>${s.title}</h2><div class="rail"><div class="units">${[1,3,5,7].map(n=>`<span class="u${n} ${s.on.includes(n)?'on':''}">${n} ${UN[n]}</span>`).join('')}</div><div class="key"><span><b>\u25B2</b> for</span><span><b>\u25BC</b> against</span><span><b>\u21D2</b> a view you could take</span><span><b>\u00A7</b> authorities</span><span><b>\u25CF\u25CF\u25CF</b> how likely</span><span><b>NEW</b> predicted beyond the bank</span></div></div></header>
+ <div class="grid"><div class="col">${s.ids.map(id=>id==='HOW'?HOW:tile(byId[id])).join('')}</div><div class="col"></div><div class="col"></div></div>
+ <footer><span>Pick 3\u20134 \u25B2 and 3\u20134 \u25BC, back each with its authority, and finish on a clear view of your own.</span><span>Predictions, not leaked questions \u00b7 print at 100%</span></footer></section></div>`).join('');
+// fill the columns in reading order (1st column, then 2nd, then 3rd), choosing the two
+// break points that make the tallest column as short as possible
+const pack=()=>document.querySelectorAll('.grid').forEach(g=>{
+ const cols=[...g.children],ts=[...g.querySelectorAll('.t')],hs=ts.map(t=>t.getBoundingClientRect().height+6),n=ts.length;
+ const sum=(a,b)=>hs.slice(a,b).reduce((x,y)=>x+y,0);
+ let best=[0,0],bestMax=Infinity;
+ for(let a=1;a<n;a++)for(let b=a+1;b<n;b++){const mx=Math.max(sum(0,a),sum(a,b),sum(b,n));if(mx<bestMax){bestMax=mx;best=[a,b]}}
+ ts.forEach((t,i)=>cols[i<best[0]?0:i<best[1]?1:2].appendChild(t));
+});
+(document.fonts?document.fonts.ready:Promise.resolve()).catch(()=>{}).then(()=>{pack();document.body.dataset.ready='1'});
+}
+</script>

@@ -19,6 +19,8 @@ Five full practice papers for the PGDL Tort timed online examination. They are m
 
 **Essay bank:** [essay-bank.md](essay-bank.md) has 21 predicted essay questions for Units 1, 3, 5 and 7, each with arguments for and against, a possible conclusion and the key authorities. In the revision app it is the "🎯 Essay bank" button.
 
+**Essay posters:** [essay-posters.pdf](essay-posters.pdf) puts all 21 bank questions, plus 9 new predictions, on three printable A4 sheets for quick reference: for, against, a view you could take, and authorities for each ([source page](essay-posters.html)).
+
 ## How to use them
 
 1. **The day before:** read and annotate `1-advance-documentation.md` only. Don't open the question paper. Work out what the extracts decide, where the judges disagree, and how the material might be examined, both as an essay and as a problem.
