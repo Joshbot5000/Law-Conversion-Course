@@ -1,0 +1,13 @@
+# Facing Benches
+
+**A design philosophy for argument made visible.**
+
+Every page is a room with two benches facing each other across a narrow aisle. One side is printed in a deep, settled green; the other in a considered brick red. They never mix. The aisle between them is not empty space but the most important line on the page: a thin vertical gutter marked only by a slender italic *v*, the oldest separator in the law, set in a fine serif as if engraved. The reader's eye does not read a list; it crosses from one bench to the other, weighing.
+
+Space is architecture. Each question is built as a single horizontal chamber: a quiet header carrying the question in a thin, elegant serif; the two facing columns; and beneath them a darker floor where the judgment rests. Chambers stack down the page like the floors of a building, each one complete, none spilling into the next. Margins are generous at the edges and exact inside, so the density of the content feels organised rather than crowded. The work must look meticulously crafted, every alignment considered, the product of painstaking attention by someone at the very top of the craft.
+
+Colour carries meaning and nothing else. Green speaks for a proposition and red against it, always and only, in pale washes behind the text and in fuller ink for the hooks that open each argument. The remaining palette is a disciplined blue-black and its greys, with one warm accent reserved for the single sharpest observation in each chamber. No gradient, glow or ornament appears unless it does work. The restraint should read as confidence: master-level execution that trusts colour to inform rather than decorate.
+
+Type is the only image. Large numerals in a thin serif mark each chamber like room numbers on brass plates; a clean grotesque carries the reasoning at small sizes with complete legibility; a monospace whispers references and citations at the margins, like a clerk's notes. Weight, not size, creates hierarchy within the benches: a bold coloured hook, then a calm explanation, then a quiet italic authority. Every typographic decision is deliberate and labored over, refined until nothing could be removed.
+
+Rhythm comes from repetition with variation. Every chamber follows the same structure, so the eye learns the system within a page and then moves through it at speed, yet the lengths of the arguments, the placement of a lead marker, and the weight of the judgment below give each chamber its own silhouette. The whole should feel like an atlas of disagreements, documented with the patience of a scientific record: countless hours of calibration made to look effortless.
