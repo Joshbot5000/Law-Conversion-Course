@@ -25,7 +25,9 @@ async function boot(b, opts) {
   const n = await page.$$eval('details.eb-q', l => l.length);
   ok(n >= 16, 'lists the predicted questions (' + n + ')');
   const units = await page.$$eval('.eb-unit', l => l.map(x => x.textContent));
-  ok(JSON.stringify(units) === '["Unit 1","Unit 3","Unit 5","Unit 7"]', 'grouped by Units 1, 3, 5 and 7');
+  ok(JSON.stringify(units) === '["Unit 1","Unit 3","Unit 5","Unit 7","Cross-unit"]', 'grouped by Units 1, 3, 5, 7 and cross-unit (' + units.join() + ')');
+  ok(n === 30, 'all 30 questions, including the 9 predicted ones (' + n + ')');
+  ok(await page.$$eval('details.eb-q', l => l.every(x => x.querySelector('.eb-edge'))), 'every question has a sharp angle');
   ok(await page.$$eval('details.eb-q[open]', l => l.length) === 0, 'all questions start closed');
   await page.click('details.eb-q[data-eb-id="5.1"] summary');
   const d = 'details.eb-q[data-eb-id="5.1"]';
@@ -42,6 +44,10 @@ async function boot(b, opts) {
   ok(await page.isVisible(d + ' .eb-concl') && await page.$$eval(d + ' .eb-chip', l => l.length) > 3, 'shows a conclusion and key authorities');
   await page.click('[data-eb-unit="7"]');
   ok(await page.$$eval('.eb-unit', l => l.map(x => x.textContent).join()) === 'Unit 7', 'Unit 7 filter');
+  await page.click('[data-eb-unit="X"]');
+  ok(await page.$$eval('.eb-unit', l => l.map(x => x.textContent).join()) === 'Cross-unit' && await page.$$eval('details.eb-q', l => l.map(x => x.getAttribute('data-eb-id')).join()) === 'X.1,X.2,X.3', 'Cross-unit filter shows X.1 to X.3');
+  await page.click('details.eb-q[data-eb-id="X.1"] summary');
+  ok(/Sharp angle/.test(await page.textContent('details.eb-q[data-eb-id="X.1"] .eb-edge')) && await page.isVisible('details.eb-q[data-eb-id="X.1"] .eb-edge'), 'the sharp angle shows when a question is opened');
   await page.click('[data-eb-unit="0"]');
   await page.fill('#ebSearch', 'development risks');
   await page.waitForTimeout(400);

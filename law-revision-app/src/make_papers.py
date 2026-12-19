@@ -15,7 +15,7 @@ def demote(md):
 
 def essays(path):
     # The essay bank (law-conversion-hub/past-papers/<module>/essay-bank.md) → {intro, qs[{id, unit, likely, title, q, testing,
-    # forH, fors[], agH, ags[], concl, auth[]}]}. Each question is a '### n.n Title' block in a fixed layout; checked here.
+    # forH, fors[], agH, ags[], concl, edge, auth[]}]}; unit is a number or 'X' (cross-unit). Each question is a '### n.n Title' block in a fixed layout; checked here.
     if not os.path.exists(path):
         return None
     md = open(path).read()
@@ -26,7 +26,7 @@ def essays(path):
         blk = blk.strip()
         if not blk:
             continue
-        m = re.match(r'### (\d+\.\d+) (.+)\n\*\*Unit:\*\* (\d+) · \*\*Likelihood:\*\* (.+)\n', blk)
+        m = re.match(r'### (\d+\.\d+|X\.\d+) (.+)\n\*\*Unit:\*\* (\d+|Cross-unit[^·]*?) · \*\*Likelihood:\*\* (.+)\n', blk)
         assert m, 'essay bank: bad heading in ' + blk[:60]
         def grab(label):
             g = re.search(r'^\*\*' + label + r':\*\* (.+)$', blk, re.M)
@@ -41,9 +41,11 @@ def essays(path):
         q = re.search(r'^> (.+)$', blk, re.M)
         assert q, 'essay bank ' + m.group(1) + ': missing question'
         fh, fs = side('For'); ah, as_ = side('Against')
-        qs.append({'id': m.group(1), 'title': m.group(2).strip(), 'unit': int(m.group(3)), 'likely': m.group(4).strip(),
+        e = re.search(r'^\*\*Sharp angle:\*\* (.+)$', blk, re.M)  # optional
+        edge = e.group(1).strip() if e else ''
+        qs.append({'id': m.group(1), 'title': m.group(2).strip(), 'unit': int(m.group(3)) if m.group(3).isdigit() else 'X', 'likely': m.group(4).strip(),
                    'q': q.group(1).strip(), 'testing': grab("What it's testing"), 'forH': fh, 'fors': fs, 'agH': ah, 'ags': as_,
-                   'concl': grab('A conclusion you could reach'), 'auth': [a.strip() for a in grab('Key authorities').split(';')]})
+                   'concl': grab('A conclusion you could reach'), 'edge': edge, 'auth': [a.strip() for a in grab('Key authorities').split(';')]})
     return {'intro': intro, 'qs': qs}
 
 def build():

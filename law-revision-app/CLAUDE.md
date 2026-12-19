@@ -556,9 +556,10 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   against on the right in red … in a clear sort of table structure"): toolbar "🎯 Essay bank" → `#ebModal`. CONTENT =
   `law-conversion-hub/past-papers/<module>/essay-bank.md` (Claude Code's own wording from the owner's unit checklist and cards; no
   card or textbook text copied; unverified claims left out), parsed by `essays()` in make_papers.py into `PP_DATA.modules[i].essays`
-  {intro, qs[{id, unit, likely, title, q, testing, forH, fors[], agH, ags[], concl, auth[]}]}. Each question is a `### n.n Title`
+  {intro, qs[{id, unit, likely, title, q, testing, forH, fors[], agH, ags[], concl, edge, auth[]}]}. Each question is a `### n.n Title`
+  (or `### X.n Title` with `**Unit:** Cross-unit (…)` → unit 'X', its own "Cross-unit" tab; owner, 19 Dec: 9 predicted questions added, 30 in all)
   block with fixed lines (Unit/Likelihood, `> question`, What it's testing, `**For — …**` + bullets, `**Against — …**` + bullets,
-  A conclusion you could reach, Key authorities `;`-separated); the build FAILS on a bad block or fewer than 3 points a side. Edit
+  A conclusion you could reach, optional `**Sharp angle:**` (amber box `.eb-edge`), Key authorities `;`-separated); the build FAILS on a bad block or fewer than 3 points a side. Edit
   the .md, never papers_data.js. UI: unit tabs, search (opens matches), Open/Close all, `<details>` per question with a two-column
   green/red grid (stacks under 760 px), conclusion, authority chips, "I could write this one" ticks (localStorage
   `lawRevisionApp.v1.essaybank`; nothing to Claude or the db). Toolbar spacing between 641 and 1500 px was tightened again (6 px
