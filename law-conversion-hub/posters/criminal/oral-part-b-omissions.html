@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Criminal oral Part B: omissions</title>
+<meta name="claude:search" content="Printable A4 landscape poster for a criminal law oral on omissions liability: five battlegrounds from the stranger to the doctor, each with arguments for and against the current law, a reasoned view and a reply if pushed, plus a question finder.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo+Narrow:wght@400;500;600;700&family=Archivo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--blue:#0b6fb8;--org:#ff6b1a;--ink:#16181d;--soft:#5b6170;--paper:#fff;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+@page{size:A4 landscape;margin:0}
+html,body{margin:0;background:#e9e7e3}
+body{font:400 9pt/1.27 "Archivo Narrow","Arial Narrow",sans-serif;color:var(--ink);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.bar{padding:14px max(5vw,16px);font:600 14px/1.4 Archivo,sans-serif;color:#333}
+.viewer{padding:0 max(5vw,16px) 40px}
+.fit{width:100%;max-width:297mm;margin:0 auto 24px;overflow:hidden}
+.sheet{width:297mm;height:210mm;background:var(--paper);position:relative;overflow:hidden;padding:7mm 8mm 6mm;transform-origin:0 0;box-shadow:0 8px 30px rgba(0,0,0,.18)}
+@media print{body{background:#fff}.bar{display:none}.viewer{padding:0}.fit{max-width:none;margin:0;height:auto!important}.sheet{transform:none!important;box-shadow:none;break-after:page}}
+
+/* masthead */
+.mast{display:flex;align-items:flex-end;gap:5mm;margin-bottom:2.2mm;padding-top:1mm}
+.mast h1{margin:0;padding-bottom:1.4mm;font:400 27pt/1 "Archivo Black",sans-serif;color:var(--blue);text-shadow:1.1mm 0.7mm 0 rgba(255,107,26,.55);letter-spacing:-.3px}
+.mast .sub{font:700 10pt/1.2 Archivo,sans-serif;color:var(--soft);padding-bottom:1mm}
+.mast .pg{margin-left:auto;font:400 11pt/1 "Archivo Black",sans-serif;color:var(--org);border:1.4px solid var(--org);border-radius:50%;width:11mm;height:11mm;display:grid;place-items:center;transform:rotate(-8deg)}
+
+/* the road: five gates */
+.road{position:relative;height:11.5mm;margin-bottom:1.6mm}
+.road svg{position:absolute;inset:0;width:100%;height:100%}
+.gates{position:absolute;inset:0;display:grid;grid-template-columns:repeat(5,1fr);align-items:center}
+.gate{justify-self:center;font:400 10.5pt/1 "Archivo Black",sans-serif;background:#fff;padding:1.2mm 3mm;border:1.6px solid var(--ink);border-radius:999px;white-space:nowrap}
+.gate i{font-style:normal;color:var(--org);margin-right:1.4mm}
+.gate.d{border-style:dashed}
+
+/* five columns, no boxes */
+.cols{display:grid;grid-template-columns:1fr 1.2fr 1.08fr .84fr 1.08fr;gap:0;height:calc(210mm - 7mm - 6mm - 14mm - 15mm - 9mm)}
+.col{padding:0 3.2mm;position:relative}
+.col+.col{background:radial-gradient(circle,#9aa3b3 0.45px,transparent 0.6px) left top/1px 3.2px repeat-y}
+h2{margin:0 0 1.2mm;font:400 12pt/1 "Archivo Black",sans-serif;color:var(--blue)}
+h3{margin:1.8mm 0 .7mm;font:700 9.5pt/1.1 Archivo,sans-serif;color:var(--ink)}
+h3 .t{color:var(--org)}
+p{margin:0 0 1.1mm}
+ul{margin:0 0 1mm;padding:0;list-style:none}
+li{margin:0 0 .75mm;padding-left:3mm;position:relative}
+li::before{content:"";position:absolute;left:.3mm;top:1.55mm;width:1.4mm;height:1.4mm;border:1.1px solid var(--org);border-radius:50%}
+.c{font-weight:700;color:var(--ink)}
+.c::after{content:""}
+.y{font-weight:500;color:var(--soft)}
+.kl{font:400 10pt/1 'Archivo Black',sans-serif;color:var(--org)}
+.hl{background:linear-gradient(transparent 62%,rgba(255,107,26,.28) 62%);padding:0 .3mm}
+
+/* acronym stack */
+.acr{margin:1.2mm 0 1.6mm;display:grid;grid-template-columns:auto 1fr;column-gap:2mm;row-gap:.6mm;align-items:center}
+.acr .w{grid-column:1/-1;font:400 17pt/1 "Archivo Black",sans-serif;color:#fff;-webkit-text-stroke:1.3px var(--blue);text-shadow:.8mm .6mm 0 rgba(255,107,26,.6);letter-spacing:1.5px;margin-bottom:.6mm}
+.acr b{font:400 12pt/1 "Archivo Black",sans-serif;color:var(--blue);width:6mm;height:6mm;display:grid;place-items:center;border:1.3px solid var(--blue);border-radius:50%}
+.acr span{line-height:1.2}
+
+.acr.s{grid-template-columns:auto auto 1fr;row-gap:.35mm;margin:.8mm 0 1.1mm}
+.acr.s .w{grid-column:1;grid-row:1/span 9;writing-mode:vertical-rl;transform:rotate(180deg);font-size:14pt;margin:0 .6mm 0 0;letter-spacing:1px;align-self:center}
+.acr.s b{grid-column:2;width:4.6mm;height:4.6mm;font-size:9.5pt;border-width:1.1px}
+.acr.s span{grid-column:3;line-height:1.15}
+/* flow chain */
+.flow{display:grid;gap:.9mm;margin:1mm 0 1.4mm}
+.q{border:1.3px solid var(--ink);border-radius:2.4mm;padding:.9mm 1.8mm;position:relative}
+.q+.q::before{content:"";position:absolute;left:4mm;top:-1.35mm;width:1.4px;height:1.1mm;background:var(--ink)}
+.q em{font-style:normal;font-weight:700;color:var(--org)}
+.q .no{color:var(--blue);font-weight:700}
+
+.stamp{display:inline-block;line-height:1.15;text-align:center;font:400 9pt/1 "Archivo Black",sans-serif;color:var(--org);border:1.3px solid var(--org);padding:.7mm 1.6mm;border-radius:1mm;transform:rotate(-3deg);margin:.4mm 0 1mm}
+.ko{display:grid;grid-template-columns:1fr 1fr;gap:2mm;margin:1.4mm 0 1.2mm}
+.ko>div{border-top:2px solid var(--blue);padding-top:.8mm}
+.ko>div.p{border-color:var(--org)}
+.ko strong{font:400 9pt/1 "Archivo Black",sans-serif;display:block;margin-bottom:.5mm}
+.pct{display:grid;grid-template-columns:auto 1fr;column-gap:1.6mm;row-gap:.3mm;margin:.4mm 0 1mm}
+.pct b{font:400 10pt/1.15 "Archivo Black",sans-serif;color:var(--org);text-align:right}
+
+.foot{position:absolute;left:8mm;right:8mm;bottom:5mm;display:flex;gap:4mm;align-items:center;font:600 9.5pt/1.25 Archivo,sans-serif}
+.foot .k{font:400 9pt/1 "Archivo Black",sans-serif;color:#fff;background:var(--blue);padding:1.2mm 2.2mm;border-radius:999px;white-space:nowrap}
+.foot svg{flex:none}
+.ob{font-size:8.15pt;line-height:1.19}
+.ob .mast{margin-bottom:2mm}
+.wrap{display:grid;grid-template-columns:61mm 1fr;gap:0;height:calc(210mm - 7mm - 6mm - 14mm - 9mm)}
+.open{padding-right:3.2mm;background:radial-gradient(circle,#9aa3b3 .45px,transparent .6px) right top/1px 3.2px repeat-y}
+.thesis{font:400 12.6pt/1.04 "Archivo Black",sans-serif;color:#fff;-webkit-text-stroke:1.1px var(--blue);text-shadow:.7mm .5mm 0 rgba(255,107,26,.6);letter-spacing:.4px}
+.thesis span{display:block}
+.tgl{margin:1mm 0 1.6mm;color:var(--soft);font-weight:500}
+.tgl b{color:var(--ink)}
+.ob h2{font-size:10.5pt;margin:1.6mm 0 .9mm}
+.rt li{margin-bottom:.55mm;padding-right:9mm}
+.rt li i{position:absolute;right:0;top:0;font:400 7.5pt/1.25 "Archivo Black",sans-serif;color:var(--org);font-style:normal}
+.kb{font:400 8pt/1 "Archivo Black",sans-serif;color:var(--blue)}
+.ob p{margin:0 0 .9mm}
+.ob .acr.s{margin:.6mm 0 0}
+.grid{display:grid;grid-template-columns:26mm 1fr 15mm 1fr 1.08fr;grid-template-rows:auto repeat(5,1fr);padding-left:2.6mm;position:relative}
+.hd{font:400 10pt/1 "Archivo Black",sans-serif;padding:1.3mm 2mm 1.2mm;color:#fff;align-self:end}
+.hd small{font:700 7.5pt/1 Archivo,sans-serif;margin-left:1mm;opacity:.95}
+.hd.lab{background:none}
+.hd.f{background:var(--blue)}
+.hd.a{background:var(--org)}
+.hd.m{background:var(--ink)}
+.hd.bal{color:var(--soft);font:400 6pt/1.05 "Archivo Black",sans-serif;text-align:center;padding:1mm 0}
+.hd b{font-size:12pt;margin-right:.6mm}
+.lab,.cf,.ca,.cm{border-top:1.3px solid var(--ink);padding:1.2mm 2mm .6mm;overflow:hidden}
+.lab{padding-left:0;display:flex;flex-direction:column;gap:.5mm}
+.lab em{font:400 21pt/.9 "Archivo Black",sans-serif;font-style:normal;color:#fff;-webkit-text-stroke:1.2px var(--ink)}
+.lab strong{font:700 9pt/1.05 Archivo,sans-serif}
+.lab span{color:var(--soft);font-weight:600}
+.lab u{text-decoration:none;font:400 7.4pt/1 "Archivo Black",sans-serif;margin-top:auto;margin-bottom:1.2mm;align-self:flex-start;padding:.7mm 1.3mm;border-radius:999px;border:1.2px solid}
+.lab u.vf{color:var(--blue)}
+.lab u.va{color:var(--org)}
+.cf{background:rgba(11,111,184,.06)}
+.ca{background:rgba(255,107,26,.07)}
+.cf li::before,.ca li::before{border:0;width:auto;height:auto;top:-.2mm;left:0;font:400 9.5pt/1 "Archivo Black",sans-serif}
+.cf li::before{content:"+";color:var(--blue)}
+.ca li::before{content:"−";color:var(--org)}
+.cf li,.ca li{padding-left:2.9mm;margin-bottom:1mm}
+.cf li>b:first-child{color:var(--blue)}
+.ca li>b:first-child{color:#d4500c}
+.cm{border-left:2px solid var(--ink);margin-left:1.6mm}
+.cm>p:first-child b:first-child{font:400 8.3pt/1.1 "Archivo Black",sans-serif}
+.ip{border-top:1px dashed var(--soft);padding-top:.8mm;margin-top:.8mm;color:#2c3140}
+.ip b{color:var(--org)}
+.tip{grid-column:3;grid-row:2/7;position:relative;border-top:1.3px solid var(--ink);background:linear-gradient(90deg,rgba(11,111,184,.10) 50%,rgba(255,107,26,.11) 50%)}
+.tip svg{position:absolute;inset:0;width:100%;height:100%}
+.tip .axis{stroke:#9aa3b3;stroke-width:1;stroke-dasharray:1 2.5;vector-effect:non-scaling-stroke}
+.tip .road2{fill:none;stroke:var(--org);stroke-width:2;stroke-dasharray:5 3.5;vector-effect:non-scaling-stroke}
+.dot{position:absolute;width:3.4mm;height:3.4mm;margin:-1.7mm 0 0 -1.7mm;border-radius:50%;border:1.3px solid var(--ink);background:#fff}
+.dot.f{background:var(--blue)}
+.dot.a{background:var(--org)}
+.side{position:absolute;top:50%;font:400 5.6pt/1 "Archivo Black",sans-serif;color:var(--soft);writing-mode:vertical-rl;transform:translateY(-50%) rotate(180deg)}
+.side.l{left:.2mm;color:var(--blue)}.side.r{right:.2mm;transform:translateY(-50%);color:var(--org)}
+.hd.bal span{display:flex;justify-content:space-between;margin-top:.6mm;font-size:6pt}
+.hd.bal .l{color:var(--blue)}.hd.bal .r{color:var(--org)}
+.lab u{white-space:nowrap}
+.pl li{font-style:italic;margin-bottom:.5mm}
+</style>
+
+</head><body>
+<div class="bar">Criminal oral, Part B: omissions. One A4 landscape sheet. Print with &quot;Background graphics&quot; on.</div>
+<div class="viewer"><div class="fit"><div class="sheet ob" id="ob">
+
+  <header class="mast">
+    <h1>OMISSIONS</h1>
+    <div class="sub">Oral, Part B. Find the row, read across, land on <span class="hl">my call</span>.</div>
+    <div class="pg">B</div>
+  </header>
+
+  <div class="wrap">
+    <!-- LEFT: first 60 seconds + router -->
+    <aside class="open">
+      <div class="thesis"><span>KEEP THE RULE.</span><span>DROP THE FICTION.</span><span>FIX THE TEST.</span></div>
+      <p class="tgl"><b>Rule</b> = no general duty (A, B). <b>Fiction</b> = the act/omission label at the bedside (D, E). <b>Test</b> = gross negligence for doctors (C).</p>
+
+      <h2>If they ask…</h2>
+      <ul class="rt">
+        <li>"What does the quote mean?" <i>below</i></li>
+        <li>"Should we have a duty to rescue?" <i>A</i></li>
+        <li>"Are the duty situations coherent?" <i>B</i></li>
+        <li>"Is the law fair on doctors?" <i>C</i></li>
+        <li>"Was <span class="c">Bland</span> right?" <i>D</i></li>
+        <li>"Why is a lethal injection murder?" <i>E</i></li>
+        <li>"What would you reform?" <i>top + C</i></li>
+        <li>"Which academic?" <b>Ashworth</b>: takes autonomy seriously, still finds its limits. <i>A C</i></li>
+        <li>"Isn't it just causation?" No: then <span class="c">Gibbins &amp; Proctor</span> (starved child) couldn't be murder. The duty does the work. <i>D</i></li>
+      </ul>
+
+      <h2>The quote, decoded</h2>
+      <p><b class="kb">Principle</b> = autonomy. Criminal law usually says <i>don't</i>, not <i>do</i>; a duty to act takes over your time and choices.</p>
+      <p><b class="kb">Practicality</b> = drawing lines. Which of 50 onlookers? How much effort? And did the omission kill, or the illness?</p>
+
+      <h2>The law in 30 seconds</h2>
+      <p>No general duty to act. An omission counts only with a <b>duty</b>, then breach, causation and the fault the offence needs. Duties:</p>
+      <div class="acr s">
+        <div class="w">SCRAPE</div>
+        <b>S</b><span>Statute: CYPA 1933 s 1</span>
+        <b>C</b><span>Contract: <span class="c">Pittwood</span></span>
+        <b>R</b><span>Relationship: <span class="c">Gibbins &amp; Proctor</span></span>
+        <b>A</b><span>Assumed care: <span class="c">Stone &amp; Dobinson</span></span>
+        <b>P</b><span>Public office: <span class="c">Dytham</span></span>
+        <b>E</b><span>Endangered V yourself: <span class="c">Miller</span>, <span class="c">Evans</span></span>
+      </div>
+
+      <h2>Lines that buy a second</h2>
+      <ul class="pl">
+        <li>"Two parts: what the law says, then whether it's right."</li>
+        <li>"That's the easy end. The hard case is the bedside…"</li>
+        <li>"Right result, wrong reason."</li>
+      </ul>
+    </aside>
+
+    <!-- RIGHT: the rally grid -->
+    <section class="grid">
+      <!-- the tipping line, drawn over the WHO WINS column -->
+      <div class="tip" aria-hidden="true">
+        <svg viewBox="0 0 100 500" preserveAspectRatio="none"><line x1="50" y1="0" x2="50" y2="500" class="axis"/><path class="road2" d="M50 0 L14 50 L34 150 L66 250 L88 350 L34 450 L50 500"/></svg>
+        <i class="dot f" style="left:14%;top:10%"></i><i class="dot f" style="left:34%;top:30%"></i><i class="dot a" style="left:66%;top:50%"></i><i class="dot a" style="left:88%;top:70%"></i><i class="dot f" style="left:34%;top:90%"></i>
+      </div>
+      <div class="hd lab"></div>
+      <div class="hd f"><b>+</b> FOR <small>the law gets it right</small></div>
+      <div class="hd bal">WHO<br>WINS</div>
+      <div class="hd a"><b>−</b> AGAINST <small>the law gets it wrong</small></div>
+      <div class="hd m">MY CALL <small>and if pushed</small></div>
+
+      <!-- A -->
+      <div class="lab"><em>A</em><strong>The stranger</strong><span>no duty to rescue</span><u class="vf">FOR wins</u></div>
+      <div class="cf"><ul>
+        <li><b>Autonomy.</b> A ban closes one door; a duty to act closes every door but one. You may put your own interests first (Simester &amp; Sullivan, via <b>Ashworth</b>).</li>
+        <li><b>Practicality.</b> 50 onlookers: who is guilty, and how far must each go? People must know in advance what the law demands.</li>
+      </ul></div>
+            <div class="ca"><ul>
+        <li><b>Ashworth:</b> those reasons don't always win. Life at stake, you're close and well placed, the effort is minor: a duty can be justified.</li>
+        <li><b>The "presumption" is thin.</b> Parliament keeps creating failure-to-report and failure-to-prevent offences (Ashworth).</li>
+      </ul></div>
+      <div class="cm"><p><b>Keep the rule for homicide.</b> Calling a passer-by a killer overstates his wrong. At most, a narrow offence of failing to call for help, charged as the failure, not the death.</p>
+        <p class="ip"><b>"So he walks free?"</b> Morally he fails. But homicide is for people who took on the job. Label the wrong he actually did.</p></div>
+
+      <!-- B -->
+      <div class="lab"><em>B</em><strong>The duty boxes</strong><span>SCRAPE</span><u class="vf">FOR, just</u></div>
+      <div class="cf"><ul>
+        <li><b>Every duty traces back to D's own earlier choice:</b> to parent (<span class="c">Gibbins</span>), take the job (<span class="c">Pittwood</span>), take her in (<span class="c">Stone</span>), start the fire (<span class="c">Miller</span>), supply the drug (<span class="c">Evans</span>). You signed up, so autonomy is respected.</li>
+      </ul></div>
+            <div class="ca"><ul>
+        <li><b>A tax on kindness.</b> <span class="c">Stone &amp; Dobinson</span> made occasional, ineffectual efforts and were convicted; the neighbour who never helped owed nothing.</li>
+        <li><b>Charge mismatch.</b> Breach a statutory duty: usually a lesser offence for the failure. Breach a common law duty: manslaughter, even murder.</li>
+      </ul></div>
+      <div class="cm"><p><b>Right principle, harsh edges.</b> Keep the boxes, but "assumed care" should need a real undertaking that others relied on, not one bowl of soup.</p>
+        <p class="ip"><b>"Won't carers escape?"</b> No: the carer who takes someone in and shuts others out has undertaken. That was <span class="c">Stone</span> once Fanny was bed-bound.</p></div>
+
+      <!-- C -->
+      <div class="lab"><em>C</em><strong>The doctor who fails to act</strong><span>gross negligence</span><u class="va">AGAINST, just</u></div>
+      <div class="cf"><ul>
+        <li><b>Patients rely on the duty.</b> <span class="c">Adomako</span> <span class="y">(1995)</span>: duty, breach, causes death, so bad as to be criminal.</li>
+        <li><b>The test is narrow.</b> <span class="c">Rose</span> <span class="y">[2017]</span>: a serious and obvious risk of death on what was known <i>at the time</i>; truly exceptionally bad.</li>
+      </ul></div>
+            <div class="ca"><ul>
+        <li><b>Herring:</b> doctors are unusually open to prosecution for failing to treat <i>because</i> they owe a duty. Those who sign up to help carry the risk; the bystander carries none.</li>
+        <li><b><span class="c">Bawa-Garba</span>:</b> convicted amid multiple systemic failures. <b>Williams review</b> (2018): fear that simple errors lead to prosecution. And <span class="c">Adomako</span> is circular.</li>
+      </ul></div>
+      <div class="cm"><p><b>Fix the test.</b> Back the Law Commission (2026): "truly exceptionally bad". Then ask Ashworth's question: crime, or is professional discipline enough? Where the system failed, it's the regulator.</p>
+        <p class="ip"><b>"Shielding bad doctors?"</b> No: the truly exceptionally bad still face a jury. Ordinary error on a broken ward goes to the GMC and the trust.</p></div>
+
+      <!-- D -->
+      <div class="lab"><em>D</em><strong>Switching off</strong><span><span class="c">Bland</span> <span class="y">[1993]</span></span><u class="va">AGAINST wins</u></div>
+      <div class="cf"><ul>
+        <li><b>Withdrawal is an omission.</b> Once continuing isn't in the patient's best interests, carrying on would be a battery, so there's no duty to continue (Lord Browne-Wilkinson).</li>
+        <li><b>Glanville Williams:</b> letting nature take its course. MCA 2005 s 4(5): no motive to bring about death. <span class="c">NHS Trust v Y</span> <span class="y">[2018]</span>: no court if all agree.</li>
+      </ul></div>
+            <div class="ca"><ul>
+        <li><b>Pulling a tube looks like an act.</b> Lord Neuberger (<span class="c">Nicklinson</span>): it sits uncomfortably with common sense. Lord Mustill: the law is "morally and intellectually misshapen".</li>
+        <li><b>Jackson's two ventilators:</b> one switch, two patients, an act for one and an omission for the other. The label tracks nothing moral.</li>
+      </ul></div>
+      <div class="cm"><p><b>Right result, wrong reason.</b> "Omission" is a conclusion dressed up as a reason. Best interests and consent do the real work, so ask "was there a duty to continue?", not "was it an act?"</p>
+        <p class="ip"><b>"But the label gives clarity?"</b> The clarity comes from best interests and the MCA process. The label only adds a fiction.</p></div>
+
+      <!-- E -->
+      <div class="lab"><em>E</em><strong>Actively ending life</strong><span>the lethal injection</span><u class="vf">FOR, just</u></div>
+      <div class="cf"><ul>
+        <li><b>A positive act intended to end life is murder</b> (Lord Browne-Wilkinson). A bright line protects vulnerable patients; Lord Goff: the law can't authorise euthanasia.</li>
+        <li><b>Double effect:</b> pain relief that hastens death is lawful if its purpose is relief. MCA s 62 leaves murder law untouched.</li>
+      </ul></div>
+            <div class="ca"><ul>
+        <li><b>Lord Goff admitted it:</b> the results can look arbitrary. Slow death by withdrawal is lawful; a quicker injection is murder.</li>
+        <li><b>Jackson:</b> if letting die is sometimes better, the same principle covers a patient who needs an act. <span class="c">Re A</span> (twins): a death-causing operation was lawful.</li>
+      </ul></div>
+      <div class="cm"><p><b>Keep the line, honestly.</b> Defend it as a safeguard for the vulnerable, not as a moral truth about acts. Any change is for Parliament (<span class="c">Nicklinson</span>).</p>
+        <p class="ip"><b>"Isn't that inconsistent with D?"</b> No. In D the label hid the real reason. Here I name the real reason, protection, and own it.</p></div>
+
+    </section>
+  </div>
+
+  <footer class="foot">
+    <span class="k">REMEMBER</span>
+    <span>Point → authority → <b>so what</b> → "so my view is…". One academic pushed hard beats five name-drops. Raise the best objection yourself.</span>
+  </footer>
+</div></div>
+</div>
+
+<script>{
+const fit=()=>{for(const f of document.querySelectorAll('.fit')){const s=f.firstElementChild;const k=Math.min(1,f.clientWidth/s.offsetWidth);s.style.transform=k<1?`scale(${k})`:'';f.style.height=s.offsetHeight*k+'px'}};
+const ro=new ResizeObserver(fit);document.querySelectorAll('.fit').forEach(f=>ro.observe(f));fit();
+addEventListener('beforeprint',()=>document.querySelectorAll('.sheet').forEach(s=>s.style.transform=''));
+addEventListener('afterprint',fit);
+}</script>
+
+</body></html>

@@ -1,8 +1,15 @@
 {
   "repo": "",
   "branch": "main",
-  "generated": "2026-12-17T15:09:26+00:00",
-  "posters": [],
+  "generated": "2026-12-21T16:11:08+00:00",
+  "posters": [
+    {
+      "path": "posters/criminal/oral-part-b-omissions.html",
+      "module": "criminal",
+      "title": "Criminal oral Part B: omissions",
+      "chapter": null
+    }
+  ],
   "decks": [
     {
       "path": "flashcards/contract-agreement.csv",
@@ -163,6 +170,20 @@
       "module": "tort",
       "title": "Tort practice papers",
       "readme": true
+    },
+    {
+      "path": "past-papers/tort/essay-bank.md",
+      "section": "past-papers",
+      "module": "tort",
+      "title": "Tort essay bank \u2014 Units 1, 3, 5 and 7, plus cross-unit questions",
+      "readme": false
+    },
+    {
+      "path": "past-papers/tort/essay-posters-philosophy.md",
+      "section": "past-papers",
+      "module": "tort",
+      "title": "Facing Benches",
+      "readme": false
     },
     {
       "path": "past-papers/tort/paper-1/1-advance-documentation.md",
