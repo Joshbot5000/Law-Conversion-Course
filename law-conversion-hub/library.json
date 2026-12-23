@@ -1,12 +1,12 @@
 {
   "repo": "",
   "branch": "main",
-  "generated": "2026-12-22T18:09:00+00:00",
+  "generated": "2026-12-23T09:54:06+00:00",
   "posters": [
     {
       "path": "posters/contract/traps-contract.html",
       "module": "contract",
-      "title": "Contract: this or that?",
+      "title": "Crux: contract",
       "chapter": null
     },
     {
@@ -18,7 +18,7 @@
     {
       "path": "posters/tort/traps-tort.html",
       "module": "tort",
-      "title": "Tort: this or that?",
+      "title": "Crux: tort",
       "chapter": null
     }
   ],
