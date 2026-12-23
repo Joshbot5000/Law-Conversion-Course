@@ -1,8 +1,14 @@
 {
   "repo": "",
   "branch": "main",
-  "generated": "2026-12-23T12:08:24+00:00",
+  "generated": "2026-12-23T14:22:06+00:00",
   "posters": [
+    {
+      "path": "posters/contract/lexicon-contract.html",
+      "module": "contract",
+      "title": "Lexicon: contract",
+      "chapter": null
+    },
     {
       "path": "posters/contract/traps-contract.html",
       "module": "contract",
@@ -13,6 +19,12 @@
       "path": "posters/criminal/oral-part-b-omissions.html",
       "module": "criminal",
       "title": "Criminal oral Part B: omissions",
+      "chapter": null
+    },
+    {
+      "path": "posters/tort/lexicon-tort.html",
+      "module": "tort",
+      "title": "Lexicon: tort",
       "chapter": null
     },
     {
