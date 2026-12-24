@@ -8,6 +8,8 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
   const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1360, height: 900 } });
   await ctx.addInitScript({ path: path.join(T, 'sample_seed.js') });
   await ctx.addInitScript({ path: path.join(T, 'mockclaude.js') });
+  // These tests cover the original one-tap answer flow: "How sure?" off (tests/confidence.js covers it on).
+  await ctx.addInitScript(() => { try { localStorage.setItem('lawRevisionApp.v1.qcAsk', '0'); } catch (e) { /* file:// */ } });
   const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message));
   await page.goto('file://' + path.join(T, 'online_wrapped.html'));
   await page.evaluate(() => { localStorage.clear(); localStorage.setItem('lawRevisionApp.migrated', '1'); }); await page.reload();

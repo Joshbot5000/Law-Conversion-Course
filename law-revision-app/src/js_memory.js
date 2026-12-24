@@ -32,15 +32,32 @@
       if (x.sc && typeof x.sc === 'object') Object.keys(x.sc).slice(0, 400).forEach(function (t) { if (t.length <= 220) sc[t] = Math.max(0, num(x.sc[t], 0)); });
       out[k] = { wk: x.wk, sc: sc };
     });
+    // Lucky guesses ("How sure?": guessed and right) waiting to be rechecked in the next practice. Not mistakes.
+    if (Array.isArray(v.lk)) { var lk = v.lk.map(qcSanitizeLucky).filter(Boolean).slice(-QC_LUCKY_MAX); if (lk.length) out.lk = lk; }
     return out;
   }
+  var QC_LUCKY_MAX = 30, QC_LUCKY_DAYS = 45;
+  function qcSanitizeLucky(l) {
+    if (!l || typeof l !== 'object' || typeof l.id !== 'string') return null;
+    var at = Math.max(0, num(l.at, 0)), topic = cleanString(l.topic, 220), question = cleanString(l.question, 600), right = cleanString(l.right, 400);
+    if (!topic || !question || !right) return null;
+    return { id: l.id.replace(/[^A-Za-z0-9_\-]/g, '-').slice(0, 60), at: at, topic: topic, question: question, right: right,
+      cards: Array.isArray(l.cards) ? l.cards.filter(function (x) { return typeof x === 'string'; }).slice(0, 6) : [], level: Math.max(1, Math.min(5, Math.round(num(l.level, 3)))) };
+  }
+  function qcLuckyAdd(q, chosen) {
+    var l = qcSanitizeLucky({ id: uid('lk'), at: Date.now(), topic: q.topic, question: q.question, right: q.options[chosen], cards: q.cards, level: q.level });
+    if (!l) return;
+    var cut = Date.now() - QC_LUCKY_DAYS * DAY;
+    state.perf.lk = (state.perf.lk || []).filter(function (x) { return x.at >= cut; }).concat([l]).slice(-QC_LUCKY_MAX);
+  }
+  function qcLuckyDrop(id) { if (state.perf.lk) state.perf.lk = state.perf.lk.filter(function (x) { return x.id !== id; }); }
   function sanitizeMistake(m) {
     if (!m || typeof m !== 'object' || typeof m.id !== 'string') return null;
     var opts = Array.isArray(m.options) ? m.options.slice(0, 5).map(function (o) { return cleanString(o, 400); }) : [];
     if (opts.length !== 5) return null;
     var ans = Math.round(num(m.answer, -1)), ch = Math.round(num(m.chosen, -1));
     if (ans < 0 || ans > 4 || ch < 0 || ch > 4) return null;
-    return {
+    var out = {
       id: m.id.replace(/[^A-Za-z0-9_\-.~:@+]/g, '-').slice(0, 60),
       at: Math.max(0, num(m.at, Date.now())),
       topic: cleanString(m.topic, 220),
@@ -51,6 +68,9 @@
       tries: Math.max(0, Math.round(num(m.tries, 0))), wins: Math.max(0, Math.round(num(m.wins, 0))),
       resolved: m.resolved === true, resolvedAt: Math.max(0, num(m.resolvedAt, 0))
     };
+    // How sure you were when you got it wrong ("How sure?"); 'sure' = a blind spot. Older mistakes have none.
+    if (m.conf === 'sure' || m.conf === 'think' || m.conf === 'guess') out.conf = m.conf;
+    return out;
   }
   function mistakeById(id) { return state.mistakes.filter(function (m) { return m.id === id; })[0]; }
 
@@ -131,7 +151,8 @@
   /* ---- recording ---- */
   function perfCard(id) { return state.perf.c[id] || (state.perf.c[id] = [0, 0, 0, 0, 0, 0]); }
   // A quiz answer: updates each card it relied on, and logs or clears the mistake.
-  function memoryQuizAnswer(q, chosen, right) {
+  // conf: how sure you were ('sure' | 'think' | 'guess', or '' when not asked).
+  function memoryQuizAnswer(q, chosen, right, conf) {
     var now = Date.now();
     q.cards.forEach(function (id) {
       var a = perfCard(id);
@@ -141,7 +162,7 @@
     if (q.target) {
       var m = mistakeById(q.target);
       if (m && !m.resolved) {
-        m.tries++; if (right) m.wins++;
+        m.tries++; if (right && conf !== 'guess') m.wins++;   // a lucky guess doesn't count towards mastering it
         // Two right answers on fresh questions about the same point counts as mastered.
         if (m.wins >= 2) { m.resolved = true; m.resolvedAt = now; q.mastered = true; }
         persistMistake(m);
@@ -150,10 +171,12 @@
     if (!right) {
       var mis = sanitizeMistake({
         id: uid('m'), at: now, topic: q.topic, cards: q.cards, stem: q.stem, question: q.question,
-        options: q.options, answer: q.answer, chosen: chosen, explanation: q.explanation, why: q.why, level: q.level
+        options: q.options, answer: q.answer, chosen: chosen, explanation: q.explanation, why: q.why, level: q.level, conf: conf
       });
       if (mis) { state.mistakes.push(mis); q.mistakeId = mis.id; persistMistake(mis); pruneMistakes(); }
     }
+    if (q.lucky) qcLuckyDrop(q.lucky);                                // rechecked: done with (a wrong answer is now a mistake)
+    if (right && conf === 'guess' && !q.target) qcLuckyAdd(q, chosen);
     persistPerf();
   }
   // A quick-test flashcard: score 1 (knew it), 0.5 (partly) or 0 (didn't know).
@@ -185,6 +208,7 @@
     else {
       Object.keys(perf.c).forEach(function (id) { if (!state.perf.c[id]) state.perf.c[id] = perf.c[id]; });
       state.perf.s = state.perf.s.concat(perf.s).sort(function (a, b) { return a.at - b.at; }).slice(-SESS_MAX);
+      if (perf.lk) { var haveLk = {}; (state.perf.lk || []).forEach(function (l) { haveLk[l.id] = true; }); state.perf.lk = (state.perf.lk || []).concat(perf.lk.filter(function (l) { return !haveLk[l.id]; })).slice(-QC_LUCKY_MAX); }
     }
     persistPerf();
     (Array.isArray(data.mistakes) ? data.mistakes : []).map(sanitizeMistake).filter(Boolean).forEach(function (m) {
@@ -228,8 +252,11 @@
         score += (1 - acc) * Math.min(1, g.qn / 4) * 4;
         if (g.qn >= 3 && g.qr / g.qn < 0.7) reasons.push(g.qr + ' of ' + g.qn + ' right in quizzes');
       }
+      g.blind = g.mistakes.filter(function (m) { return m.conf === 'sure'; }).length;
       if (g.mistakes.length) {
         score += g.mistakes.reduce(function (s, m) { return s + 0.6 + 0.6 * Math.max(0, 1 - (now - m.at) / (21 * DAY)); }, 0);
+        // Blind spots (sure, but wrong) count extra and lead the reasons: they're the gaps most likely to cost marks.
+        if (g.blind) { score += g.blind * 1.2; reasons.unshift(plural(g.blind, 'blind spot') + ' (sure, but wrong)'); }
         reasons.push(plural(g.mistakes.length, 'quiz mistake') + ' still to master');
       }
       if (g.fn) {

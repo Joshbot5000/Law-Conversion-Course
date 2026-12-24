@@ -86,6 +86,7 @@
   }
   function renderQuiz() {
     var body = $('#quizBody'), foot = $('#quizFoot');
+    foot.classList.remove('qc-sticky');
     if (qz.step === 'setup') {
       var list = quizTopicList(qz.module), valid = {};
       list.forEach(function (t) { valid[t.key] = true; });
@@ -108,6 +109,7 @@
           [1, 2, 3, 4, 5].map(function (l) { return '<option value="' + l + '"' + (String(qz.diff) === String(l) ? ' selected' : '') + '>' + QZ_LEVELS[l].name + ' only</option>'; }).join('') + '</select></div>' +
         '<div class="form-field full"><label class="lbl" for="qzTimed">Mode</label><select id="qzTimed"><option value="practice">Practice — see the answer after each question</option>' +
           '<option value="timed"' + (qz.timed ? ' selected' : '') + '>Timed exam — SQE pace (1 min 42 s a question), results at the end</option></select></div>' +
+        (EDITION !== 'friends' ? qcSetupHTML() : '') +
         '</div>' +
         '<div class="qz-topics-head"><span class="lbl">Topics <span class="muted">(' + (qz.topics.length ? qz.topics.length + ' selected' : 'none ticked = every topic') + ')</span></span>' +
           '<span><button type="button" class="linklike" data-qz="all-topics">Select all</button> · <button type="button" class="linklike" data-qz="no-topics">Clear</button></span></div>' +
@@ -129,19 +131,24 @@
       }
       if (qz.timed) { renderExamQuestion(body, foot); return; }
       var q = qz.questions[qz.idx], chosen = qz.answers[qz.idx];
+      var pick = chosen == null ? qcPending() : null;   // picked, waiting for "How sure?"
+      qcCssOnce();
       body.innerHTML = '<div class="review-progress"><div class="bar"><i style="width:' + Math.round(qz.idx / qz.total * 100) + '%"></i></div><span>Question ' + (qz.idx + 1) + ' of ' + qz.total + ' · ' + qz.score + ' right</span></div>' +
         '<div class="qz-meta"><span class="chip">' + esc(topicLabel(q.topic)) + '</span><span class="chip qz-lv lv' + q.level + '">' + QZ_LEVELS[q.level].name + '</span>' +
-          (q.target ? '<span class="chip qz-practice">Practice on an earlier mistake</span>' : '') + '</div>' +
+          (q.target ? '<span class="chip qz-practice' + (qcTargetBlind(q) ? ' qc-chip-blind' : '') + '">' + (qcTargetBlind(q) ? '⚠ Practice on a blind spot' : 'Practice on an earlier mistake') + '</span>' : '') +
+          (q.lucky ? '<span class="chip qc-chip-lucky">Rechecking a lucky guess</span>' : '') + '</div>' +
         '<div class="quiz-stem">' + esc(q.stem) + '</div><p class="quiz-q">' + esc(q.question) + '</p>' +
         '<div class="quiz-opts">' + q.options.map(function (o, i) {
-          var cls = chosen == null ? '' : i === q.answer ? ' right' : i === chosen ? ' wrong' : '';
-          return '<button type="button" class="quiz-opt' + cls + '" data-opt="' + i + '"' + (chosen == null ? '' : ' disabled') + '><span class="letter">' + letters[i] + '</span><span>' + esc(o) + '</span></button>';
+          var cls = chosen == null ? (i === pick ? ' picked' : '') : i === q.answer ? ' right' : i === chosen ? ' wrong' : '';
+          return '<button type="button" class="quiz-opt' + cls + '" data-opt="' + i + '"' + (chosen == null ? (pick != null ? ' aria-pressed="' + (i === pick) + '"' : '') : ' disabled') + '><span class="letter">' + letters[i] + '</span><span>' + esc(o) + '</span></button>';
         }).join('') + '</div>' +
-        (chosen != null ? '<div class="quiz-expl"><b>' + (chosen === q.answer ? '✓ Correct: ' + letters[q.answer] + '.' : '✗ You chose ' + letters[chosen] + '. The best answer is ' + letters[q.answer] + '.') + '</b>' + qzWhyHTML(q, chosen) +
+        (pick != null ? '<p class="qc-hint" id="qcHint">You picked <b>' + letters[pick] + '</b>. How sure are you? <span>Choose below, or tap another option to change it.</span></p>' : '') +
+        (chosen != null ? qcFeedbackHTML(q, chosen) + '<div class="quiz-expl"><b>' + (chosen === q.answer ? '✓ Correct: ' + letters[q.answer] + '.' : '✗ You chose ' + letters[chosen] + '. The best answer is ' + letters[q.answer] + '.') + '</b>' + qzWhyHTML(q, chosen) +
           (q.lvChange ? '<div class="qz-lvchange">' + esc(q.lvChange) + '</div>' : '') +
           (q.mastered ? '<div class="qz-lvchange">★ Mastered: you\'ve now got this point right twice, so it\'s marked as sorted in your mistakes log.</div>' : '') +
           (chosen !== q.answer ? '<div class="qz-saved">Saved to your mistakes log — you can go over it again at the end, or any time from My progress.</div>' : '') +
           '<div class="quiz-cards">' + q.cards.map(function (id) { var c = byId(id); return c ? '<button type="button" class="tag" data-peek="' + esc(id) + '">' + esc(c.name) + '</button>' : ''; }).join('') + '</div></div>' : '');
+      if (pick != null) { foot.innerHTML = qcAskHTML(); foot.classList.add('qc-sticky'); return; }   // stays in reach however long the question
       foot.innerHTML = '<button type="button" class="btn" data-qz="finish" title="Stop here and go over what you\'ve answered">End quiz</button><span class="foot-note spacer">Built only from your cards. If something looks wrong, check the card.</span>' +
         (chosen != null ? '<button type="button" class="btn btn-primary" data-qz="next">' + (qz.idx + 1 < qz.total ? 'Next question' : 'See results') + '</button>' : '');
     } else if (qz.step === 'done') {
@@ -155,6 +162,7 @@
   function fmtClock(s) { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + pad2(s % 60); }
   function renderExamQuestion(body, foot) {
     var letters = 'ABCDE', q = qz.questions[qz.idx], chosen = qz.answers[qz.idx];
+    qcCssOnce();
     var done = qz.answers.filter(function (a) { return a != null; }).length;
     // PAUSED (owner: "pause the timer … the question and scenario all needs to be hidden until I start it again").
     if (qz.paused) {
@@ -172,7 +180,7 @@
       '<div class="quiz-stem">' + esc(q.stem) + '</div><p class="quiz-q">' + esc(q.question) + '</p>' +
       '<div class="quiz-opts">' + q.options.map(function (o, i) {
         return '<button type="button" class="quiz-opt' + (chosen === i ? ' picked' : '') + '" data-opt="' + i + '" aria-pressed="' + (chosen === i) + '"><span class="letter">' + letters[i] + '</span><span>' + esc(o) + '</span></button>';
-      }).join('') + '</div>' +
+      }).join('') + '</div>' + (chosen != null && qcOn() ? qcTagRowHTML(q) : '') +
       '<p class="muted qz-exam-note">You can change your answer until you submit. Results and explanations come at the end.</p>';
     var last = qz.idx + 1 >= qz.total;
     foot.innerHTML = '<button type="button" class="btn" data-qz="submit">Submit now</button><span class="spacer"></span>' +
@@ -203,7 +211,7 @@
       var right = a === q.answer;
       if (right) qz.score++;
       recordAnswer(q, right);
-      memoryQuizAnswer(q, a, right);
+      memoryQuizAnswer(q, a, right, qcValid(q.conf));
     });
     qz.timeUsed = qz.total * QZ_SECS - qz.timeLeft;
     qz.step = 'done'; qz.finished = true;
@@ -211,6 +219,7 @@
     renderQuiz();
   }
   function renderQuizDone(body, foot) {
+    qcCssOnce();
     var missed = [], byTopic = {}, wrong = [], answered = 0;
     qz.questions.forEach(function (q, i) {
       if (qz.answers[i] == null) return;
@@ -234,6 +243,7 @@
         (unanswered ? ' · ' + plural(unanswered, 'question') + ' not answered' : '') + '</p>' : '') +
       '<div class="rv-done"><h3>' + qz.score + ' / ' + (qz.timed ? qz.total : answered) + '</h3><p class="muted">' +
       (answered && qz.score === answered ? 'Perfect score.' : answered && qz.score / answered >= 0.6 ? 'Good work. Go over the ones you missed below.' : 'Worth another look — go over the ones you missed below.') + '</p></div>' +
+      qcCalibHTML(qz.questions.map(function (q, i) { return { q: q, chosen: qz.answers[i], n: i }; }), 'done') +
       '<div class="qz-results">' + Object.keys(byTopic).map(function (k) {
         var t = byTopic[k], st = state.prefs.qstats[k];
         return '<div class="qz-res"><span>' + esc(topicLabel(k)) + '</span><b>' + t.r + '/' + t.n + '</b><small>' + (st ? 'now ' + levelName(st.lv) : '') + '</small></div>';
@@ -262,9 +272,10 @@
   // `num` numbers the question without offering "Practise similar" (Past quizzes); chosen null = not answered.
   function reviewItemHTML(q, chosen, i, open, num) {
     var letters = 'ABCDE', right = chosen === q.answer, n = i != null ? i : num;
-    return '<details class="qr-item ' + (right ? 'is-right' : 'is-wrong') + '"' + (open ? ' open' : '') + '>' +
+    var qk = qcKind(q.conf, chosen, q.answer);
+    return '<details class="qr-item ' + (right ? 'is-right' : 'is-wrong') + (qk === 'blind' ? ' qc-is-blind' : qk === 'lucky' ? ' qc-is-lucky' : '') + '"' + (n != null ? ' data-qn="' + n + '"' : '') + (open ? ' open' : '') + '>' +
       '<summary><span class="qr-mark">' + (right ? '✓' : chosen == null ? '–' : '✗') + '</span><span class="qr-sum"><b>' + (n != null ? 'Q' + (n + 1) + ' · ' : '') + esc(topicLabel(q.topic)) + '</b>' +
-        '<span>' + (right ? 'You answered ' + letters[chosen] + ' — correct' : chosen == null ? 'Not answered · best answer ' + letters[q.answer] : 'You chose ' + letters[chosen] + ' · best answer ' + letters[q.answer]) + '</span></span></summary>' +
+        '<span>' + (right ? 'You answered ' + letters[chosen] + ' — correct' : chosen == null ? 'Not answered · best answer ' + letters[q.answer] : 'You chose ' + letters[chosen] + ' · best answer ' + letters[q.answer]) + '</span></span>' + qcTagHTML(q.conf, chosen, q.answer) + '</summary>' +
       '<div class="qr-body"><div class="quiz-stem">' + esc(q.stem) + '</div><p class="quiz-q">' + esc(q.question) + '</p>' +
       '<ol class="qr-opts">' + q.options.map(function (o, k) {
         var cls = k === q.answer ? 'right' : k === chosen ? 'chosen' : '';
@@ -344,13 +355,15 @@
     pool.forEach(function (e) { (byT[topicKey(e)] = byT[topicKey(e)] || []).push(e); });
     var topics = Object.keys(byT);
     var slots = [], lastT = null, typesLeft = shuffle(QZ_TYPES.slice()), settingsLeft = shuffle(QZ_SETTINGS.slice());
-    var targets = (qz.targets || []).map(mistakeById).filter(function (m) { return m && !m.resolved; });
+    var targets = qcOrderMistakes((qz.targets || []).map(mistakeById).filter(function (m) { return m && !m.resolved; }));   // blind spots first
+    var luck = qcLuckySlot(byT, size);   // at most one lucky guess per batch, in its last slot (low priority)
     for (var i = 0; i < size; i++) {
       if (!typesLeft.length) typesLeft = shuffle(QZ_TYPES.slice());
       if (!settingsLeft.length) settingsLeft = shuffle(QZ_SETTINGS.slice());
+      if (luck && i === size - 1) { luck.type = typesLeft.pop(); luck.setting = settingsLeft.pop(); slots.push(luck); continue; }
       // Practice: aim questions at the exact points you got wrong, rotating through them.
       if (targets.length && (qz.practiceOnly || !topics.length || i % 2 === 0)) {
-        var m = targets[(qz.targetTurn = (qz.targetTurn || 0) + 1) % targets.length];
+        var m = targets[(qz.targetTurn = qz.targetTurn == null ? 0 : qz.targetTurn + 1) % targets.length];
         var mcards = m.cards.map(byId).filter(Boolean);
         var mainT = mcards[0] || (byT[m.topic] || [])[0];
         if (mainT) {
@@ -394,7 +407,8 @@
         return 'Q' + (i + 1) + ': mainly tests card [' + s.main.id + ']' + (s.support.length ? ' (you may also draw on ' + s.support.map(function (c) { return '[' + c.id + ']'; }).join(', ') + ', e.g. for plausible distractors)' : '') +
           '. Difficulty ' + s.level + ' – ' + QZ_LEVELS[s.level].brief + ' Question style: ' + s.type + ' Setting, if it suits the law: ' + s.setting + '.' +
           (s.target ? ' PRACTICE ON AN EARLIER MISTAKE: the student previously answered "' + s.target.question + '" on this point and chose "' + s.target.options[s.target.chosen] +
-            '" instead of the best answer "' + s.target.options[s.target.answer] + '". Write a NEW question on the same rule with different facts and a different angle, so that a student who still holds that misunderstanding would pick a wrong option (include an option reflecting that misunderstanding), while one who now understands the point gets it right.' : '');
+            '" instead of the best answer "' + s.target.options[s.target.answer] + '". Write a NEW question on the same rule with different facts and a different angle, so that a student who still holds that misunderstanding would pick a wrong option (include an option reflecting that misunderstanding), while one who now understands the point gets it right.' : '') +
+          (s.lucky ? ' RECHECK A LUCKY GUESS: the student GUESSED on "' + s.lucky.question + '" and happened to pick the best answer "' + s.lucky.right + '". Write a NEW question on the same rule with different facts and a different angle, to check they really know it.' : '');
       }).join('\n'),
       '',
       'Rules for every question:',
@@ -452,6 +466,7 @@
       cards: (Array.isArray(q.cards) ? q.cards : []).map(String).filter(function (id) { return byId(id); }),
       topic: slot.topic, level: slot.level, target: slot.target ? slot.target.id : null
     };
+    if (slot.lucky) out.lucky = slot.lucky.id;
     if (!out.stem || !out.question || out.options.some(function (o) { return !o; })) return null;
     if (out.why && out.why.some(function (w) { return !w; })) out.why = null;
     if (!out.cards.length) out.cards = [slot.main.id];
@@ -568,7 +583,7 @@
   // Practice aimed at particular mistakes (and, if given, a topic around them).
   function startPractice(mistakeIds, opts) {
     opts = opts || {};
-    var ids = (mistakeIds || []).filter(function (id) { var m = mistakeById(id); return m && !m.resolved; });
+    var ids = qcOrderMistakes((mistakeIds || []).map(mistakeById).filter(function (m) { return m && !m.resolved; })).map(function (m) { return m.id; });
     if (!claudeCaps.sample) { toast('Practice questions are written by Claude, which works when the app is opened in claude.ai.', { type: 'error' }); return; }
     var prev = qz || {};
     qz = { step: 'setup', module: 'all', topics: opts.topics || [], sources: [], focus: 'weak', diff: 'adaptive', mode: 'practice',
@@ -596,6 +611,7 @@
   }
   function quizAction(a, arg) {
     if (quizlogAction(a, arg)) return;
+    if (qcAction(a, arg)) return;
     if (a === 'go') startQuiz();
     else if (a === 'cancel') { if (qz.ctl) qz.ctl.abort(); qz.step = 'setup'; qz.writing = false; renderQuiz(); }
     else if (a === 'all-topics') { qz.topics = quizTopicList(qz.module).map(function (t) { return t.key; }); renderQuiz(); }
@@ -645,6 +661,7 @@
     else if (t.id === 'qzFocus') qz.focus = t.value;
     else if (t.id === 'qzDiff') qz.diff = t.value === 'adaptive' ? 'adaptive' : +t.value;
     else if (t.id === 'qzTimed') qz.timed = t.value === 'timed';
+    else if (t.id === 'qcAsk') { qcSetSetting(t.checked); var hh = $('#qcAskNote'); if (hh) hh.textContent = qcAskNote(t.checked); }
     else if (t.matches('[data-qsrc]')) {
       var sid = t.getAttribute('data-qsrc');
       qz.sources = (qz.sources || []).filter(function (x) { return x !== sid; });
@@ -661,13 +678,255 @@
   function answerQuiz(i) {
     var q = qz.questions[qz.idx];
     if (q && qz.timed && qz.step === 'play') { if (qz.paused) return; qz.answers[qz.idx] = i; renderQuiz(); quizlogSave(); return; }
+    if (!q || qz.answers[qz.idx] != null || qz.step !== 'play') return;
+    // "How sure?" comes between picking and the feedback (one more tap; S / T / G). Off = straight to the feedback, as before.
+    if (qcOn()) { qz.qcPick = { i: qz.idx, o: i }; renderQuiz(); return; }
+    qcCommit(i, '');
+  }
+  function qcCommit(i, conf) {
+    var q = qz.questions[qz.idx];
     if (!q || qz.answers[qz.idx] != null) return;
+    qz.qcPick = null;
+    if (conf) q.conf = conf;
     qz.answers[qz.idx] = i;
     var right = i === q.answer;
     if (right) qz.score++;
     recordAnswer(q, right);
-    memoryQuizAnswer(q, i, right);
+    memoryQuizAnswer(q, i, right, conf);
     renderQuiz();
     quizlogSave();
   }
 
+  /* ---- "HOW SURE?" — confidence ratings (main edition). After picking an option in a practice quiz you say how sure you
+     were (Sure / Think so / Guessing, keys S T G); that one tap checks the answer. In a timed exam the rating is an optional
+     tag that never slows you down. Sure + wrong = a BLIND SPOT (the gap most likely to cost marks: practised first, pushes its
+     topic up in the suggestions); guessed + right = a LUCKY GUESS (rechecked in the next practice, never counted as a mistake).
+     Stored as `conf` on quiz-log items and mistakes; lucky guesses in memory/perf `lk`. Setting: localStorage QC_KEY. ---- */
+  var QC_KEY = 'lawRevisionApp.v1.qcAsk';
+  var QC_NAMES = { sure: 'Sure', think: 'Think so', guess: 'Guessing' };
+  var QC_KEYS = { s: 'sure', t: 'think', g: 'guess' };
+  var QC_WHY = 'Being sure and wrong is the gap most likely to cost marks: these go to the top of your practice.';
+  function qcSetting() { try { return window.localStorage.getItem(QC_KEY) !== '0'; } catch (e) { return true; } }
+  function qcSetSetting(on) { try { window.localStorage.setItem(QC_KEY, on ? '1' : '0'); } catch (e) { /* not critical */ } }
+  function qcOn() { return EDITION !== 'friends' && qcSetting(); }
+  function qcValid(c) { return c === 'sure' || c === 'think' || c === 'guess' ? c : ''; }
+  // What a rated answer tells you: blind (sure, wrong), lucky (guessed, right), sure-ok, think-ok, think-no, guess-no.
+  function qcKind(conf, chosen, answer) {
+    conf = qcValid(conf);
+    if (!conf || chosen == null) return '';
+    var right = chosen === answer;
+    if (conf === 'sure') return right ? 'sure-ok' : 'blind';
+    if (conf === 'guess') return right ? 'lucky' : 'guess-no';
+    return right ? 'think-ok' : 'think-no';
+  }
+  function qcPending() { return qz && qz.qcPick && qz.qcPick.i === qz.idx && qz.answers[qz.idx] == null ? qz.qcPick.o : null; }
+  function qcTargetBlind(q) { var m = q && q.target && mistakeById(q.target); return !!(m && m.conf === 'sure'); }
+  // Blind spots first, otherwise the order given.
+  function qcOrderMistakes(list) {
+    return list.map(function (m, i) { return [m, i]; }).sort(function (a, b) { return ((b[0].conf === 'sure') - (a[0].conf === 'sure')) || a[1] - b[1]; }).map(function (x) { return x[0]; });
+  }
+  // One lucky guess to recheck in this batch (low priority: the batch's last slot, only in untimed quizzes of 5+).
+  function qcLuckySlot(byT, size) {
+    if (!qcOn() || qz.timed || size < 2 || (qz.total || 0) < 5) return null;
+    qz.qcLucky = qz.qcLucky || {};
+    var list = (state.perf.lk || []).filter(function (l) { return !qz.qcLucky[l.id] && byT[l.topic]; }).sort(function (a, b) { return a.at - b.at; });
+    var l = list[0]; if (!l) return null;
+    var main = l.cards.map(byId).filter(Boolean)[0] || byT[l.topic][0];
+    qz.qcLucky[l.id] = true;
+    return { topic: l.topic, main: main, support: byT[l.topic].filter(function (c) { return c !== main; }).slice(0, 2), level: Math.max(1, Math.min(5, l.level || 3)), lucky: l };
+  }
+  function qcIco(k) { return '<i class="qc-ico qc-ico-' + k + '" aria-hidden="true"></i>'; }
+  // The "How sure?" row (in the window's footer, so it's always in reach on a phone).
+  function qcAskHTML() {
+    return '<div class="qc-ask" role="group" aria-label="How sure are you?"><div class="qc-ask-l"><span class="mx-kicker">How sure?</span><small>One tap checks your answer</small></div>' +
+      '<div class="qc-ask-b">' + ['sure', 'think', 'guess'].map(function (k) {
+        return '<button type="button" class="qc-b qc-b-' + k + '" data-qz="qc-rate" data-i="' + k + '">' + qcIco(k) + '<span>' + QC_NAMES[k] + '</span><kbd>' + k.charAt(0).toUpperCase() + '</kbd></button>';
+      }).join('') + '</div></div>';
+  }
+  // Timed exam: optional tags under the options.
+  function qcTagRowHTML(q) {
+    return '<div class="qc-tagrow" role="group" aria-label="How sure? (optional)"><span class="qc-tagrow-l">How sure? <small>optional · S T G</small></span>' +
+      ['sure', 'think', 'guess'].map(function (k) {
+        var on = q.conf === k;
+        return '<button type="button" class="qc-chip' + (on ? ' on' : '') + '" data-qz="qc-rate" data-i="' + k + '" aria-pressed="' + on + '">' + qcIco(k) + QC_NAMES[k] + '</button>';
+      }).join('') + '</div>';
+  }
+  // Small tag beside a question when going over answers.
+  function qcTagHTML(conf, chosen, answer) {
+    var k = qcKind(conf, chosen, answer);
+    if (!k) return '';
+    if (k === 'blind') return '<span class="qc-tag qc-t-blind" title="Blind spot: you were sure, but it was wrong"><b>Blind spot</b><em>You were sure</em></span>';
+    if (k === 'lucky') return '<span class="qc-tag qc-t-lucky" title="You guessed and got it right">Lucky guess</span>';
+    return '<span class="qc-tag qc-t-' + k + '">' + qcIco(conf) + QC_NAMES[conf] + '</span>';
+  }
+  // Straight after answering (practice).
+  function qcFeedbackHTML(q, chosen) {
+    var k = qcKind(q.conf, chosen, q.answer);
+    if (!k) return '';
+    var t = {
+      blind: '<b>You were sure, and it was wrong.</b> This is the kind of gap most likely to cost marks, so it goes to the top of your practice.',
+      lucky: '<b>Right, but you were guessing.</b> It comes back in your next practice so it really sticks (it isn\'t counted as a mistake).',
+      'sure-ok': '<b>And right.</b> You know this one.',
+      'think-ok': '<b>And right.</b> One more go and you\'ll be sure.',
+      'think-no': '<b>Not quite.</b> Read why below.',
+      'guess-no': '<b>Good that you knew you didn\'t know it.</b> Read why below.'
+    }[k];
+    return '<div class="qc-fb qc-fb-' + k + '">' + qcTagHTML(q.conf, chosen, q.answer) + '<p>' + t + '</p></div>';
+  }
+  // The calibration panel (results and Past quizzes). list: [{q, chosen, n}] (n = question number for jumping, or null).
+  function qcCalibHTML(list, where) {
+    var rated = list.filter(function (x) { return x.chosen != null && qcValid(x.q.conf); });
+    if (!rated.length) return '';
+    var c = { 'sure-ok': [], blind: [], 'think-ok': [], 'think-no': [], lucky: [], 'guess-no': [] };
+    rated.forEach(function (x) { c[qcKind(x.q.conf, x.chosen, x.q.answer)].push(x); });
+    var sureN = c['sure-ok'].length + c.blind.length, thinkN = c['think-ok'].length + c['think-no'].length, unrated = list.filter(function (x) { return x.chosen != null; }).length - rated.length;
+    var seg = function (cls, n, label) { return n ? '<i class="qc-s-' + cls + '" style="flex:' + n + '" title="' + esc(label + ': ' + n) + '"></i>' : ''; };
+    var cell = function (cls, big, label, sub) { return '<div class="qc-cell qc-c-' + cls + '"><i class="qc-sw qc-s-' + cls + '" aria-hidden="true"></i><b>' + big + '</b><span>' + label + '</span>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>'; };
+    var li = function (x) {
+      var words = String(x.q.question || x.q.stem || '').split(/\s+/), short = words.slice(0, 16).join(' ') + (words.length > 16 ? '…' : '');
+      return '<li><button type="button" class="qc-li"' + (x.n != null ? ' data-qz="qc-jump" data-i="' + x.n + '"' : '') + '>' + (x.n != null ? '<b>Q' + (x.n + 1) + '</b>' : '') + '<span><em>' + esc(topicLabel(x.q.topic)) + '</em> ' + esc(short) + '</span></button></li>';
+    };
+    var blindIds = c.blind.map(function (x) { return x.q.mistakeId; }).filter(function (id) { var m = id && mistakeById(id); return m && !m.resolved; });
+    var lists = (c.blind.length ? '<div class="qc-list qc-list-blind"><h4>⚠ Blind spots <small>sure, but wrong</small></h4><ol>' + c.blind.map(li).join('') + '</ol></div>' : '') +
+      (c.lucky.length ? '<div class="qc-list qc-list-lucky"><h4>Lucky guesses <small>they come back in your next practice</small></h4><ol>' + c.lucky.map(li).join('') + '</ol></div>' : '');
+    return '<section class="qc-cal" aria-label="How sure were you?"><div class="qc-cal-head"><div><span class="mx-kicker">Calibration</span><h3>How sure were you?</h3></div>' +
+        (sureN ? '<div class="qc-cal-big"><b>' + Math.round(c['sure-ok'].length / sureN * 100) + '%</b><small>right when you were sure (' + c['sure-ok'].length + ' of ' + sureN + ')</small></div>' : '') + '</div>' +
+      '<div class="qc-bar" aria-hidden="true">' + seg('sure-ok', c['sure-ok'].length, 'Sure and right') + seg('blind', c.blind.length, 'Sure and wrong') + seg('think', thinkN, 'Think so') + seg('lucky', c.lucky.length, 'Guessed and right') + seg('guess-no', c['guess-no'].length, 'Guessed and wrong') + '</div>' +
+      '<div class="qc-cells">' + cell('sure-ok', c['sure-ok'].length, 'Sure & right', 'you know these') + cell('blind', c.blind.length, 'Sure & wrong', c.blind.length === 1 ? 'blind spot' : 'blind spots') +
+        cell('think', thinkN ? c['think-ok'].length + '<small>/' + thinkN + '</small>' : '0', 'Think so', 'right') + cell('lucky', c.lucky.length, 'Guessed & right', 'lucky') + cell('guess-no', c['guess-no'].length, 'Guessed & wrong', 'you knew you didn\'t know') + '</div>' +
+      '<p class="qc-why">' + (c.blind.length ? QC_WHY : 'No blind spots: when you were sure, you were right. ' + QC_WHY.replace(': these go', ', which is why they go')) + '</p>' +
+      (lists ? '<div class="qc-lists' + (c.blind.length && c.lucky.length ? ' two' : '') + '">' + lists + '</div>' : '') +
+      (blindIds.length ? '<div class="qc-cal-act"><button type="button" class="btn btn-primary qc-go" data-qz="qc-practise" data-i="' + esc(blindIds.join(',')) + '">✦ Practise ' + (blindIds.length === 1 ? 'this blind spot' : 'my ' + blindIds.length + ' blind spots') + ' first</button></div>' : '') +
+      (unrated ? '<p class="qc-unrated">' + plural(unrated, 'answer') + ' not rated.</p>' : '') + '</section>';
+  }
+  function qcAskNote(on) { return on ? 'One extra tap after you pick. It finds your blind spots (sure but wrong) and lucky guesses. In timed exams it\'s an optional tag.' : 'Off: answers are checked as soon as you pick.'; }
+  function qcSetupHTML() {
+    qcCssOnce();
+    var on = qcSetting();
+    return '<div class="form-field full qc-setup"><label class="qc-switch"><input type="checkbox" id="qcAsk"' + (on ? ' checked' : '') + '><span class="qc-sw2" aria-hidden="true"></span>' +
+      '<span><b>Ask “How sure?” after each answer</b><small id="qcAskNote">' + qcAskNote(on) + '</small></span></label></div>';
+  }
+  function qcJump(n) {
+    var find = function () { return document.querySelector('#quizBody .qr-item[data-qn="' + n + '"]'); };
+    var el = find();
+    if (!el && qz.step === 'done') { qz.reviewFilter = 'all'; renderQuiz(); el = find(); }
+    if (!el) return;
+    el.open = true;
+    var grp = el.parentNode && el.parentNode.closest('details'); if (grp) grp.open = true;
+    var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
+    el.classList.remove('qc-flash'); void el.offsetWidth; el.classList.add('qc-flash');
+  }
+  // Returns true when it handled the action.
+  function qcAction(a, arg) {
+    if (a === 'qc-rate') {
+      var conf = qcValid(arg);
+      if (!qz || qz.step !== 'play' || !conf) return true;
+      var q = qz.questions[qz.idx]; if (!q) return true;
+      if (qz.timed) {
+        if (qz.paused || qz.answers[qz.idx] == null) return true;
+        if (q.conf === conf) delete q.conf; else q.conf = conf;
+        renderQuiz(); quizlogSave();
+      } else {
+        var p = qcPending();
+        if (p != null) qcCommit(p, conf);
+      }
+      return true;
+    }
+    if (a === 'qc-jump') { qcJump(+arg); return true; }
+    if (a === 'qc-practise') { startPractice(String(arg || '').split(',').filter(Boolean)); return true; }
+    return false;
+  }
+  document.addEventListener('keydown', function (ev) {
+    if (!qz || qz.step !== 'play' || ev.metaKey || ev.ctrlKey || ev.altKey || ev.defaultPrevented) return;
+    var top = typeof topModal === 'function' ? topModal() : null;
+    if (!top || top.id !== 'quizModal') return;
+    var tag = (ev.target && ev.target.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select' || (ev.target && ev.target.isContentEditable)) return;
+    var c = QC_KEYS[String(ev.key || '').toLowerCase()];
+    if (!c || !qcOn()) return;
+    if (qz.timed ? (qz.answers[qz.idx] == null || qz.paused) : qcPending() == null) return;
+    ev.preventDefault(); qcAction('qc-rate', c);
+  });
+  function qcCssOnce() {
+    if (typeof mxBaseCss === 'function') mxBaseCss();
+    mxCss('qcCss', [
+      '.qc-hint{margin:12px 2px 0;font-size:13.5px;color:var(--ink-2);animation:qcIn .16s ease-out both}.qc-hint span{color:var(--muted)}',
+      '.modal-foot.qc-sticky{position:sticky;bottom:0;z-index:3;border-top:2px solid var(--ink);box-shadow:0 -10px 24px -14px rgba(0,0,0,.45)}',
+      '.qc-ask{display:flex;align-items:center;gap:10px 16px;width:100%;flex-wrap:wrap;animation:qcIn .16s ease-out both}',
+      '.qc-ask-l{display:flex;flex-direction:column;gap:4px;margin-right:auto}.qc-ask-l .mx-kicker{color:var(--ink);font-size:12.5px}.qc-ask-l small{font-size:12px;color:var(--muted)}',
+      '.qc-ask-b{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;flex:1 1 380px;max-width:500px}',
+      '.qc-b{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:8px 10px;border:2px solid var(--ink);border-radius:999px;background:var(--surface);color:var(--ink);font:700 14.5px/1 var(--sans);cursor:pointer;transition:transform .08s ease,box-shadow .12s ease,background .12s}',
+      '.qc-b:hover{box-shadow:3px 3px 0 var(--ink);transform:translate(-1px,-1px)}.qc-b:active{box-shadow:none;transform:none;background:var(--hover)}',
+      '.qc-b:focus-visible,.qc-chip:focus-visible,.qc-li:focus-visible{outline:3px solid var(--mx-orange);outline-offset:2px}',
+      '.qc-b kbd{font:600 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;padding:3px 5px;border-radius:5px;border:1px solid currentColor;opacity:.5}',
+      '@media (hover:none){.qc-b kbd{display:none}}',
+      /* ink density: sure = solid, think so = half, guessing = an empty ring */
+      '.qc-ico{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid var(--mx-blue);flex:none;box-sizing:border-box}',
+      '.qc-ico-sure{background:var(--mx-blue)}.qc-ico-think{background:linear-gradient(90deg,var(--mx-blue) 50%,transparent 50%)}.qc-ico-guess{border-style:dashed}',
+      '.qc-tagrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 0}',
+      '.qc-tagrow-l{font:700 11.5px/1.2 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-right:2px}.qc-tagrow-l small{text-transform:none;letter-spacing:0;font-weight:500}',
+      '.qc-chip{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line-2);background:var(--surface);color:var(--ink-2);font:600 13px/1 var(--sans);cursor:pointer}',
+      '.qc-chip:hover{border-color:var(--ink)}.qc-chip .qc-ico{width:11px;height:11px}',
+      '.qc-chip.on{border-color:var(--ink);background:var(--ink);color:var(--surface)}.qc-chip.on .qc-ico{border-color:var(--surface)}.qc-chip.on .qc-ico-sure{background:var(--surface)}.qc-chip.on .qc-ico-think{background:linear-gradient(90deg,var(--surface) 50%,transparent 50%)}',
+      '.qc-tag{display:inline-flex;align-items:center;gap:6px;flex:none;margin-left:auto;font:700 11px/1 var(--sans);letter-spacing:.03em;padding:5px 9px;border-radius:999px;border:1.5px solid var(--line-2);color:var(--muted);white-space:nowrap;background:var(--surface)}',
+      '.qc-tag .qc-ico{width:10px;height:10px;border-width:1.5px}',
+      '.qc-t-blind{background:var(--mx-orange);border-color:var(--mx-orange);color:#1d0f05;box-shadow:2px 2px 0 var(--ink)}.qc-t-blind b{text-transform:uppercase;letter-spacing:.08em;font-size:10px}.qc-t-blind em{font-style:normal;font-weight:600}',
+      '.qc-t-lucky{border:1.5px dashed var(--mx-blue);color:var(--mx-blue)}',
+      '.qr-item.qc-is-blind{border-color:var(--mx-orange);box-shadow:inset 4px 0 0 var(--mx-orange)}',
+      '.qr-item.qc-is-lucky{box-shadow:inset 4px 0 0 color-mix(in srgb,var(--mx-blue) 45%,transparent)}',
+      '.qr-item > summary .qr-sum{flex:1 1 auto}',
+      '.qc-flash{animation:qcFlash 1.4s ease-out}',
+      '.qc-chip-blind{background:var(--mx-orange)!important;border-color:var(--mx-orange)!important;color:#1d0f05!important}',
+      '.qc-chip-lucky{border:1.5px dashed var(--mx-blue)!important;color:var(--mx-blue)!important;background:var(--surface)!important}',
+      '.qc-fb{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0 0;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line-2);background:var(--surface);animation:qcIn .2s ease-out both}',
+      '.qc-fb p{margin:0;flex:1 1 240px;font-size:13.5px;line-height:1.45;color:var(--ink-2)}.qc-fb .qc-tag{margin-left:0}',
+      '.qc-fb-blind{border:2px solid var(--mx-orange);background:color-mix(in srgb,var(--mx-orange) 11%,var(--surface));box-shadow:4px 4px 0 color-mix(in srgb,var(--mx-orange) 70%,transparent)}.qc-fb-blind p{color:var(--ink)}',
+      '.qc-fb-lucky{border:2px dashed var(--mx-blue);background:color-mix(in srgb,var(--mx-blue) 7%,var(--surface))}',
+      /* calibration panel */
+      '.qc-cal{margin:16px 0 10px;padding:16px 18px 14px;background:var(--surface);border:2px solid var(--ink);border-radius:16px;box-shadow:5px 5px 0 color-mix(in srgb,var(--mx-blue) 30%,transparent)}',
+      '.qc-cal-head{display:flex;justify-content:space-between;align-items:flex-end;gap:8px 16px;flex-wrap:wrap}',
+      '.qc-cal h3{margin:5px 0 0;font:700 25px/1.05 var(--serif);letter-spacing:-.02em;color:var(--ink);text-shadow:1.5px 1px 0 color-mix(in srgb,var(--mx-orange) 55%,transparent)}',
+      '.qc-cal-big{text-align:right}.qc-cal-big b{font:800 32px/1 var(--serif);color:var(--mx-blue);letter-spacing:-.02em}.qc-cal-big small{display:block;font-size:12px;color:var(--muted);margin-top:3px}',
+      '.qc-bar{display:flex;gap:2px;height:16px;border-radius:99px;overflow:hidden;margin:14px 0 12px;border:2px solid var(--ink);background:var(--ink)}.qc-bar i{display:block;height:100%;min-width:6px}',
+      '.qc-s-sure-ok{background:var(--mx-blue)}',
+      '.qc-s-blind{background:var(--mx-orange)}',
+      '.qc-s-think{background:radial-gradient(circle,var(--mx-blue) 38%,transparent 41%) 0 0/5px 5px,color-mix(in srgb,var(--mx-blue) 14%,var(--surface))}',
+      '.qc-s-lucky{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--mx-blue) 35%,var(--surface)) 0 3px,var(--surface) 3px 7px)}',
+      '.qc-s-guess-no{background:radial-gradient(circle,var(--mx-orange) 38%,transparent 41%) 0 0/5px 5px,var(--surface)}',
+      '.qc-cells{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}',
+      '.qc-cell{position:relative;border:1.5px solid var(--line-2);border-radius:12px;padding:10px 10px 9px;display:flex;flex-direction:column;gap:3px;min-width:0;background:var(--surface)}',
+      '.qc-cell b{font:800 26px/1 var(--serif);color:var(--ink)}.qc-cell b small{font-size:15px;color:var(--muted)}',
+      '.qc-cell span{font:700 11.5px/1.25 var(--sans);letter-spacing:.02em;color:var(--ink-2)}.qc-cell > small{font-size:11.5px;color:var(--muted);line-height:1.25}',
+      '.qc-cell .qc-sw{position:absolute;top:10px;right:10px;width:14px;height:14px;border-radius:4px;border:1.5px solid var(--ink)}',
+      '.qc-c-blind{border:2px solid var(--mx-orange);background:color-mix(in srgb,var(--mx-orange) 11%,var(--surface))}.qc-c-blind b{color:color-mix(in srgb,var(--mx-orange) 70%,var(--ink))}.qc-c-blind span{text-transform:uppercase;letter-spacing:.06em}',
+      '.qc-c-lucky{border:2px dashed color-mix(in srgb,var(--mx-blue) 60%,transparent)}',
+      '.qc-why{margin:12px 0 0;font-size:13.5px;line-height:1.45;padding:2px 0 2px 11px;border-left:3px solid var(--mx-orange);color:var(--ink)}',
+      '.qc-lists{display:grid;grid-template-columns:minmax(0,1fr);gap:12px 18px;margin-top:14px}.qc-lists.two{grid-template-columns:repeat(2,minmax(0,1fr))}',
+      '.qc-list h4{margin:0 0 4px;font:700 12px/1.2 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}.qc-list h4 small{text-transform:none;letter-spacing:0;font-weight:500;color:var(--muted);margin-left:4px}',
+      '.qc-list-blind h4{color:color-mix(in srgb,var(--mx-orange) 70%,var(--ink))}.qc-list-lucky h4{color:var(--mx-blue)}',
+      '.qc-list ol{list-style:none;margin:0;padding:0}',
+      '.qc-li{display:flex;gap:10px;align-items:baseline;width:100%;text-align:left;background:none;border:0;border-top:1.5px dashed var(--line-2);padding:9px 4px;cursor:pointer;color:var(--ink);font:400 13px/1.4 var(--sans);border-radius:0}',
+      '.qc-li:hover{background:var(--hover)}.qc-li b{flex:none;font:800 13px/1.4 var(--serif);min-width:28px}.qc-list-blind .qc-li b{color:color-mix(in srgb,var(--mx-orange) 70%,var(--ink))}.qc-list-lucky .qc-li b{color:var(--mx-blue)}',
+      '.qc-li span{min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.qc-li em{font-style:normal;font-weight:700;color:var(--ink-2)}',
+      '.qc-cal-act{display:flex;justify-content:flex-end;margin-top:12px}',
+      '.qc-unrated{margin:8px 0 0;font-size:12px;color:var(--muted)}',
+      /* setup switch */
+      '.qc-switch{display:flex;gap:12px;align-items:center;padding:11px 14px;border:2px solid var(--ink);border-radius:14px;cursor:pointer;background:var(--surface);position:relative}',
+      '.qc-switch input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}',
+      '.qc-sw2{flex:none;width:42px;height:24px;border-radius:99px;border:2px solid var(--ink);position:relative;background:var(--surface);transition:background .15s,border-color .15s;box-sizing:border-box}',
+      '.qc-sw2::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--ink);transition:transform .15s}',
+      '.qc-switch input:checked + .qc-sw2{background:var(--mx-blue);border-color:var(--mx-blue)}.qc-switch input:checked + .qc-sw2::after{transform:translateX(18px);background:#fff}',
+      '.qc-switch input:focus-visible + .qc-sw2{outline:3px solid var(--mx-orange);outline-offset:2px}',
+      '.qc-switch b{display:block;font-size:14px}.qc-switch small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px;line-height:1.35}',
+      '.pg-blind-n{color:color-mix(in srgb,var(--mx-orange) 70%,var(--ink));font-weight:700}',
+      '.seg-btn.qc-seg-blind.on{background:var(--mx-orange);color:#1d0f05;border-color:var(--mx-orange)}',
+      '@keyframes qcIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}',
+      '@keyframes qcFlash{0%{box-shadow:0 0 0 3px var(--mx-orange)}100%{box-shadow:0 0 0 0 transparent}}',
+      '@media (prefers-reduced-motion:reduce){.qc-ask,.qc-hint,.qc-fb,.qc-flash{animation:none}.qc-b,.qc-sw2,.qc-sw2::after{transition:none}}',
+      '@media (max-width:640px){.qc-ask{gap:8px}.qc-ask-b{flex-basis:100%;max-width:none}.qc-b{min-height:48px;font-size:14px;padding:8px 6px;gap:6px}',
+      '  .qc-cal{padding:14px 14px 12px}.qc-cal h3{font-size:22px}.qc-cal-big{text-align:left}.qc-cal-big b{font-size:28px}',
+      '  .qc-cells{grid-template-columns:repeat(2,minmax(0,1fr))}.qc-c-blind{grid-column:1 / -1;order:-1}.qc-lists.two{grid-template-columns:minmax(0,1fr)}',
+      '  .qc-tag em{display:none}.qc-fb p{flex-basis:100%}}'
+    ].join('\n'));
+  }

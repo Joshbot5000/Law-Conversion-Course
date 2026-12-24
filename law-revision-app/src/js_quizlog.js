@@ -11,7 +11,8 @@
           Record: {id, at, updatedAt, mode: 'quiz'|'practice', timed, module,
             topics, total, answered, score, timeUsed, finished, partial, note,
             items: [{topic, level, stem, question, options[5], answer,
-                     chosen (null = not answered), explanation, cards, mistakeId}]}
+                     chosen (null = not answered), explanation, cards, mistakeId,
+                     conf ('sure'|'think'|'guess', only when rated — older records have none)}]}
      ------------------------------------------------------------------ */
   var QL_KEY = 'lawRevisionApp.v1.quizlog';
   var QL_MAX = 300, QL_LOCAL_MAX = 60;
@@ -23,10 +24,12 @@
     var opts = Array.isArray(q.options) ? q.options.slice(0, 5).map(function (o) { return cleanString(o, 600); }) : [];
     var ans = Math.round(num(q.answer, -1)), ch = q.chosen == null ? null : Math.round(num(q.chosen, -1));
     if (opts.length < 2 || ans < 0 || ans >= opts.length || (ch !== null && (ch < 0 || ch >= opts.length))) return null;
-    return { topic: cleanString(q.topic, 220), level: Math.max(1, Math.min(5, Math.round(num(q.level, 3)))), stem: cleanString(q.stem, 3000), question: cleanString(q.question, 800),
+    var out = { topic: cleanString(q.topic, 220), level: Math.max(1, Math.min(5, Math.round(num(q.level, 3)))), stem: cleanString(q.stem, 3000), question: cleanString(q.question, 800),
       options: opts, answer: ans, chosen: ch, explanation: cleanString(q.explanation, 2500),
       why: Array.isArray(q.why) && q.why.length === opts.length ? q.why.map(function (w) { return cleanString(w, 600); }) : null,
       cards: Array.isArray(q.cards) ? q.cards.filter(function (x) { return typeof x === 'string'; }).slice(0, 8) : [], mistakeId: typeof q.mistakeId === 'string' ? q.mistakeId.slice(0, 60) : '' };
+    if (q.conf === 'sure' || q.conf === 'think' || q.conf === 'guess') out.conf = q.conf;
+    return out;
   }
   function sanitizeQuizlog(r) {
     if (!r || typeof r !== 'object' || typeof r.id !== 'string') return null;
@@ -97,7 +100,7 @@
     qz.questions.forEach(function (q, i) {
       var a = qz.answers[i];
       if (a == null && !(qz.timed && qz.finished)) return;   // a practice quiz keeps what you've answered; a submitted exam keeps every question
-      var it = sanitizeQlItem({ topic: q.topic, level: q.level, stem: q.stem, question: q.question, options: q.options, answer: q.answer, chosen: a == null ? null : a, explanation: q.explanation, why: q.why, cards: q.cards, mistakeId: q.mistakeId });
+      var it = sanitizeQlItem({ topic: q.topic, level: q.level, stem: q.stem, question: q.question, options: q.options, answer: q.answer, chosen: a == null ? null : a, explanation: q.explanation, why: q.why, cards: q.cards, mistakeId: q.mistakeId, conf: q.conf });
       if (!it) return;
       items.push(it); topics[q.topic] = true;
       if (a != null) { answered++; if (a === q.answer) score++; }
@@ -122,6 +125,7 @@
   function qlKind(r) { return r.mode === 'practice' ? 'Mistakes practice' : r.timed ? 'Timed exam' : 'Practice quiz'; }
   function qlTopicNames(r) { return r.topics.map(function (k) { return k.split('|').slice(1).join('|') || k; }); }
   function quizlogHTML() {
+    qcCssOnce();
     if (ql.open) {
       var r = state.quizlog.filter(function (x) { return x.id === ql.open; })[0];
       if (r) return quizlogOneHTML(r);
@@ -130,9 +134,10 @@
     var list = state.quizlog.slice().sort(function (a, b) { return b.at - a.at; });
     if (!list.length) return '<div class="empty" style="padding:24px 16px"><h3>No past quizzes yet</h3><p>Every quiz you do from now on is saved here as you answer: the questions, your answers, the mark and the explanations.</p></div>';
     return '<p class="muted" style="margin-top:0">Every quiz you\'ve done, newest first. Open one to go over the questions you struggled on.</p><div class="rn-list ql-list">' + list.map(function (r) {
+      var blind = r.items.filter(function (q) { return q.conf === 'sure' && q.chosen != null && q.chosen !== q.answer; }).length;
       var wrong = r.items.filter(function (q) { return q.chosen !== q.answer; }).length, pct = r.total ? Math.round(r.score / r.total * 100) : 0, names = qlTopicNames(r);
       return '<div class="rn-item ql-item"><div class="ql-score ' + (pct >= 70 ? 'good' : pct >= 50 ? 'mid' : 'low') + '"><b>' + r.score + '/' + r.total + '</b><small>' + pct + '%</small></div>' +
-        '<div class="rn-item-text"><b>' + esc(qlKind(r)) + (r.module && MODULE_LABEL[r.module] ? ' · ' + esc(MODULE_LABEL[r.module]) : '') + '</b><span>' + esc(qlWhen(r.at)) + (wrong ? ' · ' + plural(wrong, 'question') + ' to go over' : ' · all right') + (r.finished ? '' : ' · stopped part-way') + '</span>' +
+        '<div class="rn-item-text"><b>' + esc(qlKind(r)) + (r.module && MODULE_LABEL[r.module] ? ' · ' + esc(MODULE_LABEL[r.module]) : '') + '</b><span>' + esc(qlWhen(r.at)) + (wrong ? ' · ' + plural(wrong, 'question') + ' to go over' : ' · all right') + (blind ? ' · <b class="pg-blind-n">⚠ ' + plural(blind, 'blind spot') + '</b>' : '') + (r.finished ? '' : ' · stopped part-way') + '</span>' +
         '<small>' + esc(names.slice(0, 4).join(' · ') + (names.length > 4 ? ' and ' + (names.length - 4) + ' more' : '')) + '</small></div>' +
         '<div class="rn-item-tools"><button type="button" class="btn btn-sm btn-primary" data-qz="log-open" data-i="' + esc(r.id) + '">Review</button></div></div>';
     }).join('') + '</div>';
@@ -145,6 +150,7 @@
     var open = r.items.map(function (q) { return q.mistakeId; }).filter(function (id) { var m = id && mistakeById(id); return m && !m.resolved; });
     return '<div class="ql-head"><div class="rv-done"><h3>' + r.score + ' / ' + r.total + '</h3><p class="muted">' + esc(qlKind(r)) + ' · ' + esc(qlWhen(r.at)) + (r.timed && !r.partial ? ' · time used ' + fmtClock(r.timeUsed) : '') + '</p></div></div>' +
       (r.note ? '<p class="step-note">' + esc(r.note) + '</p>' : '') +
+      qcCalibHTML(r.items.map(function (q, i) { return { q: q, chosen: q.chosen, n: r.items.length > 1 ? i : null }; }), 'log') +
       '<div class="qz-results">' + Object.keys(byTopic).map(function (k) { var t = byTopic[k]; return '<div class="qz-res"><span>' + esc(topicLabel(k)) + '</span><b>' + t.r + '/' + t.n + '</b><small></small></div>'; }).join('') + '</div>' +
       (r.partial && r.topics.length > Object.keys(byTopic).length ? '<p class="muted ql-topics">Topics in this quiz: ' + esc(qlTopicNames(r).join(' · ')) + '</p>' : '') +
       (open.length ? '<div class="qz-practise-all"><div><b>Turn these mistakes into strengths</b><span>Fresh questions on exactly the points you got wrong here.</span></div><button type="button" class="btn btn-primary" data-qz="log-practise" data-i="' + esc(r.id) + '">✦ Practise ' + (open.length === 1 ? 'this mistake' : 'these ' + open.length + ' mistakes') + '</button></div>' : '') +

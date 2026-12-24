@@ -54,6 +54,7 @@
     openModal($('#progressModal'));
   }
   function renderProgress() {
+    qcCssOnce();
     var body = $('#progressBody');
     var open = state.mistakes.filter(function (m) { return !m.resolved; }).length;
     var tabs = [['suggest', 'Suggestions'], ['week', 'This week'], ['mistakes', 'Mistakes' + (open ? ' (' + open + ')' : '')], ['topics', 'By topic'], ['activity', 'Activity']];
@@ -108,19 +109,23 @@
   function mistakesHTML() {
     var inMod = state.mistakes.filter(function (m) { return pg.module === 'all' || m.topic.split('|')[0] === pg.module; });
     var openL = inMod.filter(function (m) { return !m.resolved; }), doneL = inMod.filter(function (m) { return m.resolved; });
-    var list = (pg.mFilter === 'done' ? doneL : openL).slice();
+    var blindL = openL.filter(function (m) { return m.conf === 'sure'; });   // "How sure?": sure, but wrong
+    var list = (pg.mFilter === 'done' ? doneL : pg.mFilter === 'blind' ? blindL : openL).slice();
     var topics = {}; list.forEach(function (m) { topics[m.topic] = (topics[m.topic] || 0) + 1; });
     if (pg.mTopic && !topics[pg.mTopic]) pg.mTopic = '';
     if (pg.mTopic) list = list.filter(function (m) { return m.topic === pg.mTopic; });
-    list.sort(function (a, b) { return b.at - a.at; });
+    // Blind spots first (still to master), then newest.
+    list.sort(function (a, b) { return (pg.mFilter !== 'done' ? (b.conf === 'sure') - (a.conf === 'sure') : 0) || b.at - a.at; });
     pg.shownMistakes = list.map(function (m) { return m.id; });
-    return '<p class="muted pg-intro">Every quiz question you got wrong is kept here until you\'ve mastered it — get the point right twice in practice, or tick it off yourself.</p>' +
-      '<div class="pg-sortrow"><div class="seg"><button type="button" class="seg-btn' + (pg.mFilter !== 'done' ? ' on' : '') + '" data-pg="m-open">To master (' + openL.length + ')</button>' +
+    return '<p class="muted pg-intro">Every quiz question you got wrong is kept here until you\'ve mastered it — get the point right twice in practice, or tick it off yourself.' +
+        (blindL.length ? ' <b class="pg-blind-n">⚠ ' + plural(blindL.length, 'blind spot') + '</b> (sure, but wrong) come first.' : '') + '</p>' +
+      '<div class="pg-sortrow"><div class="seg"><button type="button" class="seg-btn' + (pg.mFilter !== 'done' && pg.mFilter !== 'blind' ? ' on' : '') + '" data-pg="m-open">To master (' + openL.length + ')</button>' +
+        (blindL.length || pg.mFilter === 'blind' ? '<button type="button" class="seg-btn qc-seg-blind' + (pg.mFilter === 'blind' ? ' on' : '') + '" data-pg="m-blind" title="Questions you were sure about and got wrong: the gaps most likely to cost marks">⚠ Blind spots (' + blindL.length + ')</button>' : '') +
         '<button type="button" class="seg-btn' + (pg.mFilter === 'done' ? ' on' : '') + '" data-pg="m-done">Mastered (' + doneL.length + ')</button></div>' +
         '<select id="pgMTopic" aria-label="Topic"><option value="">All topics</option>' + Object.keys(topics).sort().map(function (k) {
           return '<option value="' + esc(k) + '"' + (pg.mTopic === k ? ' selected' : '') + '>' + esc(k.split('|').slice(1).join('|')) + ' (' + topics[k] + ')</option>';
         }).join('') + '</select></div>' +
-      (pg.mFilter !== 'done' && list.length ? '<div class="qz-practise-all"><div><b>Practise ' + (list.length === 1 ? 'this mistake' : 'these ' + list.length + ' mistakes') + '</b><span>Fresh questions on the same points, from new angles.</span></div>' +
+      (pg.mFilter !== 'done' && list.length ? '<div class="qz-practise-all"><div><b>Practise ' + (list.length === 1 ? 'this ' + (pg.mFilter === 'blind' ? 'blind spot' : 'mistake') : 'these ' + list.length + (pg.mFilter === 'blind' ? ' blind spots' : ' mistakes')) + '</b><span>Fresh questions on the same points, from new angles' + (pg.mFilter !== 'blind' && blindL.length ? ', blind spots first' : '') + '.</span></div>' +
         '<button type="button" class="btn btn-primary" data-pg="m-practise-all">✦ Practise</button></div>' : '') +
       (list.length ? '<div class="qr-list">' + list.map(function (m) {
         var item = reviewItemHTML(m, m.chosen, null, false);
@@ -129,13 +134,13 @@
             : '<button type="button" class="btn btn-sm" data-pg="m-practise" data-id="' + esc(m.id) + '">✦ Practise similar</button><button type="button" class="btn btn-sm" data-pg="m-resolve" data-id="' + esc(m.id) + '">✓ I\'ve got it now</button>') +
           '<button type="button" class="linklike qr-del" data-pg="m-delete" data-id="' + esc(m.id) + '">Delete</button></div>';
         return item.replace(/<\/div><\/details>$/, extra + '</div></details>');
-      }).join('') + '</div>' : '<div class="empty" style="padding:24px 12px"><h3>' + (pg.mFilter === 'done' ? 'Nothing mastered yet' : 'No mistakes to master') + '</h3><p>' +
+      }).join('') + '</div>' : '<div class="empty" style="padding:24px 12px"><h3>' + (pg.mFilter === 'done' ? 'Nothing mastered yet' : pg.mFilter === 'blind' ? 'No blind spots' : 'No mistakes to master') + '</h3><p>' +
         (pg.mFilter === 'done' ? 'Mistakes you master will move here.' : 'Questions you get wrong in quizzes will be saved here so you can go over them.') + '</p></div>');
   }
   function progressAction(a, el) {
     var id = el.getAttribute('data-id');
     if (a === 'sg-practise' || a === 'sg-flash' || a === 'sg-review') return suggestionAction(a, (pg.list || [])[+el.getAttribute('data-i')]);
-    if (a === 'm-open' || a === 'm-done') { pg.mFilter = a === 'm-done' ? 'done' : 'open'; pg.mTopic = ''; renderProgress(); return; }
+    if (a === 'm-open' || a === 'm-done' || a === 'm-blind') { pg.mFilter = a.slice(2); pg.mTopic = ''; renderProgress(); return; }
     if (a === 'm-practise' || a === 'm-practise-all') {
       if (!claudeCaps.sample) { toast('Practice questions are written by Claude, which works when the app is opened in claude.ai.', { type: 'error' }); return; }
       closeModal($('#progressModal'));
