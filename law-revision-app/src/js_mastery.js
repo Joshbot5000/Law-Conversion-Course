@@ -55,8 +55,33 @@
     var str = function (v, n) { return typeof v === 'string' ? v.slice(0, n) : ''; };
     var steps = (Array.isArray(x.steps) ? x.steps : []).map(function (t) { return str(t, 260); }).filter(Boolean).slice(0, 10);
     var src = (Array.isArray(x.src) ? x.src : []).filter(function (r) { return r && /^https:\/\//.test(r.u || ''); }).map(function (r) { return { t: str(r.t, 160), u: str(r.u, 400) }; }).slice(0, 6);
-    var o = { plain: str(x.plain, 300), steps: steps, muddle: str(x.muddle, 400), eg: str(x.eg, 500), src: src };
+    // Owner, 24 Dec: "the sources and textbook chapters i have uploaded … are what you are basing your knowledge on … other
+    // verified sources … to expand on those". So `book` = where the owner's textbook says it [{t: "Textbook §4.3", q: short quote}]
+    // and `more` = verified points BEYOND the textbook, shown separately and labelled as such.
+    var book = (Array.isArray(x.book) ? x.book : []).filter(function (r) { return r && typeof r.t === 'string' && r.t; }).map(function (r) { return { t: str(r.t, 160), q: str(r.q, 400) }; }).slice(0, 4);
+    var more = (Array.isArray(x.more) ? x.more : []).map(function (t) { return str(t, 300); }).filter(Boolean).slice(0, 5);
+    var o = { plain: str(x.plain, 300), steps: steps, muddle: str(x.muddle, 400), eg: str(x.eg, 500), src: src, book: book, more: more };
     return o.plain || o.steps.length ? o : null;
+  }
+  // The textbook refs + the beyond-the-textbook points, for tools that draw the rest of the block themselves.
+  function mxBookMoreHtml(x) {
+    var h = '';
+    if (x && x.book && x.book.length) h += '<div class="mx-atom-book"><b>Your textbook</b>' + x.book.map(function (r) { return '<div><span>' + esc(r.t) + '</span>' + (r.q ? ' \u2014 <q>' + esc(r.q) + '</q>' : '') + '</div>'; }).join('') + '</div>';
+    if (x && x.more && x.more.length) h += '<div class="mx-atom-more"><b>Beyond your textbook</b> <small>(checked against the sources below)</small><ul>' + x.more.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div>';
+    return h;
+  }
+  // One shared "Nail it down" block for every tool: textbook first, then what goes beyond it.
+  function mxAtomHtml(x, opts) {
+    if (!x) return '';
+    opts = opts || {};
+    var h = '<div class="mx-atom">' + (opts.noTitle ? '' : '<div class="mx-kicker">Nail it down</div>');
+    if (x.plain) h += '<p class="mx-atom-plain"><b>In plain words.</b> ' + esc(x.plain) + '</p>';
+    if (x.steps && x.steps.length) h += '<ol class="mx-atom-steps">' + x.steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol>';
+    if (x.muddle) h += '<p class="mx-atom-muddle"><b>Don\u2019t muddle.</b> ' + esc(x.muddle) + '</p>';
+    if (x.eg) h += '<p class="mx-atom-eg"><b>Example.</b> ' + esc(x.eg) + '</p>';
+    h += mxBookMoreHtml(x);
+    if (x.src && x.src.length) h += '<div class="mx-atom-src">' + x.src.map(function (r) { return '<a href="' + esc(r.u) + '" target="_blank" rel="noopener noreferrer">' + esc(r.t || r.u) + '</a>'; }).join(' \u00b7 ') + '</div>';
+    return h + '</div>';
   }
   function mxCleanList(raw, L) {
     if (!raw || !Array.isArray(raw.units)) return null;
@@ -364,6 +389,13 @@
       '.mx-b-shaky{background:radial-gradient(circle,var(--mx-shaky) 38%,transparent 41%) 0 0/5px 5px,color-mix(in srgb,var(--mx-shaky) 14%,var(--surface));color:var(--ink)}',
       '.mx-b-weak{background:color-mix(in srgb,var(--mx-weak) 88%,#000 0%);color:#fff}',
       '.mx-b-new{background:var(--surface);color:var(--muted);box-shadow:inset 0 0 0 1.5px var(--mx-new)}',
+      '.mx-atom{border:2px solid var(--mx-ink,#1c1b22);border-radius:12px;padding:14px 16px;margin:12px 0;background:var(--panel,#fff);font:15px/1.5 var(--sans)}',
+      '.mx-atom p{margin:6px 0}.mx-atom b{font-weight:700}',
+      '.mx-atom-steps{margin:8px 0;padding-left:1.6em}.mx-atom-steps li{margin:4px 0;padding-left:2px}.mx-atom-steps li::marker{font-weight:800;color:var(--mx-blue)}',
+      '.mx-atom-muddle{border-left:4px solid var(--mx-orange);padding:6px 10px;background:color-mix(in srgb,var(--mx-orange) 9%,transparent);border-radius:0 8px 8px 0}',
+      '.mx-atom-book{margin-top:10px;padding:8px 10px;border:1.5px solid var(--mx-blue);border-radius:8px;font-size:13.5px}.mx-atom-book>b{display:block;color:var(--mx-blue);font-size:11px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:3px}.mx-atom-book span{font-weight:700}.mx-atom-book q{font-family:var(--serif);font-style:italic}',
+      '.mx-atom-more{margin-top:10px;padding:8px 10px;border:1.5px dashed var(--mx-orange);border-radius:8px;font-size:13.5px}.mx-atom-more>b{color:#c2410c;font-size:11px;letter-spacing:.08em;text-transform:uppercase}.mx-atom-more small{color:var(--ink-2)}.mx-atom-more ul{margin:4px 0 0;padding-left:1.2em}',
+      '.mx-atom-src{margin-top:8px;font-size:12.5px}.mx-atom-src a{color:var(--mx-blue)}',
       '.mx-legend{display:flex;flex-wrap:wrap;gap:12px;font:600 12px/1 var(--sans);color:var(--ink-2)}',
       '.mx-legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-3px;margin-right:5px}',
       '.mx-bar{height:8px;border-radius:99px;background:var(--track);overflow:hidden;display:flex}',
@@ -414,4 +446,4 @@
     return claudeCaps.sample.json(prompt, Object.assign({ cache: false }, opts || {}));
   }
   if (window.__mxTest) window.__mx = { mx: mx, load: mxLoad, grade: mxGrade, schedule: mxSchedule, recall: mxRecall, readiness: mxReadiness, queue: mxQueue, band: mxBand,
-    state: function () { return state; }, streak: mxStreak, today: mxToday, flush: mxFlush, cards: mxCards, newPerDay: mxNewPerDay, daysLeft: mxDaysLeft, exam: mxExamAt, items: mxItems, dueCount: mxDueCount, addTime: mxAddTime, dayPlan: mxDayPlan, setMinutes: mxSetMinutes, budget: mxBudget, stage: mxStage, closeStage: mxStageClose, stages: function () { return mxStages.map(function (x) { return x.id; }); } };
+    state: function () { return state; }, streak: mxStreak, today: mxToday, flush: mxFlush, cards: mxCards, newPerDay: mxNewPerDay, daysLeft: mxDaysLeft, exam: mxExamAt, items: mxItems, dueCount: mxDueCount, addTime: mxAddTime, dayPlan: mxDayPlan, setMinutes: mxSetMinutes, budget: mxBudget, atomHtml: mxAtomHtml, atom: mxAtom, stage: mxStage, closeStage: mxStageClose, stages: function () { return mxStages.map(function (x) { return x.id; }); } };

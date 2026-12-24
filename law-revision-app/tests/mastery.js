@@ -93,9 +93,10 @@ async function boot(b, opts, seeded) {
   ok(dp.a === 6 && dp.al === 6, "3 minutes a day = a set of 6, whatever is due (" + dp.a + ")");
   ok(dp.b === 9 && dp.w === 0, 'a bigger budget takes everything due (9) and nothing waits (' + dp.b + ', ' + dp.w + ')');
   const atom = await page.evaluate(async () => { const db = await window.claude.use('db'); const l = JSON.parse(JSON.stringify(window.__MX_LISTS['lexicon-tort']));
-    l.units[0].p[0].x = { plain: 'Care for purple neighbours.', steps: ['Neighbour is purple', 'You could hurt them'], muddle: 'Not lilac.', eg: 'Ann and Bo.', src: [{ t: 'Made-up', u: 'https://example.org/x' }, { t: 'bad', u: 'javascript:alert(1)' }] };
-    await db.collection('bpcheck').doc('lexicon-tort').set(l); await window.__mx.load(true); return window.__mx.mx.byId.lxt1p01.x; });
+    l.units[0].p[0].x = { plain: 'Care for purple neighbours.', steps: ['Neighbour is purple', 'You could hurt them'], muddle: 'Not lilac.', eg: 'Ann and Bo.', src: [{ t: 'Made-up', u: 'https://example.org/x' }, { t: 'bad', u: 'javascript:alert(1)' }], book: [{ t: 'Textbook §1.2 Purple duty', q: 'All neighbours who are purple are owed care.' }, { t: '' }], more: ['A newer made-up case adds lilac (Made-up)'] };
+    await db.collection('bpcheck').doc('lexicon-tort').set(l); await window.__mx.load(true); const x = window.__mx.mx.byId.lxt1p01.x; const div = document.createElement('div'); div.innerHTML = window.__mx.atomHtml(x); return Object.assign({}, x, { html: div.textContent, links: div.querySelectorAll('a').length }); });
   ok(atom && atom.steps.length === 2 && atom.src.length === 1, 'the "nail it down" breakdown loads, and unsafe links are dropped');
+  ok(atom.book.length === 1 && atom.more.length === 1 && /Your textbook/.test(atom.html) && /Textbook §1\.2/.test(atom.html) && /Beyond your textbook/.test(atom.html) && atom.links === 1, 'the textbook reference and the beyond-the-textbook points are kept and shown apart');
   ok(!page.errs.length, 'no page errors (' + page.errs.join(' | ') + ')');
   await b.close();
 })();

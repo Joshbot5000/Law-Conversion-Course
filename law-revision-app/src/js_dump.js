@@ -608,6 +608,7 @@
       (x.steps.length ? '<ol>' + x.steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol>' : '') +
       (x.muddle ? '<p class="bd-muddle"><b>Don\'t muddle:</b> ' + esc(x.muddle) + '</p>' : '') +
       (x.eg ? '<p class="bd-eg"><b>Example:</b> ' + esc(x.eg) + '</p>' : '') +
+      mxBookMoreHtml(x) +
       (x.src.length ? '<p class="bd-src">' + x.src.map(function (r) { return /^https:\/\//.test(r.u) ? '<a href="' + esc(r.u) + '" target="_blank" rel="noopener noreferrer">' + esc(r.t || r.u) + '</a>' : ''; }).join(' · ') + '</p>' : '') + '</div>';
   }
   function bdRenderResults(S) {

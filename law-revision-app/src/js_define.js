@@ -655,6 +655,7 @@
     if (x.steps.length && !skipSteps) h += '<div class="df-lab">The elements <span>— all of them, in order</span></div>' + dfStepsHTML(x.steps, null, false);
     if (x.muddle) h += '<div class="df-muddle"><b>Don’t muddle</b>' + esc(x.muddle) + '</div>';
     if (x.eg) h += '<div class="df-lab">Example</div><p class="df-eg">' + esc(x.eg) + '</p>';
+    h += mxBookMoreHtml(x);
     if (x.src.length) h += '<div class="df-src">Checked against: ' + x.src.map(function (r) { return '<a href="' + esc(r.u) + '" target="_blank" rel="noopener noreferrer">' + esc(r.t || r.u) + '</a>'; }).join(' · ') + '</div>';
     return h + '</section>';
   }
