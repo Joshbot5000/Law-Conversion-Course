@@ -76,9 +76,11 @@
     var l = riListOf(module); if (!l) return [];
     return l.units.filter(function (u) { return u.items.length; }).map(function (u) { return { n: u.n, title: u.title, rd: mxReadiness(module, u.n) }; });
   }
+  // a low-priority unit (tort Unit 1, the introduction) goes after the others
+  function riLowU(module, u) { return mxLow({ module: module, unit: u.n }) ? 1 : 0; }
   function riWeakestUnit(module) {
     var us = riUnits(module).filter(function (u) { return u.rd.seen > 0; });
-    us.sort(function (a, b) { return a.rd.score - b.rd.score || b.rd.weak - a.rd.weak || a.n - b.n; });
+    us.sort(function (a, b) { return riLowU(module, a) - riLowU(module, b) || a.rd.score - b.rd.score || b.rd.weak - a.rd.weak || a.n - b.n; });
     return us[0] || null;
   }
   // A unit that is half-known: enough seen to apply, not yet solid — the best place to practise spotting issues.
@@ -98,7 +100,7 @@
     var need = 0, first = null;
     mxModules().forEach(function (m) {
       var left = mxDaysLeft(m); if (left !== null && left < 0) return;
-      need += mxNewPerDay(m);
+      if (!mxHeld(m)) need += mxNewPerDay(m);
       if (left !== null && (!first || left < first.left)) first = { module: m, left: left };
     });
     var opts = [15, 30, 45, 60, 90], pick = opts.filter(function (o) { return o * 2 * 0.6 >= need; })[0] || 90;
@@ -314,7 +316,7 @@
     }
     // weakest units first, spread over each module's study days (cycling round again when there are more days than units)
     listed.forEach(function (x) {
-      var us = riUnits(x.module).sort(function (a, b) { return a.rd.score - b.rd.score || a.n - b.n; });
+      var us = riUnits(x.module).sort(function (a, b) { return riLowU(x.module, a) - riLowU(x.module, b) || a.rd.score - b.rd.score || a.n - b.n; });
       var mine = []; days.forEach(function (day) { day.study.forEach(function (s) { if (s.module === x.module) mine.push(s); }); });
       if (!us.length || !mine.length) return;
       var k = Math.max(1, Math.min(3, Math.ceil(us.length / mine.length))), p = 0;
@@ -565,7 +567,7 @@
     if (rd) {
       var inSet = plan ? plan.set.filter(function (it) { return it.module === x.module; }).length : 0;
       main += '<div class="ri-pct"><b data-ri-score>' + rd.score + '%</b><span>' + (x.passed ? 'how ready you were on the day.' :
-          'ready: on exam day you\'d likely remember about ' + rd.score + '% of its ' + rd.n + ' principles.') + '</span></div>' + riBandsBar(rd);
+          'ready: on exam day you\'d likely remember about ' + rd.score + '% of its ' + rd.n + ' principles' + (mxItems(x.module).some(mxLow) ? ' (not counting Unit 1, the introduction, which comes last)' : '') + '.') + '</span></div>' + riBandsBar(rd);
       if (x.passed) main += '<p class="ri-nolist">Done. Well done for getting through it.</p>';
       else main += '<div class="ri-figs"><div><b>' + rd.seen + '</b><span>of ' + rd.n + ' started</span></div><div><b>' + inSet + '</b><span>in today\'s set</span></div></div>' +
         '<div class="ri-tk-act">' + (x.left === null ? '<button type="button" class="mx-btn mx-sm mx-hot" data-ri="plan">📅 Set the exam date</button>' : '') +

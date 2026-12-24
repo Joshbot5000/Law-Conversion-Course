@@ -97,6 +97,19 @@ async function boot(b, opts, seeded) {
     await db.collection('bpcheck').doc('lexicon-tort').set(l); await window.__mx.load(true); const x = window.__mx.mx.byId.lxt1p01.x; const div = document.createElement('div'); div.innerHTML = window.__mx.atomHtml(x); return Object.assign({}, x, { html: div.textContent, links: div.querySelectorAll('a').length }); });
   ok(atom && atom.steps.length === 2 && atom.src.length === 1, 'the "nail it down" breakdown loads, and unsafe links are dropped');
   ok(atom.book.length === 1 && atom.more.length === 1 && /Your textbook/.test(atom.html) && /Textbook §1\.2/.test(atom.html) && /Beyond your textbook/.test(atom.html) && atom.links === 1, 'the textbook reference and the beyond-the-textbook points are kept and shown apart');
+  const pri = await page.evaluate(async () => {
+    const X = window.__mx, db = await window.claude.use('db'), l = JSON.parse(JSON.stringify(window.__MX_LISTS['lexicon-tort']));
+    l.units.push({ id: 'lxt2', n: 2, title: 'Snails', p: [{ id: 'lxt2p01', t: 'Shell rule: x', h: 'Shell rule', d: 'x', a: '' }, { id: 'lxt2p02', t: 'Slime rule: y', h: 'Slime rule', d: 'y', a: '' }], c: [], s: [] });
+    await db.collection('bpcheck').doc('lexicon-tort').set(l); await X.load(true);
+    const D = 86400000, iso = t => new Date(t).toISOString().slice(0, 10), ex = X.state().prefs.exams;
+    ex.tort = iso(Date.now() + 10 * D); ex.contract = iso(Date.now() + 11 * D); ex.criminal = iso(Date.now() + 18 * D);
+    Object.keys(X.mx.mem).forEach(k => { X.mx.mem[k] = {}; }); X.mx.days = {}; X.mx.cfg.min = 60;
+    const set = X.dayPlan().set.map(i => i.id), r = X.readiness('tort');
+    return { set, heldCr: X.held('criminal'), heldCo: X.held('contract'), heldTo: X.held('tort'), low: X.low(X.mx.byId.lxt1p01), n: r.n };
+  });
+  ok(pri.heldCr && !pri.heldCo && !pri.heldTo && !pri.set.some(id => /^cr/.test(id)), 'criminal (exam a week after the others) gets no new principles yet; tort and contract run side by side (' + pri.set.join(',') + ')');
+  ok(pri.low && pri.set.indexOf('lxt2p01') >= 0 && pri.set.indexOf('lxt1p01') < 0 && pri.n === 2, 'tort Unit 1 (the introduction) waits until the other units have started, and is left out of tort readiness');
+  ok(/^lx[ct]/.test(pri.set[0]) && pri.set[0].slice(0, 3) !== pri.set[1].slice(0, 3), 'new tort and contract principles alternate (' + pri.set.slice(0, 4).join(',') + ')');
   ok(!page.errs.length, 'no page errors (' + page.errs.join(' | ') + ')');
   await b.close();
 })();

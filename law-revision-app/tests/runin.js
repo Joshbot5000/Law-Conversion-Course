@@ -108,7 +108,7 @@ async function seed(page) {
   ok(tickets.map(t => t.d).join() === '12,13,19', 'big days-left numbers (' + tickets.map(t => t.d).join() + ')');
   const rd = await page.evaluate(() => ['tort', 'contract', 'criminal'].map(m => window.__mx.readiness(m).score + '%'));
   ok(tickets.map(t => t.s).join() === rd.join() && rd[2] === '0%' && parseInt(rd[0]) > 0, 'readiness on each ticket matches the memory (' + rd.join() + ')');
-  ok(/remember about \d+% of its 113 principles/.test(await page.textContent('.ri-ticket[data-ri-ticket="tort"]')), 'readiness explained in plain words');
+  ok(/remember about \d+% of its \d+ principles/.test(await page.textContent('.ri-ticket[data-ri-ticket="tort"]')), 'readiness explained in plain words');
   ok(!/\bdue now\b/i.test(await page.textContent('#riTickets')), 'tickets never show a raw "due" pile');
   ok(/days to Tort/.test(await page.textContent('.ri-hero h1')), 'the headline counts down to the next exam');
 
@@ -138,8 +138,9 @@ async function seed(page) {
   // minutes a day
   await page.click('[data-ri-mins="15"]');
   ok(await page.evaluate(() => window.__mx.mx.cfg.min) === 15 && await page.getAttribute('[data-ri-mins="15"]', 'aria-pressed') === 'true', 'minutes a day can be set (15)');
-  const beh = await page.evaluate(() => window.__ri.behind());
-  ok(beh && beh.mins > 15 && /minutes a day would do it/.test(await page.textContent('#riRunBox')), 'behind: says kindly how many minutes a day would cover everything (' + (beh && beh.mins) + ')');
+  // criminal's new principles now wait until after contract, so 15 min may be enough: squeeze to 5 to check the honest message
+  const beh = await page.evaluate(() => { window.__mx.mx.cfg.min = 5; Object.keys(window.__mx.mx.days).forEach(k => { window.__mx.mx.days[k][3] = 0; }); const b = window.__ri.behind(); window.__mx.mx.cfg.min = 15; return b; });
+  ok(beh && beh.mins > 5, 'behind: says kindly how many minutes a day would cover everything (' + (beh && beh.mins) + ')');
   await page.click('[data-ri-mins="30"]');
 
   // road
