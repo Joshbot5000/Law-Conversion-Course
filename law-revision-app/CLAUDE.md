@@ -578,3 +578,25 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   notes, posters, videos, quiz levels `public|topic`, exam dates). The live library was migrated too. Don't re-add 'public'.
 - Today's session (`src/js_session.js`): reviews → topic quiz → mistakes → quick test; closing a step's window ends that step
   (hook `sessionModalClosed` in `closeModal`).
+- THE RUN-IN SUITE (MAIN edition only, `mxOn`; owner, 24 Dec: "level up the app … so I learn everything 100% effectively … never
+  forget things"; the old card Review failed because "140 things to review in one day … is just stupid"). ONE memory per verified
+  principle, shared by every tool. CORE `src/js_mastery.js` (prefix mx): lists = db `bpcheck/lexicon-contract`, `lexicon-tort`,
+  `cs-criminal` (items {id, t, h headword, d definition, a authorities, x}); memory `mxmem/<list id>` {t:{id:[S,D,last,due,reps,lapses,g]}}
+  + `mxmem/_days` {d:{day:[graded,right,ms,planned]}, cfg:{min}} (local: `lawRevisionApp.v1.mastery`). FSRS-style recall
+  R=(1+t/9S)^-1; every due date is capped at 08:00 the day before that module's exam. DAILY SET (`mxDayPlan`): a FIXED size per day
+  = minutes a day (`mxSetMinutes`, default 30) × 2 items, most at risk first, new items fed at the pace needed per module; the rest
+  waits quietly and is NEVER shown as a backlog; `behind` = honest "N minutes a day would cover it". Grades only via
+  `mxGrade(id, g 0-3, src)`. Shared UI: `mxStage` (full-screen, z 1500), riso tokens in `mxBaseCss`.
+  "NAIL IT DOWN" `x` (owner: "stated in their clearest and most atomic level form … e.g. Hedley Byrne"): {plain, steps[], muddle,
+  eg (made up), book[{t "Textbook §4.2.2.3 …", q ≤40-word quote}], more[] (verified points BEYOND the textbook), src[{t,u https}]}.
+  TEXTBOOK FIRST (owner, 24 Dec: "the sources and textbook chapters i have uploaded … are what you are basing your knowledge on …
+  other verified sources … to expand on those"): every d/a/x was verified online (legislation.gov.uk, Find Case Law, UKSC, judiciary)
+  and then reconciled against the owner's ULaw 2026/27 textbooks + cards; the textbook wins unless a primary source post-dates it
+  (1 May 2026) or a statute's text plainly differs; external-only points go in `more`. Rendered by `mxAtomHtml` / `mxBookMoreHtml`.
+  Keep item ids stable (ticks and memory are keyed by them). TOOLS (each its own file, onDone once per visit):
+  Run-in hub `js_runin.js` (toolbar first button, countdown tickets, Today's run chaining the tools, road to the exams, Living
+  Lexicon wall + detail panel, home strip in renderToday); Define it `js_define.js` (define / elements / name it / who said it /
+  mixed; Claude marking against that card only + local guard); Brain dump `js_dump.js` (timed free recall of a unit, quotes must be
+  the owner's own words, `mxdump/<id>`); Spot the issues `js_spot.js` (Part A scenario with exact-quote triggers + strict check,
+  `mxspot/<id>`); "How sure?" in SBAQ quizzes (`qc*` in js_quiz.js, on by default, `lawRevisionApp.v1.qcAsk`; blind spots = sure
+  but wrong, first in practice; lucky guesses `memory/perf.lk`). Tests: mastery, runin, define, dump, spot, confidence.
