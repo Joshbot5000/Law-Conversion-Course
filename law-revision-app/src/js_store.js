@@ -175,6 +175,7 @@
     startCheatCloud(db);
     startSortCloud(db);
     startQuizlogCloud(db);
+    if (mxOn()) mxLoad();
     startMocklogCloud(db);
     db.collection('src').onSnapshot(function (snap) {
       state.sources = snap.docs.map(function (d) { return sanitizeSourceMeta(d.data()); }).filter(Boolean)

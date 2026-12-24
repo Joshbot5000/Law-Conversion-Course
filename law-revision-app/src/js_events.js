@@ -148,6 +148,10 @@
     bindSort();
     bindPapers();
     bindEssays();
+    bindDefine();
+    bindDump();
+    bindSpot();
+    bindRunin();
     bindJuris();
     $('#entryForm').addEventListener('click', function (ev) { var l = ev.target.closest('[data-focus]'); if (l) $('#' + l.getAttribute('data-focus')).focus(); });
     $('#fabQuickNote').addEventListener('click', function () { setFab(false); openLectureNotes({ newNote: true }); });
