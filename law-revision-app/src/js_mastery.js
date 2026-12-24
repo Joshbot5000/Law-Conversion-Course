@@ -266,5 +266,98 @@
   function mxModules() { return MX_LISTS.filter(function (L) { return mx.lists[L.id]; }).map(function (L) { return L.module; }); }
   window.addEventListener('pagehide', function () { if (mx.timer) mxFlush(); });
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden' && mx.timer) mxFlush(); });
+
+  /* ---------- shared look for the Run-in suite (Run-in, Define it, Brain dump, Spot the issues) ----------
+     Two-ink "riso" language of the owner's printed sheets: blue ink + orange ink on the page's own paper (works in dark mode
+     through the app's --paper / --surface / --ink). Memory bands are ink density: solid = full blue, shaky = blue halftone,
+     weak = orange, new = a pencil outline. Module accents come from the Lexicon posters. */
+  var MX_MOD_COLOR = { contract: '#2948b8', tort: '#1d7a4c', criminal: '#b0284f' };
+  function mxBaseCss() {
+    mxCss('mxBaseCss', [
+      ':root{--mx-blue:#0b6fb8;--mx-orange:#ff6b1a;--mx-solid:#0b6fb8;--mx-shaky:#0b6fb8;--mx-weak:#ff6b1a;--mx-new:#b9b4a8;--mx-r:14px}',
+      ':root[data-theme="dark"]{--mx-blue:#4aa3ff;--mx-solid:#4aa3ff;--mx-shaky:#4aa3ff;--mx-new:#545866}',
+      '@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--mx-blue:#4aa3ff;--mx-solid:#4aa3ff;--mx-shaky:#4aa3ff;--mx-new:#545866}}',
+      'body.mx-open{overflow:hidden}',
+      'body.mx-open .toast-stack{z-index:3100}',
+      'body.mx-open .modal{z-index:2600}body.mx-open .modal.stacked{z-index:2610}body.mx-open .modal.top{z-index:2620}body.mx-open .modal.front{z-index:2630}',
+      '.mx-stage{position:fixed;inset:0;z-index:1500;background:var(--paper);color:var(--ink);display:flex;flex-direction:column;font-family:var(--sans);',
+      '  animation:mxIn .22s ease both;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}',
+      '.mx-stage.mx-over{z-index:1510}',
+      '@keyframes mxIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}',
+      '@media (prefers-reduced-motion: reduce){.mx-stage{animation:none}}',
+      '.mx-top{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:2px solid var(--ink);background:var(--surface);flex:none;min-height:56px}',
+      '.mx-top h2{font-family:var(--serif);font-size:20px;letter-spacing:-.01em;margin:0;display:flex;align-items:baseline;gap:8px;min-width:0}',
+      '.mx-top h2 small{font-family:var(--sans);font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+      '.mx-top .mx-sp{flex:1}',
+      '.mx-body{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}',
+      '.mx-wrap{max-width:1180px;margin:0 auto;padding:18px 18px 60px}',
+      '.mx-btn{font:600 14px/1 var(--sans);border:2px solid var(--ink);background:var(--surface);color:var(--ink);border-radius:999px;padding:9px 16px;cursor:pointer;',
+      '  display:inline-flex;align-items:center;gap:6px;min-height:40px;transition:transform .08s ease,box-shadow .12s ease}',
+      '.mx-btn:hover{box-shadow:3px 3px 0 var(--ink);transform:translate(-1px,-1px)}',
+      '.mx-btn:active{box-shadow:none;transform:none}',
+      '.mx-btn[disabled]{opacity:.45;cursor:default;box-shadow:none;transform:none}',
+      '.mx-btn.mx-go{background:var(--mx-blue);border-color:var(--mx-blue);color:#fff}',
+      '.mx-btn.mx-hot{background:var(--mx-orange);border-color:var(--mx-orange);color:#fff}',
+      '.mx-btn.mx-ghost{border-color:transparent;background:transparent}',
+      '.mx-btn.mx-ghost:hover{box-shadow:none;background:var(--hover)}',
+      '.mx-btn.mx-sm{min-height:32px;padding:6px 12px;font-size:13px}',
+      '.mx-chip{display:inline-flex;align-items:center;gap:5px;font:600 12px/1 var(--sans);padding:5px 9px;border-radius:999px;border:1.5px solid var(--line-2);color:var(--ink-2);background:var(--surface)}',
+      '.mx-kicker{font:700 11px/1.2 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}',
+      '.mx-ink{font-family:var(--serif);font-weight:700;letter-spacing:-.02em;color:var(--ink);text-shadow:1.5px 1px 0 color-mix(in srgb,var(--mx-orange) 55%,transparent)}',
+      '.mx-card{background:var(--surface);border:2px solid var(--ink);border-radius:var(--mx-r);box-shadow:5px 5px 0 color-mix(in srgb,var(--mx-blue) 30%,transparent)}',
+      /* band swatches: use class mx-b-<band> on any element with a background */
+      '.mx-b-solid{background:var(--mx-solid);color:#fff}',
+      '.mx-b-shaky{background:radial-gradient(circle,var(--mx-shaky) 38%,transparent 41%) 0 0/5px 5px,color-mix(in srgb,var(--mx-shaky) 14%,var(--surface));color:var(--ink)}',
+      '.mx-b-weak{background:color-mix(in srgb,var(--mx-weak) 88%,#000 0%);color:#fff}',
+      '.mx-b-new{background:var(--surface);color:var(--muted);box-shadow:inset 0 0 0 1.5px var(--mx-new)}',
+      '.mx-legend{display:flex;flex-wrap:wrap;gap:12px;font:600 12px/1 var(--sans);color:var(--ink-2)}',
+      '.mx-legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-3px;margin-right:5px}',
+      '.mx-bar{height:8px;border-radius:99px;background:var(--track);overflow:hidden;display:flex}',
+      '.mx-bar>span{display:block;height:100%}',
+      '.mx-busy{display:inline-block;width:16px;height:16px;border:2.5px solid currentColor;border-right-color:transparent;border-radius:50%;animation:mxSpin .8s linear infinite;vertical-align:-3px}',
+      '@keyframes mxSpin{to{transform:rotate(360deg)}}',
+      '@media (max-width:640px){.mx-top{padding:8px 10px;gap:6px}.mx-top h2{font-size:17px}.mx-wrap{padding:12px 12px 50px}.mx-btn{padding:8px 13px}}'
+    ].join('\n'));
+  }
+  // A full-screen stage with the suite's header. opts: {title, sub, back: 'label' (shows "◀ label"), onClose, over (stacks above
+  // another stage)}. Returns {el, body, top, close}. Esc closes the top-most stage (unless an app window is open over it).
+  var mxStages = [];
+  function mxStage(id, opts) {
+    mxBaseCss(); opts = opts || {};
+    var old = document.getElementById(id); if (old) mxStageClose(id, true);
+    var el = document.createElement('div');
+    el.className = 'mx-stage' + (opts.over || mxStages.length ? ' mx-over' : ''); el.id = id;
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', opts.title || '');
+    el.innerHTML = '<header class="mx-top"><button type="button" class="mx-btn mx-ghost mx-sm" data-mx-close>' + (opts.back ? '◀ ' + esc(opts.back) : '✕ Close') + '</button>' +
+      '<h2>' + esc(opts.title || '') + (opts.sub ? ' <small>' + esc(opts.sub) + '</small>' : '') + '</h2><span class="mx-sp"></span><div class="mx-tools"></div></header>' +
+      '<div class="mx-body"></div>';
+    document.body.appendChild(el);
+    var rec = { id: id, el: el, body: el.querySelector('.mx-body'), top: el.querySelector('.mx-tools'), onClose: opts.onClose, close: function () { mxStageClose(id); } };
+    mxStages.push(rec);
+    document.body.classList.add('mx-open');
+    el.querySelector('[data-mx-close]').addEventListener('click', function () { mxStageClose(id); });
+    return rec;
+  }
+  function mxStageClose(id, quiet) {
+    var i = -1; mxStages.forEach(function (s, k) { if (s.id === id) i = k; });
+    if (i < 0) return;
+    var rec = mxStages.splice(i, 1)[0];
+    if (rec.el.parentNode) rec.el.parentNode.removeChild(rec.el);
+    if (!mxStages.length) document.body.classList.remove('mx-open');
+    if (!quiet && rec.onClose) { try { rec.onClose(); } catch (e) { /* ignore */ } }
+    if (mx.timer) mxFlush();
+  }
+  function mxTopStage() { return mxStages[mxStages.length - 1] || null; }
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Escape' || !mxStages.length) return;
+    if (typeof topModal === 'function' && topModal()) return;          // an app window over the stage closes first
+    if (ev.defaultPrevented) return;
+    ev.preventDefault(); mxStageClose(mxTopStage().id);
+  });
+  // Ask Claude for JSON (null when Claude isn't available here). Tools must never show law that didn't come from the lists/cards.
+  function mxAsk(prompt, opts) {
+    if (!claudeCaps.sample || !claudeCaps.sample.json) return Promise.reject({ code: 'no_claude', message: 'Claude is only available when the app is opened in claude.ai.' });
+    return claudeCaps.sample.json(prompt, Object.assign({ cache: false }, opts || {}));
+  }
   if (window.__mxTest) window.__mx = { mx: mx, load: mxLoad, grade: mxGrade, schedule: mxSchedule, recall: mxRecall, readiness: mxReadiness, queue: mxQueue, band: mxBand,
-    state: function () { return state; }, streak: mxStreak, today: mxToday, flush: mxFlush, cards: mxCards, newPerDay: mxNewPerDay, daysLeft: mxDaysLeft, exam: mxExamAt, items: mxItems, dueCount: mxDueCount, addTime: mxAddTime };
+    state: function () { return state; }, streak: mxStreak, today: mxToday, flush: mxFlush, cards: mxCards, newPerDay: mxNewPerDay, daysLeft: mxDaysLeft, exam: mxExamAt, items: mxItems, dueCount: mxDueCount, addTime: mxAddTime, stage: mxStage, closeStage: mxStageClose, stages: function () { return mxStages.map(function (x) { return x.id; }); } };

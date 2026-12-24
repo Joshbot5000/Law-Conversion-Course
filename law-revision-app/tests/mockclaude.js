@@ -54,6 +54,9 @@
 
   function answerFor(input) {
     var text = typeof input === 'string' ? input : input.map(function (t) { return t.content; }).join('\n\n');
+    // Per-test answers: a test may set window.__mockHooks = [fn(text) → string | object | undefined] (tried in order).
+    var hooks = window.__mockHooks || [];
+    for (var hk = 0; hk < hooks.length; hk++) { var hr = hooks[hk](text); if (hr !== undefined) return typeof hr === 'string' ? hr : JSON.stringify(hr); }
     if (text.indexOf('<material>') !== -1) {
       var mat = text.split('<material>\n')[1].split('</material>')[0];
       var out = [], page = null, m;
