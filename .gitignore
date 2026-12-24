@@ -1,0 +1,4 @@
+
+# test screenshots and agent working copies
+.claude/worktrees/
+law-revision-app/tests/*_shots/
