@@ -329,7 +329,10 @@
     var weakHtml = '<section class="sg-section">' + workOnNextHTML(mod) +
       '<div class="verify-line"><span>Verified against your sources: <b>' + ver + '</b> of ' + inMod.length + '</span>' +
       (ver < inMod.length ? '<span><button type="button" class="btn btn-sm" data-today="verifyq">✓ Check cards</button> <button type="button" class="linklike" data-today="unverified">Show unchecked</button></span>' : '') + '</div></section>';
-    box.innerHTML = main + forecast + weakHtml;
+    /* RUN-IN STRIP (js_runin.js): countdown chips + "Start today's run" at the top, main edition only */
+    var riStrip = typeof riTodayHTML === 'function' ? riTodayHTML() : '';
+    /* end RUN-IN STRIP */
+    box.innerHTML = riStrip + main + forecast + weakHtml;
     maybeWeeklyRoll();
     box._weak = weak;
   }
