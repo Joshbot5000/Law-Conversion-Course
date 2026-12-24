@@ -82,6 +82,20 @@ async function boot(b, opts, seeded) {
   // cards named by an item's authorities (the sample library has real-looking card names; made-up names match nothing)
   const cards = await page.evaluate(() => window.__mx.cards(window.__mx.mx.byId.lxc1p01).length);
   ok(cards === 0, 'authorities that name no card find none');
+  // the day's set never piles up: 30 due + new, budget 10 minutes = 20
+  const dp = await page.evaluate(() => {
+    const X = window.__mx, now = Date.now(), old = now - 40 * 86400000;
+    Object.keys(X.mx.byId).forEach(id => { const it = X.mx.byId[id]; (X.mx.mem[it.list] = X.mx.mem[it.list] || {})[id] = [1, 5, old, old + 86400000, 2, 0, 3]; });
+    const k = Object.keys(X.mx.days); k.forEach(x => delete X.mx.days[x]);
+    X.mx.cfg.min = 3; const a = X.dayPlan(); X.setMinutes(10); const b = X.dayPlan();
+    return { a: a.size, al: a.set.length, b: b.size, w: b.waiting, budget: X.budget(), first: a.set[0] && a.set[0].id };
+  });
+  ok(dp.a === 6 && dp.al === 6, "3 minutes a day = a set of 6, whatever is due (" + dp.a + ")");
+  ok(dp.b === 9 && dp.w === 0, 'a bigger budget takes everything due (9) and nothing waits (' + dp.b + ', ' + dp.w + ')');
+  const atom = await page.evaluate(async () => { const db = await window.claude.use('db'); const l = JSON.parse(JSON.stringify(window.__MX_LISTS['lexicon-tort']));
+    l.units[0].p[0].x = { plain: 'Care for purple neighbours.', steps: ['Neighbour is purple', 'You could hurt them'], muddle: 'Not lilac.', eg: 'Ann and Bo.', src: [{ t: 'Made-up', u: 'https://example.org/x' }, { t: 'bad', u: 'javascript:alert(1)' }] };
+    await db.collection('bpcheck').doc('lexicon-tort').set(l); await window.__mx.load(true); return window.__mx.mx.byId.lxt1p01.x; });
+  ok(atom && atom.steps.length === 2 && atom.src.length === 1, 'the "nail it down" breakdown loads, and unsafe links are dropped');
   ok(!page.errs.length, 'no page errors (' + page.errs.join(' | ') + ')');
   await b.close();
 })();

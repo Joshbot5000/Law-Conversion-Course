@@ -24,7 +24,7 @@
   var MX_HARD = [0, 0.55, 1, 1.45];             // how much a pass grows stability
   var MX_RETRY_MS = 4 * 60 * 1000;              // "again" comes back in a few minutes
   var MX_SOLID = 0.9, MX_SHAKY = 0.7;           // exam-day recall bands
-  var mx = { on: false, lists: {}, items: [], byId: {}, mem: {}, days: {}, loaded: false, loading: null, subs: [], pend: {}, dayPend: false, timer: null, failed: 0 };
+  var mx = { cfg: {}, cfgPend: false, on: false, lists: {}, items: [], byId: {}, mem: {}, days: {}, loaded: false, loading: null, subs: [], pend: {}, dayPend: false, timer: null, failed: 0 };
 
   function mxOn() { return EDITION !== 'friends'; }
   function mxCloud() { return store.mode === 'cloud' && !!claudeCaps.db; }
@@ -35,7 +35,7 @@
   function mxDayKey(t) { var d = new Date(t || Date.now()); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function mxLocal() { try { return JSON.parse(localStorage.getItem(MX_KEY) || 'null') || {}; } catch (e) { return {}; } }
   function mxSaveLocal() {
-    try { localStorage.setItem(MX_KEY, JSON.stringify({ mem: mx.mem, days: mx.days, lists: mx.lists })); } catch (e) { /* full / private */ }
+    try { localStorage.setItem(MX_KEY, JSON.stringify({ mem: mx.mem, days: mx.days, lists: mx.lists, cfg: mx.cfg || {} })); } catch (e) { /* full / private */ }
   }
 
   /* ---------- principles ---------- */
@@ -48,6 +48,16 @@
     }
     return { h: h, d: d, a: a };
   }
+  // "Nail it down": the clearest, most atomic form of a tricky principle, written and verified online by Claude Code
+  // {plain (one line), steps [elements in order], muddle (the usual confusion), eg (a made-up example), src [{t, u}]}.
+  function mxAtom(x) {
+    if (!x || typeof x !== 'object') return null;
+    var str = function (v, n) { return typeof v === 'string' ? v.slice(0, n) : ''; };
+    var steps = (Array.isArray(x.steps) ? x.steps : []).map(function (t) { return str(t, 260); }).filter(Boolean).slice(0, 10);
+    var src = (Array.isArray(x.src) ? x.src : []).filter(function (r) { return r && /^https:\/\//.test(r.u || ''); }).map(function (r) { return { t: str(r.t, 160), u: str(r.u, 400) }; }).slice(0, 6);
+    var o = { plain: str(x.plain, 300), steps: steps, muddle: str(x.muddle, 400), eg: str(x.eg, 500), src: src };
+    return o.plain || o.steps.length ? o : null;
+  }
   function mxCleanList(raw, L) {
     if (!raw || !Array.isArray(raw.units)) return null;
     var units = raw.units.slice(0, 40).map(function (u, ui) {
@@ -56,6 +66,7 @@
         var s = mxSplit(p);
         return { id: p.id, list: L.id, module: L.module, unit: typeof u.n === 'number' ? u.n : ui + 1, unitTitle: String(u.title || '').slice(0, 160),
           order: i, head: s.h.slice(0, 120), def: s.d.slice(0, 700), auth: s.a.slice(0, 300), text: p.t.slice(0, 900),
+          x: mxAtom(p.x),
           cases: (Array.isArray(u.c) ? u.c : []).map(function (c) { return c && c.name ? String(c.name).slice(0, 160) : ''; }).filter(Boolean) };
       });
       return { n: typeof u.n === 'number' ? u.n : ui + 1, title: String(u.title || '').slice(0, 160), items: items };
@@ -83,7 +94,7 @@
     if (!mxOn()) return Promise.resolve([]);
     if (mx.loading && !force) return mx.loading;
     var local = mxLocal();
-    if (!mx.loaded) { mx.mem = local.mem && typeof local.mem === 'object' ? local.mem : {}; mx.days = local.days && typeof local.days === 'object' ? local.days : {}; }
+    if (!mx.loaded) { mx.mem = local.mem && typeof local.mem === 'object' ? local.mem : {}; mx.days = local.days && typeof local.days === 'object' ? local.days : {}; mx.cfg = local.cfg && typeof local.cfg === 'object' ? local.cfg : {}; }
     if (!mxCloud()) {
       MX_LISTS.forEach(function (L) { var c = local.lists && mxCleanList(local.lists[L.id], L); if (c) mx.lists[L.id] = c; });
       Object.keys(mx.mem).forEach(function (k) { mx.mem[k] = mxMemFrom({ t: mx.mem[k] }); });
@@ -100,7 +111,7 @@
         mx.mem[L.id] = mxMemFrom(r[1]);
       });
     }).concat([db.collection('mxmem').doc('_days').get().then(function (s) {
-      var d = s && s.exists ? s.data() : null; mx.days = d && d.d && typeof d.d === 'object' ? d.d : {};
+      var d = s && s.exists ? s.data() : null; mx.days = d && d.d && typeof d.d === 'object' ? d.d : {}; mx.cfg = d && d.cfg && typeof d.cfg === 'object' ? { min: +d.cfg.min || 30 } : (mx.cfg || {});
     }, function () { /* no streak yet */ })])).then(function () {
       mxIndex(); mx.loaded = true; mx.on = mx.items.length > 0; mxEmit('load'); return mx.items;
     });
@@ -184,7 +195,8 @@
     if (mx.dayPend) {
       mx.dayPend = false;
       var k = mxDayKey(), dref = db.collection('mxmem').doc('_days'), dd = {}; dd[k] = mx.days[k];
-      jobs.push(dref.update({ d: dd }).then(null, function () { return dref.set({ d: mx.days }); }).then(null, function () { mx.dayPend = true; throw 0; }));
+      var up = { d: dd }; if (mx.cfgPend) { up.cfg = mx.cfg; mx.cfgPend = false; }
+      jobs.push(dref.update(up).then(null, function () { return dref.set({ d: mx.days, cfg: mx.cfg || {} }); }).then(null, function () { mx.dayPend = true; throw 0; }));
     }
     mxSaveLocal();
     return Promise.all(jobs).then(function () { mx.failed = 0; return true; }, function () {
@@ -229,6 +241,7 @@
   // opts: {module, unit, n, newOnly, dueOnly, weakest}
   function mxQueue(opts) {
     opts = opts || {}; var now = Date.now(), n = opts.n || 20;
+    if (opts.today) return mxDayPlan(now).set.filter(function (it) { return !opts.module || opts.module === 'all' || it.module === opts.module; }).slice(0, n);
     var list = mxItems(opts.module, opts.unit), due = [], fresh = [];
     list.forEach(function (it) { var m = mxMemOf(it); if (!m) fresh.push(it); else if (m[3] <= now) due.push(it); });
     var risk = function (it) { return mxRecall(mxMemOf(it), mxExamAt(it.module) || now); };
@@ -242,6 +255,47 @@
     if (opts.dueOnly) return due.slice(0, n);
     var room = Math.max(0, n - due.length), allow = opts.unit ? fresh.length : Math.max(0, (opts.module && opts.module !== 'all' ? mxNewPerDay(opts.module) - mxNewToday(opts.module) : 12));
     return due.slice(0, n).concat(fresh.slice(0, Math.min(room, allow)));
+  }
+  /* ---------- the day's set: a FIXED size, never a pile-up (owner, 24 Dec: the old Review "kept building up … 140 things to
+     review in one day which is just stupid and impractical"). The owner picks minutes a day (`mx.cfg.min`, default 30;
+     ~30 s a principle). Today's set = the reviews most at risk on exam day + the new principles needed to cover every
+     module before its exam, cut to the budget. Anything that doesn't fit simply waits (it is not shown as a backlog) and
+     the most at-risk always comes first, so a missed day never doubles the next one. The set's size is fixed the first time
+     it is worked out each day (`mx.days[day][3]`). `behind` says honestly when the budget can't cover everything in time. */
+  var MX_SECS = 30;
+  function mxBudget() { var m = mx.cfg && +mx.cfg.min; return Math.max(5, Math.round((m >= 1 && m <= 180 ? m : 30) * 60 / MX_SECS)); }
+  function mxSetMinutes(min) {
+    mx.cfg = mx.cfg || {}; mx.cfg.min = Math.max(10, Math.min(180, Math.round(+min || 30)));
+    var k = mxDayKey(), d = mx.days[k]; if (d) d[3] = 0;            // re-size today's set
+    mx.cfgPend = true; mx.dayPend = true; mxQueueSave(); mxEmit('cfg');
+  }
+  function mxUrgency(it, now) {
+    var ex = mxExamAt(it.module), left = ex && ex > now ? (ex - now) / DAY : 60;
+    return mxRecall(mxMemOf(it), ex && ex > now ? ex : now) - 1 / (1 + left);   // lower = more urgent
+  }
+  function mxDayPlan(now) {
+    now = now || Date.now();
+    var eod = new Date(now); eod.setHours(23, 59, 59, 999);
+    var mods = mxModules().filter(function (m) { var ex = mxExamAt(m); return !ex || ex > now - DAY / 2; });
+    var due = [], fresh = [], need = 0;
+    mods.forEach(function (m) {
+      mxItems(m).forEach(function (it) { var mm = mxMemOf(it); if (mm && mm[3] <= eod.getTime()) due.push(it); });
+      var n = Math.max(0, mxNewPerDay(m) - mxNewToday(m)); need += n;
+      fresh = fresh.concat(mxItems(m).filter(function (it) { return !mxMemOf(it); }).sort(function (a, b) { return a.unit - b.unit || a.order - b.order; }).slice(0, n));
+    });
+    due.sort(function (a, b) { return mxUrgency(a, now) - mxUrgency(b, now); });
+    fresh.sort(function (a, b) { return (mxExamAt(a.module) || 9e15) - (mxExamAt(b.module) || 9e15) || a.unit - b.unit || a.order - b.order; });
+    var B = mxBudget(), k = mxDayKey(now), d = mx.days[k] || [0, 0, 0, 0], done = d[0];
+    var size = d[3] > 0 ? d[3] : Math.min(B, done + due.length + fresh.length);
+    if (!(d[3] > 0) && size > 0) { d[3] = size; mx.days[k] = d; mx.dayPend = true; mxQueueSave(); }
+    var room = Math.max(0, size - done);
+    var newRoom = Math.min(fresh.length, Math.max(Math.ceil(room * 0.4), room - due.length));
+    var revRoom = Math.max(0, room - newRoom);
+    var set = due.slice(0, revRoom).concat(fresh.slice(0, newRoom));
+    if (set.length < room) set = set.concat(due.slice(revRoom, revRoom + room - set.length));
+    var totalNew = 0; mods.forEach(function (m) { totalNew += mxItems(m).filter(function (it) { return !mxMemOf(it); }).length; });
+    return { set: set, size: size, done: Math.min(done, size), left: set.length, budget: B, minutes: Math.round(set.length * MX_SECS / 60),
+      waiting: Math.max(0, due.length - set.filter(function (it) { return mxMemOf(it); }).length), behind: need > B * 0.6, totalNew: totalNew };
   }
   function mxDueCount(module) { var now = Date.now(); return mxItems(module).filter(function (it) { var m = mxMemOf(it); return m && m[3] <= now; }).length; }
   function mxStreak() {
@@ -360,4 +414,4 @@
     return claudeCaps.sample.json(prompt, Object.assign({ cache: false }, opts || {}));
   }
   if (window.__mxTest) window.__mx = { mx: mx, load: mxLoad, grade: mxGrade, schedule: mxSchedule, recall: mxRecall, readiness: mxReadiness, queue: mxQueue, band: mxBand,
-    state: function () { return state; }, streak: mxStreak, today: mxToday, flush: mxFlush, cards: mxCards, newPerDay: mxNewPerDay, daysLeft: mxDaysLeft, exam: mxExamAt, items: mxItems, dueCount: mxDueCount, addTime: mxAddTime, stage: mxStage, closeStage: mxStageClose, stages: function () { return mxStages.map(function (x) { return x.id; }); } };
+    state: function () { return state; }, streak: mxStreak, today: mxToday, flush: mxFlush, cards: mxCards, newPerDay: mxNewPerDay, daysLeft: mxDaysLeft, exam: mxExamAt, items: mxItems, dueCount: mxDueCount, addTime: mxAddTime, dayPlan: mxDayPlan, setMinutes: mxSetMinutes, budget: mxBudget, stage: mxStage, closeStage: mxStageClose, stages: function () { return mxStages.map(function (x) { return x.id; }); } };
