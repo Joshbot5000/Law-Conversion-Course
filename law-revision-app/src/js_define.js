@@ -416,6 +416,13 @@
     df.foot = document.createElement('div'); df.foot.className = 'df-foot'; df.foot.hidden = true;
     df.st.el.appendChild(df.foot);
     df.st.el.addEventListener('click', dfClick);
+    // the grade buttons also act on the press itself: some phone views lose the click after the answer slides in
+    df.st.el.addEventListener('pointerup', function (ev) {
+      if (ev.button > 0) return;
+      var gb = ev.target.closest && ev.target.closest('[data-df="grade"]'); if (!gb || gb.disabled || df !== me) return;
+      var r = gb.getBoundingClientRect(); if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) return;
+      ev.preventDefault(); me.eat = { t: Date.now(), x: ev.clientX, y: ev.clientY }; dfGradeIt(+gb.getAttribute('data-v'));
+    });
     df.st.el.addEventListener('input', function (ev) { if (ev.target.id === 'dfTyped' && me.s && me.s.cur) me.s.cur.typed = ev.target.value; });
     df.st.el.addEventListener('focusin', function (ev) { if (ev.target.matches('textarea,input')) dfIntoView(ev.target, 320); });
     df.st.body.innerHTML = '<div class="df-wrap"><div class="df-empty"><span class="mx-busy"></span> Loading your principles…</div></div>';
@@ -546,9 +553,12 @@
       dfRender();
     });
   }
+  // GRADING NEVER STICKS (owner, 24 Dec: "the clicker of again, hard, good … doesn't work"): the buttons answer the press itself
+  // (pointerup) as well as the click, a grade is taken once per card, and if saving throws the drill still moves on and says why.
   function dfGradeIt(g) {
-    var s = df.s, c = s && s.cur; if (!c || c.phase !== 'shown' || !mx.byId[c.id]) return;
-    mxGrade(c.id, g, 'drill');
+    var s = df && df.s, c = s && s.cur; if (!c || c.phase !== 'shown' || !(g >= 1 && g <= 4)) return;
+    if (!mx.byId[c.id]) { dfSkipBroken(c, 'This principle is no longer in your list'); return; }
+    try { mxGrade(c.id, g, 'drill'); } catch (e) { c.phase = 'graded'; dfNext(); dfShowErr('Your grade couldn’t be saved (' + ((e && e.message) || e) + ').'); return; }
     s.ms += Math.min(DF_CARD_MS, Math.max(0, Date.now() - c.at));
     s.graded++; if (g >= 3) s.right++;
     s.last[c.id] = g; if (s.order.indexOf(c.id) < 0) s.order.push(c.id);
@@ -559,7 +569,12 @@
       s.todo.splice(Math.min(s.todo.length, gap), 0, { id: c.id, kind: c.kind, again: true });
     }
     c.phase = 'graded';
-    dfNext();
+    try { dfNext(); } catch (e) { dfShowErr('The next card didn’t open (' + ((e && e.message) || e) + ').'); }
+  }
+  function dfSkipBroken(c, why) { c.phase = 'graded'; dfNext(); dfShowErr(why + ' — skipped.'); }
+  function dfShowErr(msg) {
+    if (typeof toast === 'function') toast(msg + ' Tell Claude Code if this keeps happening.');
+    if (df && df.foot) { var n = document.createElement('p'); n.className = 'df-note df-err'; n.setAttribute('role', 'alert'); n.textContent = msg; df.foot.insertBefore(n, df.foot.firstChild); }
   }
   function dfReport() {
     var s = df.s; if (!s) return;
@@ -790,6 +805,7 @@
 
   /* ---------- input ---------- */
   function dfClick(ev) {
+    var e0 = df && df.eat; if (e0) { df.eat = null; if (Date.now() - e0.t < 400 && Math.abs(ev.clientX - e0.x) < 12 && Math.abs(ev.clientY - e0.y) < 12) return; }   // the click that follows a press already graded
     var b = ev.target.closest('[data-df]'); if (!b || !df || b.disabled) return;
     var a = b.getAttribute('data-df'), v = b.getAttribute('data-v'), c = df.cfg;
     if (a === 'mod') { c.module = c.module === v ? null : v; c.unit = 0; dfRender(); }

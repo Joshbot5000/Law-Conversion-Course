@@ -258,6 +258,15 @@ const txt = (p, s) => p.$eval(s, e => e.textContent);
     ok(await page.$('.df-rep') !== null, 'Esc mid-session (from the setup) shows the report so far');
   } else ok(dis, 'today\'s set done: its button is off');
   await page.evaluate(() => window.__df.state() && window.__df.state().st.close());
+  // grade buttons by mouse: one press = one grade, the next card is NOT revealed by the same click
+  await page.evaluate(() => window.__open({ module: 'contract', n: 5 }));
+  await page.waitForTimeout(300); await page.click('[data-df="start"]').catch(() => {});
+  await page.waitForSelector('[data-df="reveal"]'); await page.click('[data-df="reveal"]'); await page.waitForSelector('.df-g');
+  const gm0 = await page.evaluate(() => window.__df.state().s.graded);
+  await page.click('.df-g.g3'); await page.waitForTimeout(250);
+  const gm = await page.evaluate(() => ({ g: window.__df.state().s.graded, ph: window.__df.state().s.cur.phase }));
+  ok(gm.g === gm0 + 1 && gm.ph === 'ask', 'clicking a grade button grades once and opens the next card unrevealed (' + JSON.stringify(gm) + ')');
+  await page.evaluate(() => window.__df.state().st.close());
   ok(!page.errs.length, 'no page errors (' + page.errs.join(' | ') + ')');
 
   // ---- phone ----
