@@ -467,6 +467,9 @@
     if (mode === 'who') return hasA ? 'who' : 'define';
     if (mode === 'elements') return st ? 'elements' : 'define';
     if (mode === 'mixed') {
+      // the kind of card you slip on most comes up a little more (every third card, where this principle allows it)
+      var wk = k % 3 === 2 && typeof wkWeakest === 'function' ? wkWeakest('d', ['define', 'elements', 'name', 'who'], 4)[0] : null;
+      if (wk && (wk.id === 'define' || (wk.id === 'elements' && st) || (wk.id === 'who' && hasA) || (wk.id === 'name' && dfCanName(it)))) return wk.id;
       if (k % 4 === 3) {
         var t = Math.floor(k / 4) % 2 ? 'who' : 'name';
         if (t === 'who' && !hasA) t = 'name';
@@ -558,6 +561,7 @@
   function dfGradeIt(g) {
     var s = df && df.s, c = s && s.cur; if (!c || c.phase !== 'shown' || !(g >= 1 && g <= 4)) return;
     if (!mx.byId[c.id]) { dfSkipBroken(c, 'This principle is no longer in your list'); return; }
+    try { if (typeof wkAdd === 'function') wkAdd('d:' + c.kind, g >= 3); } catch (e) { /* tracking never blocks a grade */ }
     try { mxGrade(c.id, g, 'drill'); } catch (e) { c.phase = 'graded'; dfNext(); dfShowErr('Your grade couldn’t be saved (' + ((e && e.message) || e) + ').'); return; }
     s.ms += Math.min(DF_CARD_MS, Math.max(0, Date.now() - c.at));
     s.graded++; if (g >= 3) s.right++;

@@ -136,7 +136,7 @@
         mx.mem[L.id] = mxMemFrom(r[1]);
       });
     }).concat([db.collection('mxmem').doc('_days').get().then(function (s) {
-      var d = s && s.exists ? s.data() : null; mx.days = d && d.d && typeof d.d === 'object' ? d.d : {}; mx.cfg = d && d.cfg && typeof d.cfg === 'object' ? { min: +d.cfg.min || 30 } : (mx.cfg || {});
+      var d = s && s.exists ? s.data() : null; mx.days = d && d.d && typeof d.d === 'object' ? d.d : {}; mx.cfg = d && d.cfg && typeof d.cfg === 'object' ? { min: +d.cfg.min || 30, nudge: mxCleanNudge(d.cfg.nudge) } : (mx.cfg || {});
     }, function () { /* no streak yet */ })])).then(function () {
       mxIndex(); mx.loaded = true; mx.on = mx.items.length > 0; mxEmit('load'); return mx.items;
     });
@@ -190,6 +190,10 @@
     var it = mx.byId[id]; if (!it) return null;
     var l = mx.mem[it.list] || (mx.mem[it.list] = {});
     var m = mxSchedule(l[id], g, Date.now(), it.module);
+    try {
+      if (typeof wkAdd === 'function') wkAdd('t:' + String(src || 'other').replace(/[^a-z]/g, '').slice(0, 12), g >= 3);
+      if (g <= 2 && typeof cardSlip === 'function') mxCards(it).forEach(function (e) { cardSlip(e.id); });   // quizzes test it more
+    } catch (e) { /* tracking never blocks a grade */ }
     l[id] = m;
     var k = mxDayKey(), d = mx.days[k] || (mx.days[k] = [0, 0, 0]);
     d[0]++; if (g >= 3) d[1]++;
@@ -311,7 +315,35 @@
   }
   function mxUrgency(it, now) {
     var ex = mxExamAt(it.module), left = ex && ex > now ? (ex - now) / DAY : 60;
-    return mxRecall(mxMemOf(it), ex && ex > now ? ex : now) - 1 / (1 + left);   // lower = more urgent
+    return mxRecall(mxMemOf(it), ex && ex > now ? ex : now) - 1 / (1 + left) - (mxNudged(it, now) ? 0.3 : 0);   // lower = more urgent
+  }
+  // SLIPS ELSEWHERE (owner, 25 Dec: "subtly give me more of the … questions I'm getting wrong"): a wrong SBAQ answer on a card
+  // brings the principles behind that card (matched by their authorities, `mxCards`) into the next daily set, even if not yet due,
+  // or, if not met yet, to the front of the new ones. cfg.nudge {id: ms}; a nudge counts until the principle is next graded (≤14 days).
+  var MX_NUDGE_DAYS = 14;
+  function mxCleanNudge(n) {
+    var out = {}, now = Date.now(); if (!n || typeof n !== 'object') return out;
+    Object.keys(n).forEach(function (k) { var t = +n[k]; if (/^[a-z0-9]{2,24}$/i.test(k) && t > now - MX_NUDGE_DAYS * DAY) out[k] = t; });
+    return out;
+  }
+  function mxNudged(it, now) {
+    var t = mx.cfg && mx.cfg.nudge && mx.cfg.nudge[it.id]; now = now || Date.now();
+    if (!t || now - t > MX_NUDGE_DAYS * DAY) return false;
+    var m = mxMemOf(it); return !m || t > m[2];
+  }
+  var mxCardIx = null;
+  function mxCardIndex() {
+    var key = mx.items.length + ':' + state.entries.length;
+    if (mxCardIx && mxCardIx.key === key) return mxCardIx.map;
+    var map = {}; mx.items.forEach(function (it) { mxCards(it).forEach(function (e) { (map[e.id] = map[e.id] || []).push(it.id); }); });
+    mxCardIx = { key: key, map: map }; return map;
+  }
+  function mxSlipCards(ids) {
+    if (!mxOn() || !mx.items.length || !ids || !ids.length) return;
+    var map = mxCardIndex(), now = Date.now(), n = 0;
+    mx.cfg = mx.cfg || {}; var nu = mx.cfg.nudge = mx.cfg.nudge || {};
+    ids.forEach(function (cid) { (map[cid] || []).forEach(function (pid) { nu[pid] = now; n++; }); });
+    if (n) { mx.cfgPend = true; mx.dayPend = true; mxQueueSave(); mxEmit('nudge'); }
   }
   function mxDayPlan(now) {
     now = now || Date.now();
@@ -319,10 +351,10 @@
     var mods = mxModules().filter(function (m) { var ex = mxExamAt(m); return !ex || ex > now - DAY / 2; });
     var due = [], fresh = [], need = 0;
     mods.forEach(function (m) {
-      mxItems(m).forEach(function (it) { var mm = mxMemOf(it); if (mm && mm[3] <= eod.getTime()) due.push(it); });
+      mxItems(m).forEach(function (it) { var mm = mxMemOf(it); if (mm && (mm[3] <= eod.getTime() || mxNudged(it, now))) due.push(it); });
       if (mxHeld(m, now)) return;
       var n = Math.max(0, mxNewPerDay(m) - mxNewToday(m)); need += n;
-      fresh = fresh.concat(mxItems(m).filter(function (it) { return !mxMemOf(it); }).sort(function (a, b) { return mxLow(a) - mxLow(b) || a.unit - b.unit || a.order - b.order; }).slice(0, n));
+      fresh = fresh.concat(mxItems(m).filter(function (it) { return !mxMemOf(it); }).sort(function (a, b) { return mxNudged(b, now) - mxNudged(a, now) || mxLow(a) - mxLow(b) || a.unit - b.unit || a.order - b.order; }).slice(0, n));
     });
     due.sort(function (a, b) { return mxUrgency(a, now) - mxUrgency(b, now); });
     // the day's new ones alternate between the modules being learnt (a little of each, rather than all tort then all contract)
@@ -466,4 +498,4 @@
     return claudeCaps.sample.json(prompt, Object.assign({ cache: false }, opts || {}));
   }
   if (window.__mxTest) window.__mx = { mx: mx, load: mxLoad, grade: mxGrade, schedule: mxSchedule, recall: mxRecall, readiness: mxReadiness, queue: mxQueue, band: mxBand,
-    state: function () { return state; }, streak: mxStreak, today: mxToday, flush: mxFlush, cards: mxCards, newPerDay: mxNewPerDay, daysLeft: mxDaysLeft, exam: mxExamAt, items: mxItems, dueCount: mxDueCount, addTime: mxAddTime, dayPlan: mxDayPlan, low: mxLow, held: mxHeld, setMinutes: mxSetMinutes, budget: mxBudget, atomHtml: mxAtomHtml, atom: mxAtom, stage: mxStage, closeStage: mxStageClose, stages: function () { return mxStages.map(function (x) { return x.id; }); } };
+    state: function () { return state; }, streak: mxStreak, today: mxToday, flush: mxFlush, cards: mxCards, newPerDay: mxNewPerDay, daysLeft: mxDaysLeft, exam: mxExamAt, items: mxItems, dueCount: mxDueCount, addTime: mxAddTime, dayPlan: mxDayPlan, low: mxLow, held: mxHeld, slip: mxSlipCards, nudged: mxNudged, cardIndex: mxCardIndex, setMinutes: mxSetMinutes, budget: mxBudget, atomHtml: mxAtomHtml, atom: mxAtom, stage: mxStage, closeStage: mxStageClose, stages: function () { return mxStages.map(function (x) { return x.id; }); } };

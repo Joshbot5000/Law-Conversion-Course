@@ -349,6 +349,12 @@
       '.ri-ring circle{fill:none;stroke-width:6}.ri-ring .bg{stroke:var(--track)}.ri-ring .fg{stroke:var(--mx-blue);stroke-linecap:round;transition:stroke-dashoffset .25s ease}',
       '.ri-stat.ri-blind{border-color:var(--mx-orange)}.ri-stat.ri-blind b{color:var(--mx-orange)}',
       '.ri-sec{margin:34px 0 0}',
+      '.ri-wks{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}',
+      '.ri-wk{border:2px solid var(--ink);border-radius:12px;padding:12px 14px;background:var(--surface)}',
+      '.ri-wk>b{display:block;font:700 13px/1.2 var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--mx-orange);margin-bottom:6px}',
+      '.ri-wk ul{list-style:none;margin:0;padding:0}.ri-wk li{padding:5px 0;border-bottom:1px dashed var(--line,#ccc);font-size:14.5px}.ri-wk li span{color:var(--muted);font-size:12.5px}',
+      '.ri-wk small{display:block;margin-top:8px;color:var(--muted);font-size:12px}.ri-wk-none{color:var(--muted);font-size:13.5px;margin:10px 0 0}',
+      '.ri-wk-p{font:600 14.5px/1.3 var(--sans);background:none;border:0;padding:0;color:var(--mx-blue);cursor:pointer;text-align:left;text-decoration:underline;text-underline-offset:2px}',
       '.ri-sec>header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px;border-bottom:2px solid var(--ink);padding-bottom:8px}',
       '.ri-sec>header h2{font-size:25px;margin:0}',
       '.ri-sec>header p{margin:0;color:var(--muted);font-size:13px;flex:1 1 260px}',
@@ -790,6 +796,27 @@
     var road = document.getElementById('riRoad'), sx = road ? road.scrollLeft : 0;
     set('riRoadBox', riRoadHTML());
     road = document.getElementById('riRoad'); if (road) road.scrollLeft = sx;
+    set('riWkBox', riWeakHTML());
+  }
+  // LEVELLING THE FIELD (owner, 25 Dec): the weak kinds of question (wkWeakest over memory/perf.wk), weak topics (suggestions:
+  // quizzes, quick tests, review, mistakes) and principles that slipped (last grade ≤ 2, or brought back by a wrong quiz answer).
+  if (window.__mxTest) window.__wk = { add: function (k, r) { wkAdd(k, r); }, weakest: function (p, ids, m) { return wkWeakest(p, ids, m); }, bag: function () { return qzTypeBag(); },
+    types: function () { return QZ_TYPES; }, quizAnswer: function (q, c, r, conf) { memoryQuizAnswer(q, c, r, conf); }, perf: function () { return state.perf; },
+    kind: function (it, k) { return dfKind(it, k, 'mixed'); }, html: function () { return riWeakHTML(); }, prio: function (e) { return cardPriority(e, qzHistory()); }, setQz: function (o) { qz = o; } };
+  var RI_DF_KIND = { define: 'Define it', elements: 'The elements', name: 'Name it', who: 'Who said it?' };
+  function riShapeName(i) { var t = QZ_TYPES[+i] || ''; return t.split(':')[0]; }
+  function riWeakHTML() {
+    var rows = [], pct = function (x) { return Math.round(100 * x.r / Math.max(1, x.n)) + '% of ' + x.n; };
+    var shapes = typeof wkWeakest === 'function' ? wkWeakest('q', QZ_TYPES.map(function (t, i) { return i; }), 3).slice(0, 3) : [];
+    var kinds = typeof wkWeakest === 'function' ? wkWeakest('d', ['define', 'elements', 'name', 'who'], 4).slice(0, 2) : [];
+    var tops = typeof suggestions === 'function' ? suggestions('all', 4) : [];
+    var slips = mx.items.filter(function (it) { var m = mxMemOf(it); return (m && m[6] && m[6] <= 2 && m[3] > Date.now()) || mxNudged(it); }).slice(0, 8);
+    if (shapes.length) rows.push('<div class="ri-wk"><b>Quiz questions shaped like</b><ul>' + shapes.map(function (x) { return '<li>' + esc(riShapeName(x.id)) + ' <span>' + pct(x) + ' right</span></li>'; }).join('') + '</ul><small>These shapes now come up about twice as often in your quizzes.</small></div>');
+    if (kinds.length) rows.push('<div class="ri-wk"><b>Define it cards</b><ul>' + kinds.map(function (x) { return '<li>' + esc(RI_DF_KIND[x.id] || x.id) + ' <span>' + pct(x) + ' good</span></li>'; }).join('') + '</ul><small>Mixed drills give you more of this kind.</small></div>');
+    if (tops.length) rows.push('<div class="ri-wk"><b>Topics</b><ul>' + tops.map(function (g) { return '<li>' + esc(g.topic) + ' <span>' + esc(g.reasons[0] || '') + '</span></li>'; }).join('') + '</ul><small>Quizzes on these lean towards the cards you miss.</small></div>');
+    if (slips.length) rows.push('<div class="ri-wk"><b>Principles that slipped</b><ul>' + slips.map(function (it) { return '<li><button type="button" class="ri-wk-p" data-id="' + esc(it.id) + '">' + esc(it.head) + '</button> <span>' + esc(mxLabel(it.module)) + ' ' + esc(it.unit) + '</span></li>'; }).join('') + '</ul><small>Back in your daily set sooner. A wrong quiz answer brings its principles back too.</small></div>');
+    if (!rows.length) return '<p class="ri-wk-none">Nothing stands out yet. As you answer quizzes and drills, the kinds of question you miss show up here, and the app starts giving you more of them.</p>';
+    return '<div class="ri-wks">' + rows.join('') + '</div><p class="ri-wk-none">Your daily set stays the same size: these just come first.</p>';
   }
   function riRender() {
     var st = ri.stage; if (!st) return;
@@ -799,6 +826,7 @@
       '<div class="ri-tickets" id="riTickets">' + riMods().map(function (x) { return riTicketHTML(x, plan); }).join('') + '</div>' +
       '<section class="ri-sec" aria-labelledby="riRunH"><header><h2 class="mx-ink" id="riRunH">Today\'s run</h2><p>One button: the most useful things to do today, in the best order.</p></header><div id="riRunBox">' + riRunHTML() + '</div></section>' +
       '<section class="ri-sec" aria-labelledby="riRoadH"><header><h2 class="mx-ink" id="riRoadH">The road to the exams</h2><p>Weakest units first, modules mixed, a final sweep the day before each exam. It re-plans itself as you learn.</p></header><div id="riRoadBox">' + riRoadHTML() + '</div></section>' +
+      '<section class="ri-sec" aria-labelledby="riWkH"><header><h2 class="mx-ink" id="riWkH">Levelling the field</h2><p>What you keep getting wrong, across every test in the app — and how the app is quietly giving you more of it.</p></header><div id="riWkBox">' + riWeakHTML() + '</div></section>' +
       '<section class="ri-sec" id="riLexSec" aria-labelledby="riLexH"><header><h2 class="mx-ink" id="riLexH">The Living Lexicon</h2><p>Every principle, coloured by how likely you are to remember it on exam day. Tap one to test yourself.</p></header>' + riLexHTML() + '</section>' +
       '</div>';
     riWallRender();
@@ -837,7 +865,7 @@
   }
   function riClick(ev) {
     var t = ev.target;
-    var tile = t.closest('.ri-tile'); if (tile) { riPanelOpen(tile.getAttribute('data-id')); return; }
+    var tile = t.closest('.ri-tile,.ri-wk-p'); if (tile) { riPanelOpen(tile.getAttribute('data-id')); return; }
     var g = t.closest('.ri-grade [data-g]'); if (g) { riPanelGrade(+g.getAttribute('data-g')); return; }
     var mins = t.closest('[data-ri-mins]'); if (mins) { if (!ri.run) { mxSetMinutes(+mins.getAttribute('data-ri-mins')); riRefresh(true); var nb = document.querySelector('[data-ri-mins="' + riMins() + '"]'); if (nb) nb.focus(); } return; }
     var tab = t.closest('[data-ri-tab]'); if (tab) { riSetMod(tab.getAttribute('data-ri-tab')); return; }

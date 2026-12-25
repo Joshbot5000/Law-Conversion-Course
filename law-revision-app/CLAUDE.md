@@ -600,3 +600,11 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   the owner's own words, `mxdump/<id>`); Spot the issues `js_spot.js` (Part A scenario with exact-quote triggers + strict check,
   `mxspot/<id>`); "How sure?" in SBAQ quizzes (`qc*` in js_quiz.js, on by default, `lawRevisionApp.v1.qcAsk`; blind spots = sure
   but wrong, first in practice; lucky guesses `memory/perf.lk`). Tests: mastery, runin, define, dump, spot, confidence.
+  LEVELLING THE FIELD (owner, 25 Dec: "track the things I'm getting wrong … subtly give me more of the types of questions I'm getting
+  wrong … a level playing field"): `memory/perf.wk` {key: [asked, right, lastWrongMs]} — "q:<QZ_TYPES index>" (SBAQ shape; `qt` on each
+  question; a right guess isn't counted right), "d:<Define it kind>", "t:<tool>" (mxGrade's src). `wkWeakest(prefix, ids, min)` = kinds
+  ≥10 points below your average (smoothed (r+3)/(n+4)). FED BACK: `qzTypeBag` puts the 2 weakest shapes in the quiz bag twice;
+  `cardPriority` adds `cardWeakness` (all modes); Define it mixed gives the weakest kind every 3rd card where it fits; a principle graded
+  ≤2 anywhere marks its cards (`mxCards`) wrong (`cardSlip`) so quizzes use them more; a WRONG SBAQ answer nudges the principles behind
+  its cards (`mxSlipCards` → `_days.cfg.nudge` {id: ms}, 14 days, until next graded): due today / first of the new ones, same set size.
+  Run-in "Levelling the field" panel (`riWeakHTML`). Test: tests/weak.js.

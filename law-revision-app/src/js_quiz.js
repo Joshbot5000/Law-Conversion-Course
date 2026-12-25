@@ -347,18 +347,26 @@
     if (qz.focus === 'weak' && p) s += p.lapses * 1.5 + (p.due <= now ? 2 : 0) + (2.5 - p.ease) * 2;
     if (qz.focus === 'weak' && !p) s += 0.5;
     if (qz.focus === 'key' && e.key) s += 5;
+    // what you keep getting wrong anywhere in the app (quizzes, quick tests, Define it, Spot, Brain dump) comes up more
+    s += Math.min(3, cardWeakness(e)) * (qz.focus === 'weak' ? 1.2 : qz.focus === 'key' ? 0.3 : 0.7);
     if (e.key) s += 0.5;
     return s;
+  }
+  // The question shapes, shuffled; the shapes you get wrong most (at least 3 answered, ≥10 points below your average) go in twice,
+  // so they come up more often without every question being one.
+  function qzTypeBag() {
+    var weak = wkWeakest('q', QZ_TYPES.map(function (t, i) { return i; }), 3).slice(0, 2);
+    return shuffle(QZ_TYPES.slice().concat(weak.map(function (w) { return QZ_TYPES[+w.id]; }).filter(Boolean)));
   }
   function planBatch(size) {
     var hist = qzHistory(), pool = quizPool(), byT = {};
     pool.forEach(function (e) { (byT[topicKey(e)] = byT[topicKey(e)] || []).push(e); });
     var topics = Object.keys(byT);
-    var slots = [], lastT = null, typesLeft = shuffle(QZ_TYPES.slice()), settingsLeft = shuffle(QZ_SETTINGS.slice());
+    var slots = [], lastT = null, typesLeft = qzTypeBag(), settingsLeft = shuffle(QZ_SETTINGS.slice());
     var targets = qcOrderMistakes((qz.targets || []).map(mistakeById).filter(function (m) { return m && !m.resolved; }));   // blind spots first
     var luck = qcLuckySlot(byT, size);   // at most one lucky guess per batch, in its last slot (low priority)
     for (var i = 0; i < size; i++) {
-      if (!typesLeft.length) typesLeft = shuffle(QZ_TYPES.slice());
+      if (!typesLeft.length) typesLeft = qzTypeBag();
       if (!settingsLeft.length) settingsLeft = shuffle(QZ_SETTINGS.slice());
       if (luck && i === size - 1) { luck.type = typesLeft.pop(); luck.setting = settingsLeft.pop(); slots.push(luck); continue; }
       // Practice: aim questions at the exact points you got wrong, rotating through them.
@@ -464,7 +472,7 @@
       explanation: cleanString(q.explanation, 1500),
       why: Array.isArray(q.why) && q.why.length === 5 ? q.why.map(function (w) { return cleanString(w, 600).trim(); }) : null,
       cards: (Array.isArray(q.cards) ? q.cards : []).map(String).filter(function (id) { return byId(id); }),
-      topic: slot.topic, level: slot.level, target: slot.target ? slot.target.id : null
+      topic: slot.topic, level: slot.level, target: slot.target ? slot.target.id : null, qt: QZ_TYPES.indexOf(slot.type)
     };
     if (slot.lucky) out.lucky = slot.lucky.id;
     if (!out.stem || !out.question || out.options.some(function (o) { return !o; })) return null;

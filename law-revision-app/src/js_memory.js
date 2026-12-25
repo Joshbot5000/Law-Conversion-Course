@@ -32,6 +32,10 @@
       if (x.sc && typeof x.sc === 'object') Object.keys(x.sc).slice(0, 400).forEach(function (t) { if (t.length <= 220) sc[t] = Math.max(0, num(x.sc[t], 0)); });
       out[k] = { wk: x.wk, sc: sc };
     });
+    // Weak spots by KIND of question (owner, 25 Dec: "track the things I'm getting wrong … subtly give me more of the types of
+    // questions I'm getting wrong … a level playing field"): wk = {key: [asked, right, lastWrongMs]}; keys "q:<SBAQ shape no.>",
+    // "d:<Define it kind>", "t:<tool>" (drill / spot / dump / run).
+    if (v.wk && typeof v.wk === 'object') { var wk = {}; Object.keys(v.wk).slice(0, 80).forEach(function (k) { var a = v.wk[k]; if (/^[a-z]:[a-z0-9]{1,12}$/.test(k) && Array.isArray(a)) wk[k] = [0, 1, 2].map(function (i) { return Math.max(0, num(a[i], 0)); }); }); out.wk = wk; }
     // Lucky guesses ("How sure?": guessed and right) waiting to be rechecked in the next practice. Not mistakes.
     if (Array.isArray(v.lk)) { var lk = v.lk.map(qcSanitizeLucky).filter(Boolean).slice(-QC_LUCKY_MAX); if (lk.length) out.lk = lk; }
     return out;
@@ -175,10 +179,31 @@
       });
       if (mis) { state.mistakes.push(mis); q.mistakeId = mis.id; persistMistake(mis); pruneMistakes(); }
     }
+    if (q.qt != null && q.qt >= 0) wkAdd('q:' + q.qt, right && conf !== 'guess');
+    if (!right && typeof mxSlipCards === 'function') mxSlipCards(q.cards);   // the principles behind it come back sooner in the Run-in
     if (q.lucky) qcLuckyDrop(q.lucky);                                // rechecked: done with (a wrong answer is now a mistake)
     if (right && conf === 'guess' && !q.target) qcLuckyAdd(q, chosen);
     persistPerf();
   }
+  // One answer of a KIND of question (see wk in sanitizePerf).
+  function wkAdd(key, right) {
+    if (!/^[a-z]:[a-z0-9]{1,12}$/.test(key)) return;
+    var t = state.perf.wk || (state.perf.wk = {}), a = t[key] || (t[key] = [0, 0, 0]);
+    a[0]++; if (right) a[1]++; else a[2] = Date.now();
+    persistPerf();
+  }
+  // How a kind is going: smoothed accuracy (a fresh kind counts as 75%), so 1 slip in 2 doesn't look like a disaster.
+  function wkRate(key) { var a = (state.perf.wk || {})[key]; var n = a ? a[0] : 0, r = a ? a[1] : 0; return { key: key, n: n, r: r, acc: (r + 3) / (n + 4), last: a ? a[2] : 0 }; }
+  // The kinds (of those given) noticeably weaker than the rest, weakest first: at least `min` answers and ≥10 points below the average.
+  function wkWeakest(prefix, ids, min) {
+    var rs = ids.map(function (id) { return wkRate(prefix + ':' + id); }), seen = rs.filter(function (x) { return x.n >= (min || 3); });
+    if (!seen.length) return [];
+    var avg = seen.reduce(function (s, x) { return s + x.acc; }, 0) / seen.length;
+    return seen.filter(function (x) { return x.acc < Math.min(0.85, avg - 0.1) || (seen.length === 1 && x.acc < 0.7); })
+      .sort(function (a, b) { return a.acc - b.acc; }).map(function (x) { x.id = x.key.split(':')[1]; return x; });
+  }
+  // A slip elsewhere (Define it, Spot, Brain dump) on the principle behind this card: quizzes draw on the card more for a while.
+  function cardSlip(id) { if (!byId(id)) return; perfCard(id)[PC_WRONG] = Date.now(); persistPerf(); }
   // A quick-test flashcard: score 1 (knew it), 0.5 (partly) or 0 (didn't know).
   function memoryFlash(id, score) {
     var a = perfCard(id), now = Date.now();
@@ -208,6 +233,7 @@
     else {
       Object.keys(perf.c).forEach(function (id) { if (!state.perf.c[id]) state.perf.c[id] = perf.c[id]; });
       state.perf.s = state.perf.s.concat(perf.s).sort(function (a, b) { return a.at - b.at; }).slice(-SESS_MAX);
+      if (perf.wk) { state.perf.wk = state.perf.wk || {}; Object.keys(perf.wk).forEach(function (k) { if (!state.perf.wk[k]) state.perf.wk[k] = perf.wk[k]; }); }
       if (perf.lk) { var haveLk = {}; (state.perf.lk || []).forEach(function (l) { haveLk[l.id] = true; }); state.perf.lk = (state.perf.lk || []).concat(perf.lk.filter(function (l) { return !haveLk[l.id]; })).slice(-QC_LUCKY_MAX); }
     }
     persistPerf();
