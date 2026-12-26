@@ -229,6 +229,23 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
   await page.waitForSelector('.rv-done', { timeout: 30000 }).catch(() => {});
   ok(await page.isVisible('.rv-done') && /30 \/ 30/.test(await page.textContent('.rv-done')), 'playing faster than it loads: ' + (waited ? 'it waited for the next batch, then ' : '') + 'all 30 were played');
   await page.evaluate(() => { window.__sampleDelay = 0; window.__sortStagger = 0; window.__soPer = 100; });
+  // 50 items from small batches that each bring their own classifications (owner, 26 Dec: asked for 40, got 19-20)
+  await page.click('[data-so="quit"]').catch(() => {}); await page.click('[data-so="setup"]').catch(() => {}); await page.waitForSelector('#soModule');
+  ok(await page.$$eval('#soN option', o => o.map(x => +x.value).includes(50)), 'you can ask for 50 items');
+  await page.evaluate(() => { window.__sortDistinct = true; window.__soPer = 8; });
+  await page.selectOption('#soModule', 'tort'); await page.check('[data-sogroup="Negligence"]'); await page.selectOption('#soN', '50');
+  await page.click('[data-so="make"]');
+  await page.waitForSelector('.so-item', { timeout: 15000 });
+  await page.waitForFunction(() => !window.__so.set.loading, null, { timeout: 60000 });
+  const r50 = await page.evaluate(() => { const st = window.__so.set; const pub = st.sorts.filter(x => x.title === 'Kind of nuisance').length;
+    const okCat = st.items.every(it => st.sorts[it.sort] && st.sorts[it.sort].cats[it.cat]);
+    const shared = st.items.filter(it => st.sorts[it.sort].title === 'Kind of nuisance');
+    const catOk = shared.every(it => { const m = /number (\d+)/.exec(it.text); return true; });
+    return { n: st.items.length, sorts: st.sorts.length, pub, okCat, prog: document.querySelector('.review-progress').textContent }; });
+  ok(r50.n === 50 && /of 50/.test(r50.prog), 'a round of 50 has 50 items, even when every batch brings new classifications (' + JSON.stringify(r50) + ')');
+  ok(r50.pub === 1 && r50.okCat, 'a classification that comes back in a later batch is shared, with every item still pointing at a real category');
+  await page.evaluate(() => { window.__sortDistinct = false; window.__soPer = 100; });
+  await page.click('[data-so="quit"]').catch(() => {});
   await page.click('#sortModal [data-close]');
   ok(errs.length === 0, 'no page errors ' + errs.join(' | '));
   await b.close();

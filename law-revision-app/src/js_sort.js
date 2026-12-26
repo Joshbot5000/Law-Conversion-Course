@@ -16,6 +16,11 @@
   state.sortsets = [];
   if (window.__soExpose) window.__so = so;   // tests only
 
+  // Owner (26 Dec): "i choose 40 questions and it only gives me 19 or 20 … the option to choose 50". Each batch brings 1-3
+  // classifications and a round used to hold only 12, so later batches' items were thrown away. Now a batch's classification
+  // that matches one already in the round (same categories) is shared, the round holds up to SO_MAX_SORTS, and top-ups keep
+  // going (up to SO_TOPUPS passes) until the round has the number asked for.
+  var SO_MAX_SORTS = 40, SO_TOPUPS = 6, SO_NS = [10, 15, 20, 25, 30, 35, 40, 50];
   function sortOn() { return EDITION !== 'friends'; }
   function sanitizeSortSet(d) {
     if (!d || typeof d !== 'object' || typeof d.id !== 'string' || !Array.isArray(d.sorts) || !Array.isArray(d.items)) return null;
@@ -23,7 +28,7 @@
       if (!x || typeof x !== 'object') return null;
       var cats = arr(x.cats, 5, 80);
       return cats.length >= 2 ? { title: s_(x.title, 120), question: s_(x.question, 160) || 'Which is it?', cats: cats } : null;
-    }).filter(Boolean).slice(0, 12);
+    }).filter(Boolean).slice(0, SO_MAX_SORTS);
     if (!sorts.length) return null;
     var items = d.items.map(function (it) {
       if (!it || typeof it !== 'object') return null;
@@ -297,7 +302,16 @@
       var fresh = r.items.filter(function (it) { return !set.items.some(function (o) { return soSame(o.text, it.text); }); });
       if (fresh.length < r.items.length) set.reasons = set.reasons.concat(['(' + plural(r.items.length - fresh.length, 'item') + ' left out as too close to another)']);
       var used = r.sorts.map(function (s, k) { return fresh.some(function (it) { return it.sort === k; }); });
-      var map = []; r.sorts.forEach(function (s, k) { if (used[k] && set.sorts.length < 12) { map[k] = set.sorts.length; set.sorts.push(s); } });
+      var catKey = function (x) { return x.cats.map(function (c) { return String(c).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }).sort().join('|'); };
+      var map = []; r.sorts.forEach(function (s, k) {
+        if (!used[k]) return;
+        var same = -1; set.sorts.forEach(function (o, i) { if (same < 0 && catKey(o) === catKey(s)) same = i; });
+        if (same >= 0) {   // same categories: share it, re-pointing each item's category by name
+          var o = set.sorts[same], ck = function (c) { return String(c).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); };
+          fresh.forEach(function (it) { if (it.sort === k) { var nm = ck(s.cats[it.cat]); it.cat = o.cats.map(ck).indexOf(nm); } });
+          map[k] = same;
+        } else if (set.sorts.length < SO_MAX_SORTS) { map[k] = set.sorts.length; set.sorts.push(s); }
+      });
       var kept = fresh.filter(function (it) { return map[it.sort] != null; }).slice(0, Math.max(0, Math.min(keep, cfg.n - set.items.length)));
       kept.forEach(function (it) { it.sort = map[it.sort]; set.items.push(it); });
       set.dropped += r.dropped; set.reasons = set.reasons.concat(r.reasons).slice(0, 40);
@@ -317,14 +331,14 @@
     jobs.forEach(function (j, k) { j.keep = shares[k]; j.ask = Math.min(30, Math.ceil(shares[k] * 1.3) + 1); });
     var topUp = function (tries) { // what the check dropped, written in parallel batches from the cards with no item yet
       var short = cfg.n - set.items.length;
-      if (short <= 0 || tries >= 4) return Promise.resolve();
+      if (short <= 0 || tries >= SO_TOPUPS) return Promise.resolve();
       var covered = {}; set.items.forEach(function (it) { it.cards.forEach(function (id) { covered[id] = true; }); });
       var pool = use.filter(function (e) { return !covered[e.id]; }).concat(use.filter(function (e) { return covered[e.id]; })).slice(0, soPart());
       var k = Math.min(4, Math.ceil(short / soPer())), leads = soChunks(pool.slice(0, Math.max(k, Math.min(pool.length, short * 2))), k), avoid = set.items.map(function (it) { return it.text; });
       onStage('Topping up: writing ' + plural(short, 'more item') + '…'); done = 0;
       var list = leads.map(function (lead, i) { var want = Math.ceil(short / leads.length); return { cards: pool, lead: leads.length > 1 ? lead : null, keep: want, ask: Math.min(30, Math.ceil(want * 1.6) + 1), avoid: avoid }; });
       var before = set.items.length;
-      return run(list).then(function () { return set.items.length > before ? topUp(tries + 1) : null; });
+      return run(list).then(function () { return topUp(tries + (set.items.length > before ? 1 : 2)); });   // a pass that added nothing counts double
     };
     return run(jobs).then(function () { return topUp(0); }).then(function () {
       set.loading = false;
@@ -452,7 +466,7 @@
     if (!mods.length) return h + '<p class="warn">Add some cards with topics first.</p>';
     h += '<div class="so-grid"><div><label class="lbl" for="soModule">Module</label><select id="soModule" class="input">' + mods.map(function (m) { return '<option value="' + m + '"' + (m === so.module ? ' selected' : '') + '>' + esc(MODULE_LABEL[m]) + '</option>'; }).join('') + '</select></div>' +
       '<div><label class="lbl" for="soStyle">Kind of round</label><select id="soStyle" class="input"><option value=""' + (!so.style ? ' selected' : '') + '>🎲 Mix it up</option>' + soStyleKeys(so.module).map(function (k) { return '<option value="' + k + '"' + (so.style === k ? ' selected' : '') + '>' + esc(SO_STYLES[k].label + ' (' + SO_STYLES[k].eg + ')') + '</option>'; }).join('') + '</select></div>' +
-      '<div><label class="lbl" for="soN">Items</label><select id="soN" class="input">' + [10, 15, 20, 25, 30, 35, 40].map(function (n) { return '<option' + (n === so.n ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></div>' +
+      '<div><label class="lbl" for="soN">Items</label><select id="soN" class="input">' + SO_NS.map(function (n) { return '<option' + (n === so.n ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></div>' +
       '<div><label class="lbl" for="soPace">Clock</label><select id="soPace" class="input"><option value="fast"' + (so.pace === 'fast' ? ' selected' : '') + '>Fast: 8 s an item</option><option value="steady"' + (so.pace === 'steady' ? ' selected' : '') + '>Steady: 14 s an item</option><option value="none"' + (so.pace === 'none' ? ' selected' : '') + '>No clock</option></select></div></div>' +
       '<label class="lbl" for="soFocus">Anything specific? <span class="muted">(optional)</span></label><input id="soFocus" class="input" maxlength="200" placeholder="e.g. s 20 v s 18 · when is it an attempt · pure v consequential economic loss" value="' + esc(so.focus) + '">' +
       '<div class="qz-topics-head"><b>Topics</b> <span class="muted so-selinfo">(' + esc(soSelInfo()) + ')</span>' + (so.topics.length ? ' <button type="button" class="btn btn-sm btn-ghost" data-so="clear">Clear</button>' : '') + '</div>' +

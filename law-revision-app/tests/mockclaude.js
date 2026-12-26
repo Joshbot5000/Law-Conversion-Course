@@ -127,6 +127,12 @@
       for (var k = 0; k < n; k++) sitems.push({ sort: k % 2 ? 1 : 0, text: 'Made-up situation number ' + (k + 1) + ' to sort' + (window.__mock.sortgames.length > 1 ? ' (batch ' + window.__mock.sortgames.length + ')' : '') + '.', cat: k % 3 === 2 ? 1 : 0, why: 'Rule ' + (k + 1) + ' from the card decides it.', cards: [sids[k % sids.length], 'not-a-card'] });
       var ssorts = [{ title: 'Kind of nuisance', question: 'Private or public nuisance?', cats: ['Private nuisance', 'Public nuisance'] }, { title: 'Interference', question: 'Which interference?', cats: ['Encroachment', 'Physical damage', 'Loss of enjoyment'] }];
       if (window.__sortCaseSort) { ssorts.push({ title: 'Which case?', question: 'Which case is this like?', cats: ['Carlill v Carbolic Smoke Ball Co', 'Fisher v Bell'] }); for (var q2 = 0; q2 < 3; q2++) sitems.push({ sort: 2, text: 'Case-matching item ' + (q2 + 1) + '.', cat: q2 % 2, why: 'Like the case.', cards: [sids[0]] }); }
+      if (window.__sortDistinct) {   // like the real thing: each batch brings its own classifications (and some repeat earlier ones' categories)
+        var bn = window.__mock.sortgames.length;
+        ssorts = [{ title: 'Kind of nuisance', question: 'Private or public?', cats: ['Public nuisance', 'Private nuisance'] },
+          { title: 'Batch ' + bn + ' test A', question: 'Which?', cats: ['Option A' + bn, 'Option B' + bn] }, { title: 'Batch ' + bn + ' test B', question: 'Which?', cats: ['Choice X' + bn, 'Choice Y' + bn, 'Choice Z' + bn] }];
+        sitems.forEach(function (it, k) { it.sort = k % 3; it.cat = k % 2; });
+      }
       return JSON.stringify({ title: 'Nuisance: which kind?', sorts: ssorts, items: sitems });
     }
     if (text.indexOf('POSTER CARD PICK') !== -1) {
