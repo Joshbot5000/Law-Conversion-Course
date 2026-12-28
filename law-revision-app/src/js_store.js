@@ -136,16 +136,41 @@
       if (!state.loaded) startLocal('Your claude.ai storage didn\'t respond (' + (e && e.code || 'error') + ').');
       else setSync('error', 'Sync stopped. Reload the page.');
     };
-    db.collection('lib').onSnapshot(function (snap) {
+    var gotLib = false;
+    function onLib(snap, how) {
+      if (how && gotLib) return;                       // a fallback read after the live one arrived: ignore
+      if (!how) gotLib = true;
       var docs = {};
       snap.docs.forEach(function (d) { docs[d.id] = d.data() || {}; store.docs['lib/' + d.id] = true; });
       store.server.lib = docs;
       rebuildEntries();
       if (!state.loaded) { state.loaded = true; setSync(anyQueued() ? 'busy' : 'ok'); }
-      if (!snap.metadata.fromCache) store.firstLib = true;
+      if (!snap.metadata || !snap.metadata.fromCache) store.firstLib = true;
       maybeMigrate();
       renderAllSoon();
-    }, fail);
+    }
+    db.collection('lib').onSnapshot(function (snap) { onLib(snap); }, fail);
+    // LOAD RESCUE (owner, 28 Dec: stuck on "Loading your library…"): if the live listener hasn't delivered the cards, read
+    // them once directly, then shard by shard, so the app is usable whatever the live stream is doing; the listener takes
+    // over whenever it does arrive. After 30 s with nothing, say so and offer a reload.
+    setTimeout(function () {
+      if (state.loaded) return;
+      db.collection('lib').get().then(function (snap) { if (!state.loaded) onLib(snap, 'get'); }, function () {});
+    }, 6000);
+    setTimeout(function () {
+      if (state.loaded) return;
+      var ids = []; for (var i = 0; i < 32; i++) ids.push('s' + (i < 10 ? '0' : '') + i);
+      Promise.all(ids.map(function (id) { return db.doc('lib/' + id).get().then(function (d) { return d; }, function () { return null; }); })).then(function (list) {
+        if (state.loaded) return;
+        var docs = list.filter(function (d) { return d && d.exists; });
+        if (docs.length) onLib({ docs: docs, metadata: { fromCache: false } }, 'docs');
+      });
+    }, 14000);
+    setTimeout(function () {
+      if (state.loaded) return;
+      setSync('error', 'Your library is taking unusually long to load.');
+      if (typeof toast === 'function') toast('Your library is taking unusually long to load — try reloading the page.');
+    }, 30000);
     db.collection('prog').onSnapshot(function (snap) {
       var docs = {};
       snap.docs.forEach(function (d) { docs[d.id] = d.data() || {}; store.docs['prog/' + d.id] = true; });

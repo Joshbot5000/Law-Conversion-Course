@@ -47,7 +47,8 @@
       return {
         path: c,
         doc: function (id) { return docRef(c + '/' + id); },
-        onSnapshot: function (cb, err) { listeners.push({ c: c, cb: cb }); setTimeout(function () { var docs = collDocs(c); cb({ docs: docs, size: docs.length, empty: !docs.length, metadata: { fromCache: false, hasPendingWrites: false }, docChanges: function () { return []; } }); }, 20); return function () {}; }
+        get: function () { if (c === 'lib' && window.__libGetStall) return new Promise(function () {}); var docs = collDocs(c); return Promise.resolve({ docs: docs, size: docs.length, empty: !docs.length, metadata: { fromCache: false, hasPendingWrites: false }, docChanges: function () { return []; } }); },
+        onSnapshot: function (cb, err) { if (c === 'lib' && window.__libStall) return function () {}; listeners.push({ c: c, cb: cb }); setTimeout(function () { var docs = collDocs(c); cb({ docs: docs, size: docs.length, empty: !docs.length, metadata: { fromCache: false, hasPendingWrites: false }, docChanges: function () { return []; } }); }, 20); return function () {}; }
       };
     }
   };
