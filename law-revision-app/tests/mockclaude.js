@@ -286,6 +286,28 @@
         return { options: opts, answer: q.answer };
       }));
     }
+    if (text.indexOf('SBAQ BLIND SOLVE') !== -1) {   // the independent solve: picks the option that says "Right answer"
+      window.__mock.blind = (window.__mock.blind || 0) + 1; window.__mock.blindText = text;
+      var qb = text.split('\nCARDS:')[0].split(/\nQ\d+\. /).slice(1).map(function (blk, i) {
+        var opts = (blk.match(/^  (\d)\) .*$/gm) || []).map(function (l) { return l.replace(/^  \d\) /, ''); });
+        var best = opts.findIndex(function (o) { return /^Right answer/.test(o); }) + 1;
+        if (window.__blindDisagree && /Scenario (\d+)/.test(blk) && +/Scenario (\d+)/.exec(blk)[1] % 2 === 0) best = best === 1 ? 2 : 1;
+        return { q: i + 1, best: best, sure: true, also: [], offCards: false, cardsDoubt: false, rule: 'The card rule decides it.' };
+      });
+      return JSON.stringify(qb);
+    }
+    if (text.indexOf('SBAQ FEEDBACK CHECK') !== -1) {   // echoes the feedback, or fixes the lines when asked to
+      window.__mock.fcheck = (window.__mock.fcheck || 0) + 1; window.__mock.fcheckText = text;
+      var qf = text.split('\nCARDS:')[0].split(/\nQ\d+\. /).slice(1).map(function (blk, i) {
+        var ex = (/\nEXPLANATION: (.*)/.exec(blk) || [0, ''])[1];
+        var fb = blk.split('FEEDBACK PER OPTION:')[1] || '';
+        var why = (fb.match(/^  \d\) .*$/gm) || []).slice(0, 5).map(function (l) { return l.replace(/^  \d\) /, ''); });
+        if (window.__feedbackFix) return { q: i + 1, ok: false, explanation: 'Corrected key point: the rule on the card decides it.', why: why.map(function (w, k) { return 'Checked line ' + (k + 1) + ': ' + w; }), problems: ['explanation contradicted the key'], keyWrong: false, cardsDoubt: false };
+        if (window.__feedbackLetters) return { q: i + 1, ok: false, explanation: 'B is right (B) because of the card.', why: why, problems: [], keyWrong: false, cardsDoubt: false };
+        return { q: i + 1, ok: true, explanation: ex, why: why, problems: [], keyWrong: !!window.__feedbackKeyWrong, cardsDoubt: false };
+      });
+      return JSON.stringify(qf);
+    }
     if (text.indexOf('single-best-answer') !== -1) {
       var ids = []; var re = /^\[([^\]\n]+)\]$/gm, x; while ((x = re.exec(text))) ids.push(x[1]);
       var n = /Write (\d+) single/.exec(text); n = n ? +n[1] : 5;

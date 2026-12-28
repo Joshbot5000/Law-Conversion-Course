@@ -260,10 +260,17 @@
   }
   // Feedback straight after answering: the key point, then every option A-E with why it's right or wrong.
   // (Questions written before Dec 2026 have only one explanation, written before the options were shuffled.)
+  // Older questions (before the 28 Dec answer check) may name options by the number/letter they had BEFORE shuffling,
+  // so "Option B" can point at the wrong one: warn rather than let a stale label mislead.
+  function qzStaleNote(q) {
+    if (q.checked || q.audited) return '';
+    var t = [q.explanation || ''].concat(q.why || []).join(' ');
+    return QZ_LETTER_RE.test(t) ? '<p class="qz-stale">⚠ This older explanation refers to options by letter or number from before they were shuffled, so those labels may point at the wrong option. Go by the ✓ Best answer mark and each option\'s own words.</p>' : '';
+  }
   function qzWhyHTML(q, chosen) {
     var letters = 'ABCDE';
-    if (!q.why) return ' ' + esc(q.explanation);
-    return '<p class="qz-key"><b>Key point:</b> ' + esc(q.explanation) + '</p><ol class="qz-why">' + q.options.map(function (o, k) {
+    if (!q.why) return ' ' + esc(q.explanation) + qzStaleNote(q);
+    return '<p class="qz-key"><b>Key point:</b> ' + esc(q.explanation) + '</p>' + (q.checked === 2 ? '<p class="qz-checked">✓ Answer confirmed by an independent solve, and every line of feedback checked against your cards.</p>' : q.audited ? '<p class="qz-checked">✓ Re-checked against your textbook on 28 Dec.</p>' : qzStaleNote(q)) + '<ol class="qz-why">' + q.options.map(function (o, k) {
       var cls = k === q.answer ? 'right' : k === chosen ? 'chosen' : '';
       return '<li class="' + cls + '"><span class="letter">' + letters[k] + '</span><div><span class="qz-why-tag">' + (k === q.answer ? '✓ Best answer' : '✗ Wrong') + (k === chosen ? ' · your answer' : '') + '</span>' + esc(q.why[k]) + '</div></li>';
     }).join('') + '</ol>';
@@ -283,7 +290,7 @@
           (q.why && q.why[k] ? '<small class="qr-why">' + (k === q.answer ? '✓ ' : '✗ ') + esc(q.why[k]) + '</small>' : '') + '</span>' +
           (k === q.answer ? '<em>Best answer</em>' : k === chosen ? '<em>Your answer</em>' : '') + '</li>';
       }).join('') + '</ol>' +
-      '<div class="quiz-expl"><b>' + (q.why ? 'Key point:' : 'Why:') + '</b> ' + esc(q.explanation) + '<div class="quiz-cards">' +
+      '<div class="quiz-expl"><b>' + (q.why ? 'Key point:' : 'Why:') + '</b> ' + esc(q.explanation) + (q.audited ? '<p class="qz-checked">✓ Re-checked against your textbook on 28 Dec' + (q.auditNote ? ': ' + esc(q.auditNote) : '.') + '</p>' : qzStaleNote(q)) + '<div class="quiz-cards">' +
         q.cards.map(function (id) { var c = byId(id); return c ? '<button type="button" class="tag" data-peek="' + esc(id) + '">' + esc(c.name) + '</button>' : ''; }).join('') + '</div></div>' +
       (!right && i != null && q.mistakeId ? '<div class="qr-actions"><button type="button" class="btn btn-sm" data-qz="practise-one" data-i="' + i + '">✦ Practise similar questions</button></div>' : '') +
       '</div></details>';
@@ -498,6 +505,69 @@
     q.answer = order.indexOf(q.answer);
     return q;
   }
+  // ANSWER CHECK (owner, 28 Dec: a friend's question keyed "the £150 mitigation cost can't be recovered" while its explanation
+  // said it could — "you cannot be getting anything wrong … absolutely no excuses"). Every written question now passes two
+  // separate checks before it is shown:
+  //  1. BLIND SOLVE: a fresh call sees the cards and the question WITHOUT the keyed answer or feedback and answers it. Kept only if
+  //     it picks the keyed option, is sure, finds no other option defensible, and the point is on the cards.
+  //  2. FEEDBACK CHECK: a second call sees the key, the explanation and every option's feedback, and checks each states the cards'
+  //     law correctly, agrees with the key, describes its own option and contradicts nothing; it rewrites any line that fails, or
+  //     drops the question if the key itself is wrong (or the card looks wrong in law).
+  // A question that fails either check, or can't be checked (Claude unavailable), is never shown.
+  function qzCardText(qs) {
+    var ids = {}; qs.forEach(function (q) { q.cards.forEach(function (id) { ids[id] = true; }); if (q.mainId) ids[q.mainId] = true; });
+    return Object.keys(ids).map(byId).filter(Boolean).map(function (e) { return '[' + e.id + ']\n' + entryNotes(e); }).join('\n\n');
+  }
+  function qzBlindPrompt(qs) {
+    return ['SBAQ BLIND SOLVE. You are an expert examiner in the law of England and Wales checking single-best-answer questions before a law student sees them. Answer each question yourself, using ONLY the law on the revision cards below (the student is examined on that law).',
+      'For each question give: "best" = the number (1-5) of the single best answer; "sure" = true only if you are confident; "also" = numbers of any OTHER option a careful examiner could also defend as correct (empty if none); "offCards" = true if answering needs law that is not on the cards; "cardsDoubt" = true if a card itself appears to state English law wrongly; "rule" = one sentence: the rule and the fact that decide it.',
+      'Read every option carefully: an option that states the right outcome but includes a wrong reason or a wrong legal statement (e.g. says a recoverable cost is not recoverable) is NOT correct.',
+      'Reply with ONLY a JSON array: [{"q": number, "best": 1-5, "sure": boolean, "also": [numbers], "offCards": boolean, "cardsDoubt": boolean, "rule": string}]', '',
+      'QUESTIONS:', qs.map(function (q, i) { return 'Q' + (i + 1) + '. ' + q.stem + '\n' + q.question + '\n' + q.options.map(function (o, k) { return '  ' + (k + 1) + ') ' + o; }).join('\n'); }).join('\n\n'),
+      '', 'CARDS:', qzCardText(qs)].join('\n');
+  }
+  function qzFeedbackPrompt(qs) {
+    return ['SBAQ FEEDBACK CHECK. You are a strict examiner in the law of England and Wales. Each question below has a keyed best answer (already confirmed by an independent solve) and feedback a law student will read. Check EVERY line of feedback against the revision cards and the key.',
+      'A line FAILS if it: states the law differently from the cards; contradicts the keyed answer or another line; describes a different option from the one it is attached to; says an option is wrong for a reason that is not true; refers to options by letter or number; or adds law (cases, statutes, rules) that is not on the cards.',
+      'Also set "keyWrong": true if, on reflection, the keyed option is not the single best answer, and "cardsDoubt": true if a card appears to state English law wrongly.',
+      'For each question reply with: "q"; "ok" (true if every line passes); "explanation" (the key point, 40-80 words: corrected if it failed, otherwise repeat it unchanged); "why" (exactly 5 strings in option order: each corrected if it failed, otherwise unchanged; never refer to options by letter or number — quote a few words of another option if you must); "problems" (short list of what was wrong, empty if ok); "keyWrong"; "cardsDoubt".',
+      'Plain English for a beginner, UK spelling. Reply with ONLY a JSON array: [{"q": number, "ok": boolean, "explanation": string, "why": [5 strings], "problems": [strings], "keyWrong": boolean, "cardsDoubt": boolean}]', '',
+      'QUESTIONS:', qs.map(function (q, i) {
+        return 'Q' + (i + 1) + '. ' + q.stem + '\n' + q.question + '\n' + q.options.map(function (o, k) { return '  ' + (k + 1) + ') ' + o + (k === q.answer ? '   <-- KEYED BEST ANSWER' : ''); }).join('\n') +
+          '\nEXPLANATION: ' + q.explanation + '\nFEEDBACK PER OPTION:\n' + (q.why || ['', '', '', '', '']).map(function (w, k) { return '  ' + (k + 1) + ') ' + (w || '(missing — write it)'); }).join('\n');
+      }).join('\n\n'), '', 'CARDS:', qzCardText(qs)].join('\n');
+  }
+  var QZ_LETTER_RE = /\b(?:[Oo]ptions?|[Aa]nswers?|[Cc]hoices?)\s*\(?[0-5A-E]\)?(?![\w'’])|\(([A-E])\)(?=[\s,.;:])/;
+  function qzVerify(qs, signal) {
+    if (!qs.length) return Promise.resolve({ kept: [], dropped: 0 });
+    var dropped = 0;
+    return claudeCaps.sample.json(qzBlindPrompt(qs), { signal: signal, cache: false, modelTier: 'default' }).then(function (arr) {
+      var by = {}; (Array.isArray(arr) ? arr : []).forEach(function (r) { if (r && r.q) by[+r.q] = r; });
+      var pass = qs.filter(function (q, i) {
+        var r = by[i + 1];
+        var good = r && +r.best - 1 === q.answer && r.sure === true && !(Array.isArray(r.also) && r.also.filter(function (x) { return +x - 1 !== q.answer; }).length) && !r.offCards && !r.cardsDoubt;
+        if (!good) { dropped++; qzNoteDrop(q, r ? (+r.best - 1 !== q.answer ? 'an independent solve picked a different answer' : !r.sure ? 'the independent solve wasn’t sure' : r.cardsDoubt ? 'a card may state the law wrongly' : r.offCards ? 'it needed law that isn’t on your cards' : 'more than one option could be defended') : 'it couldn’t be checked'); }
+        return good;
+      });
+      if (!pass.length) return { kept: [], dropped: dropped };
+      return claudeCaps.sample.json(qzFeedbackPrompt(pass), { signal: signal, cache: false, modelTier: 'default' }).then(function (arr2) {
+        var by2 = {}; (Array.isArray(arr2) ? arr2 : []).forEach(function (r) { if (r && r.q) by2[+r.q] = r; });
+        var kept = pass.filter(function (q, i) {
+          var r = by2[i + 1];
+          if (!r || r.keyWrong || r.cardsDoubt) { dropped++; qzNoteDrop(q, !r ? 'its feedback couldn’t be checked' : r.keyWrong ? 'the feedback check doubted the answer' : 'a card may state the law wrongly'); return false; }
+          var ex = cleanString(r.explanation, 1500).trim(), why = Array.isArray(r.why) && r.why.length === 5 ? r.why.map(function (w) { return cleanString(w, 600).trim(); }) : null;
+          if (!ex || !why || why.some(function (w) { return !w; })) { dropped++; qzNoteDrop(q, 'its feedback came back incomplete'); return false; }
+          q.explanation = qzNameOptions(ex, q.options); q.why = why.map(function (w) { return qzNameOptions(w, q.options); });
+          // last local guard: no option letters/numbers may survive (they'd point at the wrong option after shuffling)
+          if (QZ_LETTER_RE.test(q.explanation) || q.why.some(function (w) { return QZ_LETTER_RE.test(w); })) { dropped++; qzNoteDrop(q, 'its feedback referred to options by letter'); return false; }
+          q.checked = 2; if (r.ok === false) q.fixed = true;
+          return true;
+        });
+        return { kept: kept, dropped: dropped };
+      });
+    });
+  }
+  function qzNoteDrop(q, why) { if (qz) { qz.checkDrops = (qz.checkDrops || []).concat([why]).slice(-30); } }
   function requestBatch() {
     if (qz.writing) return;
     var need = qz.total - qz.questions.length;
@@ -520,19 +590,23 @@
         return qs;
       }, function () { return qs; });
     }).then(function (qs) {
+      var shown = qs.filter(function (q) { return !giveaway(q); });
+      return qzVerify(shown, ctl.signal).then(function (v) { v.pre = qs.length - shown.length; return v; });
+    }).then(function (v) {
       if (qz !== mine) return;
-      var kept = qs.filter(function (q) { return !giveaway(q); });
-      qz.dropped += qs.length - kept.length + (slots.length - qs.length);
+      var kept = v.kept;
+      qz.dropped += v.pre + v.dropped + (slots.length - v.kept.length - v.pre - v.dropped);
       kept.forEach(function (q) { qz.questions.push(shuffleOptions(q)); });
       qz.questions = qz.questions.slice(0, qz.total);
       qz.writing = false;
       // If too many have had to be thrown away, end the quiz at what's been written rather than waiting forever.
-      if (qz.questions.length && qz.questions.length < qz.total && qz.dropped >= Math.ceil(qz.total / 3) + 4) {
+      if (qz.questions.length && qz.questions.length < qz.total && qz.dropped >= Math.ceil(qz.total / 2) + 8) {
         qz.total = qz.questions.length;
         if (qz.step === 'play' && qz.idx >= qz.total) { qz.step = 'done'; qz.finished = true; }
       }
-      if (!qz.questions.length && qz.dropped >= 6) { qz.step = 'setup'; qz.error = 'The questions couldn\'t be written well enough. Try again, perhaps with more topics.'; }
-      else if (qz.step === 'writing') { qz.step = 'play'; qz.idx = 0; }
+      if (!qz.questions.length && qz.dropped >= 12) { qz.step = 'setup'; qz.error = 'The questions couldn\'t be written well enough. Try again, perhaps with more topics.'; }
+      else if (qz.step === 'writing' && qz.questions.length) { qz.step = 'play'; qz.idx = 0; }
+      else if (qz.step === 'writing') { renderQuiz(); requestBatch(); return; }   // every question in that batch failed a check: write more
       renderQuiz();
       maybeRequestMore();
     }, function (err) {

@@ -70,7 +70,8 @@
       explanation: cleanString(m.explanation, 1500), why: Array.isArray(m.why) && m.why.length === 5 ? m.why.map(function (w) { return cleanString(w, 600); }) : null,
       level: Math.max(1, Math.min(5, Math.round(num(m.level, 3)))),
       tries: Math.max(0, Math.round(num(m.tries, 0))), wins: Math.max(0, Math.round(num(m.wins, 0))),
-      resolved: m.resolved === true, resolvedAt: Math.max(0, num(m.resolvedAt, 0))
+      resolved: m.resolved === true, resolvedAt: Math.max(0, num(m.resolvedAt, 0)),
+      checked: m.checked === 2 ? 2 : 0, audited: m.audited === true, auditNote: cleanString(m.auditNote, 300), keyFixed: m.keyFixed === true
     };
     // How sure you were when you got it wrong ("How sure?"); 'sure' = a blind spot. Older mistakes have none.
     if (m.conf === 'sure' || m.conf === 'think' || m.conf === 'guess') out.conf = m.conf;
@@ -175,7 +176,7 @@
     if (!right) {
       var mis = sanitizeMistake({
         id: uid('m'), at: now, topic: q.topic, cards: q.cards, stem: q.stem, question: q.question,
-        options: q.options, answer: q.answer, chosen: chosen, explanation: q.explanation, why: q.why, level: q.level, conf: conf
+        options: q.options, answer: q.answer, chosen: chosen, explanation: q.explanation, why: q.why, level: q.level, conf: conf, checked: q.checked === 2 ? 2 : 0
       });
       if (mis) { state.mistakes.push(mis); q.mistakeId = mis.id; persistMistake(mis); pruneMistakes(); }
     }

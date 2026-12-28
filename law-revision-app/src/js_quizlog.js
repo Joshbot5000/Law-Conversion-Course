@@ -29,6 +29,9 @@
       why: Array.isArray(q.why) && q.why.length === opts.length ? q.why.map(function (w) { return cleanString(w, 600); }) : null,
       cards: Array.isArray(q.cards) ? q.cards.filter(function (x) { return typeof x === 'string'; }).slice(0, 8) : [], mistakeId: typeof q.mistakeId === 'string' ? q.mistakeId.slice(0, 60) : '' };
     if (q.conf === 'sure' || q.conf === 'think' || q.conf === 'guess') out.conf = q.conf;
+    if (q.checked === 2) out.checked = 2;
+    if (q.audited === true) { out.audited = true; out.auditNote = cleanString(q.auditNote, 300); }
+    if (q.keyFixed === true) out.keyFixed = true;
     return out;
   }
   function sanitizeQuizlog(r) {
@@ -100,7 +103,7 @@
     qz.questions.forEach(function (q, i) {
       var a = qz.answers[i];
       if (a == null && !(qz.timed && qz.finished)) return;   // a practice quiz keeps what you've answered; a submitted exam keeps every question
-      var it = sanitizeQlItem({ topic: q.topic, level: q.level, stem: q.stem, question: q.question, options: q.options, answer: q.answer, chosen: a == null ? null : a, explanation: q.explanation, why: q.why, cards: q.cards, mistakeId: q.mistakeId, conf: q.conf });
+      var it = sanitizeQlItem({ topic: q.topic, level: q.level, stem: q.stem, question: q.question, options: q.options, answer: q.answer, chosen: a == null ? null : a, explanation: q.explanation, why: q.why, cards: q.cards, mistakeId: q.mistakeId, conf: q.conf, checked: q.checked });
       if (!it) return;
       items.push(it); topics[q.topic] = true;
       if (a != null) { answered++; if (a === q.answer) score++; }

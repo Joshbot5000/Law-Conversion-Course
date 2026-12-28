@@ -608,3 +608,15 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   ≤2 anywhere marks its cards (`mxCards`) wrong (`cardSlip`) so quizzes use them more; a WRONG SBAQ answer nudges the principles behind
   its cards (`mxSlipCards` → `_days.cfg.nudge` {id: ms}, 14 days, until next graded): due today / first of the new ones, same set size.
   Run-in "Levelling the field" panel (`riWeakHTML`). Test: tests/weak.js.
+- SBAQ ANSWER CHECK (owner, 28 Dec: a friend's question keyed a legally wrong answer and its explanation contradicted it — "you
+  cannot be getting anything wrong … absolutely no excuses"). `qzVerify` in js_quiz.js runs on every batch after cleanQuestion/giveaway
+  repair: (1) "SBAQ BLIND SOLVE" (default tier) sees the cards + stem/question/options WITHOUT the key or feedback and must pick the keyed
+  option, be sure, find no other defensible option, need nothing off the cards and doubt no card; (2) "SBAQ FEEDBACK CHECK" (default
+  tier) sees the key + explanation + every why and rewrites any line that misstates the cards, contradicts the key, describes another
+  option or names options by letter/number; keyWrong/cardsDoubt = dropped. Then `QZ_LETTER_RE` drops anything still naming options
+  by letter. Failing/unchecked questions are never shown; a batch with none left writes another. Checked questions carry `checked: 2`
+  (shown "✓ Answer confirmed…"; kept in quizlog and mistakes). OLDER saved questions often name options by their pre-shuffle letter:
+  `qzStaleNote` warns on those unless `audited`. AUDIT 28 Dec: all 171 saved questions (quizlog + mistakes) checked against the
+  textbooks by Claude Code; 65 corrected IN THE DB at the owner's request (explanation/why rewritten, `audited`, `auditNote`; 2 wrong
+  keys fixed with `keyFixed`, the mistake marked resolved as the owner had been right). Mock flags `__blindDisagree`,
+  `__feedbackFix`, `__feedbackKeyWrong`, `__feedbackLetters`. Test: tests/sbaqcheck.js.
