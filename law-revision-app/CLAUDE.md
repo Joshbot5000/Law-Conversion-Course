@@ -138,7 +138,9 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   pages), uploaded as an artifact ASSET and stored as `pdf: "/_blob/<id>"` on the doc (only that shape is accepted); "⬇ PDF"
   fetches it and saves it with downloads.save. To update a sheet: edit the HTML, check every sheet fits (no overflow, nothing
   under 9pt) and every point is verified online, then MAKE A NEW PDF, upload it, write html + pdf to the db doc (delete the old
-  PDF asset). Test: tests/cheat.js. Sheets so far: cs-tort, cs-contract, cs-criminal (15 Dec; criminal verified on
+  PDF asset). Test: tests/cheat.js. Sheets so far: cs-tort, cs-contract, cs-criminal, cs-tort-remedies (31 Dec, owner: the remedies unit was only a
+  3-line box on cs-tort; 3 sheets R1 PI damages / R2 deductions, death, property / R3 other remedies + remedy-by-tort table; statutes checked
+  on legislation.gov.uk incl. discount rate SI 2024/1261) (15 Dec; criminal verified on
   legislation.gov.uk: CJA 2009 ss 54-55, HA 1957 s 2, CAA 1981 s 1, TA 1968, CDA 1971, FA 2006, TA 1978 s 3, CJIA 2008 s 76, AAA 1861 s 8).
   BIG POSTER (owner, 15 Dec: "a massive interactive digital poster … combines all of the separate posters … zoom in on certain
   principles … exact same design … seamlessly on both my laptop and phone … one big thing"): "🔍 Big poster" (list + sheet view,
