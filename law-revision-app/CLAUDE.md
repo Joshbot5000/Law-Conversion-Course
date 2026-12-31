@@ -570,7 +570,12 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   the owner's textbook + cards, statutes/judgments checked on legislation.gov.uk / Find Case Law; points beyond the textbook flagged; no
   textbook text — a 16-word overlap scan was run). `problems()` in make_papers.py parses each `### P<n>. Title` block (Units · Topics ·
   Likelihood · Time line, `> ` facts, `#### Answer plan / Mark scheme / Where answers go wrong / What if…? / Key authorities`; scheme items
-  `**Heading (n marks)**` + bullets) into `PP_DATA.modules[i].problems`; the build FAILS if a block is malformed or marks ≠ 40. UI: unit tabs,
+  `**Heading (n marks)**` + bullets) into `PP_DATA.modules[i].problems`; the build FAILS if a block is malformed or marks ≠ 40.
+  V2 (owner, 31 Dec: easy-to-read bullets, a MODEL ANSWER to see what they missed, accurate law at ULaw PGDL level): scheme items use
+  Issue / Rule (one rule per sub-bullet, authority last) / Apply (For: / Against: sub-bullets) / Conclude; optional `#### Model answer`
+  (after Mark scheme; ~1,300-1,700 words of exam prose) → `model`, shown as `details.pb-model` beside the student's answer (`.pb-two`,
+  stacks under 760 px). Every case/statute on the owner's tort unit checklist (`bpcheck/cs-tort`) appears in the bank; each question was
+  rewritten, then checked by a separate reviewer (law vs textbook + primary sources, ULaw standard, scheme = model answer). UI: unit tabs,
   search, cards with best score; a question = facts, optional 45-min clock, answer box, "Show the mark scheme" → plan, tick-off items
   (score /40, "Save this score"), traps, what-ifs, authority chips. localStorage `lawRevisionApp.v1.problembank` {"tort-P1": {a, shown,
   ticks, scores[≤20], start}}; nothing to Claude or the db. Toolbar at 641-1500 px uses short labels (Papers / Essays / Problems,

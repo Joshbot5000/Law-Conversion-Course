@@ -48,6 +48,9 @@ async function boot(b, opts) {
   ok(items >= 4, 'mark scheme items with tick boxes (' + items + ')');
   ok(/Answer plan/.test(await page.textContent('.pb-ms')) && /Where answers go wrong/.test(await page.textContent('.pb-ms')) && /What if/.test(await page.textContent('.pb-ms')), 'plan, traps and what-ifs are shown');
   ok(!/\*\*/.test(await page.textContent('.pb-ms')), 'no raw ** left in the mark scheme');
+  ok(await page.$('.pb-model') && (await page.textContent('.pb-model')).split(/\s+/).length > 900, 'a full model answer is there');
+  await page.$eval('.pb-model', d => { d.open = true; });
+  ok(await page.$('.pb-model .pb-two') && /primary victim/.test(await page.textContent('.pb-mine')), 'your answer sits beside the model answer');
   const marks = await page.$$eval('.pb-marks', l => l.map(x => parseInt(x.textContent, 10)));
   ok(marks.reduce((a, c) => a + c, 0) === 40, 'items add up to 40');
   await page.check('[data-pb-tick="0"]'); await page.check('[data-pb-tick="2"]');

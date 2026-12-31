@@ -50,7 +50,7 @@ def essays(path):
 
 def problems(path):
     # The problem bank (law-conversion-hub/past-papers/<module>/problem-bank.md) → {intro, qs[{id, title, units, topics, likely, time,
-    # q, plan, scheme[{h, marks, md}], wrong, whatif, auth[]}]}. Each question is a '### P<n>. Title' block in a fixed layout (checked here);
+    # q, plan, scheme[{h, marks, md}], model, wrong, whatif, auth[]}]}; 'Model answer' is optional. Each question is a '### P<n>. Title' block in a fixed layout (checked here);
     # the mark-scheme items are '**Heading (n marks)**' followed by bullets, and must add up to 40.
     if not os.path.exists(path):
         return None
@@ -86,7 +86,7 @@ def problems(path):
         assert total == 40, pid + ': marks add up to %d, not 40' % total
         qs.append({'id': pid, 'title': m.group(2).strip(), 'units': m.group(3).strip(), 'topics': m.group(4).strip(),
                    'likely': m.group(5).strip(), 'time': m.group(6).strip(), 'q': q.strip(), 'plan': parts['Answer plan'],
-                   'scheme': scheme, 'wrong': parts['Where answers go wrong'], 'whatif': parts['What if'],
+                   'scheme': scheme, 'model': parts.get('Model answer', ''), 'wrong': parts['Where answers go wrong'], 'whatif': parts['What if'],
                    'auth': [a.strip() for a in parts['Key authorities'].split(';') if a.strip()]})
     return {'intro': intro, 'qs': qs}
 

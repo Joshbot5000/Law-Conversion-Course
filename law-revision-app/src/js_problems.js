@@ -5,7 +5,8 @@
           CONTENT = law-conversion-hub/past-papers/<module>/problem-bank.md (written by Claude Code from the owner's textbook and
           cards, checked against primary sources, in its own words), built into `PP_DATA.modules[i].problems` by src/make_papers.py.
           Per question: the facts → the owner writes an answer (optional 45-minute clock) → "Show the mark scheme" reveals the answer
-          plan and each mark-scheme item with an "I covered this" tick; ticks add up to a score out of 40 that can be saved.
+          plan and each mark-scheme item with an "I covered this" tick (ticks add up to a score out of 40 that can be saved), then the
+          model answer beside the owner's own answer (owner, 31 Dec: "a model answer that I can look at so I can see what I missed").
           Nothing is sent to Claude or the database; answers, ticks and scores stay in this browser (`lawRevisionApp.v1.problembank`).
      ------------------------------------------------------------------ */
   var PB_KEY = 'lawRevisionApp.v1.problembank', PB_SECS = 45 * 60;
@@ -85,7 +86,11 @@
       h += '<div class="pb-item' + (rec.ticks[i] ? ' pb-on' : '') + '"><label class="pb-ihead"><input type="checkbox" data-pb-tick="' + i + '"' + (rec.ticks[i] ? ' checked' : '') + '> <span class="pb-ititle">' + ppInline(it.h, 0) + '</span><span class="pb-marks">' + it.marks + ' mark' + (it.marks === 1 ? '' : 's') + '</span></label>' +
         '<div class="pp-doc pb-ibody">' + ppMd(it.md, 0) + '</div></div>';
     });
-    h += '</div><details class="pb-sec pb-wrong" open><summary>⚠ Where answers go wrong</summary><div class="pp-doc">' + ppMd(q.wrong, 0) + '</div></details>' +
+    h += '</div>';
+    if (q.model) h += '<details class="pb-sec pb-model" open><summary>📝 Model answer <span class="pp-small">what a first-class answer could look like: compare it with yours to see what you missed</span></summary>' +
+      '<div class="pb-compare' + (ppWords(rec.a) ? ' pb-two' : '') + '">' + (ppWords(rec.a) ? '<div class="pb-col"><h4>Your answer · ' + ppWords(rec.a).toLocaleString('en-GB') + ' words</h4><div class="pb-mine">' + esc(rec.a) + '</div></div>' : '') +
+      '<div class="pb-col"><h4>Model answer · ' + ppWords(q.model.replace(/[*#_>-]/g, ' ')).toLocaleString('en-GB') + ' words</h4><div class="pp-doc">' + ppMd(q.model, 0) + '</div></div></div></details>';
+    h += '<details class="pb-sec pb-wrong" open><summary>⚠ Where answers go wrong</summary><div class="pp-doc">' + ppMd(q.wrong, 0) + '</div></details>' +
       '<details class="pb-sec pb-whatif" open><summary>🔀 What if…? Other ways this could be asked</summary><div class="pp-doc">' + ppMd(q.whatif, 0) + '</div></details>' +
       '<div class="eb-auth"><strong>Key authorities</strong><div class="eb-chips">' + q.auth.map(function (a) { return '<span class="eb-chip">' + ppInline(a, 0) + '</span>'; }).join('') + '</div></div></div>';
     return h;

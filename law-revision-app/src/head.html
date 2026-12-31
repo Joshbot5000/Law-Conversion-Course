@@ -1369,6 +1369,12 @@ html.bp-lock, html.bp-lock body { overflow: hidden !important; }
 .pb-score { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; position: sticky; top: -20px; z-index: 2; background: var(--surface); padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
 .pb-sec { margin: 12px 0; border: 1px solid var(--line); border-radius: 10px; padding: 0 14px; background: var(--surface); }
 .pb-sec > summary { cursor: pointer; font-weight: 700; padding: 10px 0; }
+.pb-model { border-color: var(--accent-line); }
+.pb-compare { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding-bottom: 12px; }
+.pb-compare.pb-two { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
+.pb-col h4 { margin: 4px 0 8px; font-size: 12.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.pb-mine { white-space: pre-wrap; font-size: 14px; line-height: 1.6; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 8px; background: var(--surface-2); overflow-wrap: anywhere; }
+@media (max-width: 760px) { .pb-compare.pb-two { grid-template-columns: minmax(0, 1fr); } }
 .pb-wrong { border-color: var(--warn-line); background: var(--warn-soft); }
 .pb-h { font-size: 15px; margin: 18px 0 8px; display: flex; flex-direction: column; gap: 2px; }
 .pb-items { display: flex; flex-direction: column; gap: 8px; }
