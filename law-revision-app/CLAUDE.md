@@ -575,7 +575,13 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   Issue / Rule (one rule per sub-bullet, authority last) / Apply (For: / Against: sub-bullets) / Conclude; optional `#### Model answer`
   (after Mark scheme; ~1,300-1,700 words of exam prose) → `model`, shown as `details.pb-model` beside the student's answer (`.pb-two`,
   stacks under 760 px). Every case/statute on the owner's tort unit checklist (`bpcheck/cs-tort`) appears in the bank; each question was
-  rewritten, then checked by a separate reviewer (law vs textbook + primary sources, ULaw standard, scheme = model answer). UI: unit tabs,
+  rewritten, then checked by a separate reviewer (law vs textbook + primary sources, ULaw standard, scheme = model answer).
+  V3 (owner, 31 Dec: "I do mini IRACs within the IRAC for establishing the claim as a whole … realistic … 45ish minute"): every question is
+  sized like a real Part B (≤400 words of facts, 2-3 claims, `**Time:** 45 minutes (about 1,400 words)`); cut claims live on as What if…
+  bullets so the checklist stays covered. Mark scheme grouped by claim: a line `##### Claim 1 — A v B (tort)` sets `g` on the items after
+  it (shown as `.pb-group` headers with the claim's marks); per claim "Setting up the claim (1)" → one mini-IRAC item per element →
+  "Conclusion on the claim (1)". Model answers (1,200-1,450 words) follow the same order. Each question carries `sig` (crc of the item
+  headings): `pbFresh` clears saved ticks when the scheme changes, so a tick never lands on a different point (scores are kept). UI: unit tabs,
   search, cards with best score; a question = facts, optional 45-min clock, answer box, "Show the mark scheme" → plan, tick-off items
   (score /40, "Save this score"), traps, what-ifs, authority chips. localStorage `lawRevisionApp.v1.problembank` {"tort-P1": {a, shown,
   ticks, scores[≤20], start}}; nothing to Claude or the db. Toolbar at 641-1500 px uses short labels (Papers / Essays / Problems,

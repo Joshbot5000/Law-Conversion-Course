@@ -25,11 +25,12 @@
     if (!r[k] || typeof r[k] !== 'object') r[k] = { a: '', shown: false, ticks: {}, scores: [] };
     if (!r[k].ticks || typeof r[k].ticks !== 'object') r[k].ticks = {};
     if (!Array.isArray(r[k].scores)) r[k].scores = [];
-    return r[k];
+    return pbFresh(pbQ(id), r[k]);
   }
   function pbPeek(id) { var r = pbRecs()[pbKey(id)]; return r && typeof r === 'object' ? r : null; }
   function pbQ(id) { var qs = pbMod().problems.qs; for (var i = 0; i < qs.length; i++) if (qs[i].id === id) return qs[i]; return qs[0]; }
   function pbUnits(q) { return (String(q.units).match(/\d+/g) || []); }
+  function pbFresh(q, rec) { if (q.sig && rec.sig !== q.sig) { if (rec.sig || Object.keys(rec.ticks).length) rec.ticks = {}; rec.sig = q.sig; } return rec; }
   function pbScore(q, rec) { var s = 0; q.scheme.forEach(function (it, i) { if (rec.ticks[i]) s += it.marks; }); return s; }
   function pbLikeClass(l) { return /high/i.test(l) ? 'eb-l3' : /medium/i.test(l) ? 'eb-l2' : 'eb-l1'; }
   function pbText(q) { return [q.id, q.title, q.units, q.topics, q.q, q.auth.join(' ')].join(' ').toLowerCase(); }
@@ -83,6 +84,10 @@
     h += '<details class="pb-sec" open><summary>🧭 Answer plan</summary><div class="pp-doc">' + ppMd(q.plan, 0) + '</div></details>' +
       '<h3 class="pb-h">✓ Mark scheme <span class="pp-small">tick each point you made properly: issue spotted, rule and authority stated, applied to the facts, concluded</span></h3><div class="pb-items">';
     q.scheme.forEach(function (it, i) {
+      if (it.g && (i === 0 || q.scheme[i - 1].g !== it.g)) {
+        var gm = 0; q.scheme.forEach(function (x) { if (x.g === it.g) gm += x.marks; });
+        h += '<div class="pb-group">' + ppInline(it.g, 0) + '<span class="pb-gmarks">' + gm + ' marks</span></div>';
+      }
       h += '<div class="pb-item' + (rec.ticks[i] ? ' pb-on' : '') + '"><label class="pb-ihead"><input type="checkbox" data-pb-tick="' + i + '"' + (rec.ticks[i] ? ' checked' : '') + '> <span class="pb-ititle">' + ppInline(it.h, 0) + '</span><span class="pb-marks">' + it.marks + ' mark' + (it.marks === 1 ? '' : 's') + '</span></label>' +
         '<div class="pp-doc pb-ibody">' + ppMd(it.md, 0) + '</div></div>';
     });

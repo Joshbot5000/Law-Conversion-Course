@@ -1377,7 +1377,10 @@ html.bp-lock, html.bp-lock body { overflow: hidden !important; }
 @media (max-width: 760px) { .pb-compare.pb-two { grid-template-columns: minmax(0, 1fr); } }
 .pb-wrong { border-color: var(--warn-line); background: var(--warn-soft); }
 .pb-h { font-size: 15px; margin: 18px 0 8px; display: flex; flex-direction: column; gap: 2px; }
-.pb-items { display: flex; flex-direction: column; gap: 8px; }
+.pb-group { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 14px 0 4px; padding: 6px 10px; border-left: 4px solid #0b6fb8; border-bottom: 1px solid var(--line); background: transparent; font-weight: 700; color: inherit; border-radius: 4px; }
+  .pb-group:first-child { margin-top: 4px; }
+  .pb-gmarks { font-size: 12px; font-weight: 600; white-space: nowrap; color: #0b6fb8; }
+  .pb-items { display: flex; flex-direction: column; gap: 8px; }
 .pb-item { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden; }
 .pb-item.pb-on { border-color: var(--eb-for); background: var(--eb-for-soft); }
 .pb-ihead { display: flex; gap: 10px; align-items: center; padding: 10px 14px; cursor: pointer; font-weight: 700; border-bottom: 1px solid var(--line); }

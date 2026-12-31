@@ -2,7 +2,7 @@
 # The papers are the owner's own practice papers (written for the hub, all quotes from public judgments and statutes).
 # The question paper repeats the pre-reading in its Schedule; to keep the app small that repeat is NOT stored twice:
 # the question paper is stored as head + tail, and the app puts the pre-reading back between them (checked below).
-import os, re, json
+import zlib, os, re, json
 D = os.path.dirname(os.path.abspath(__file__)) + '/'
 HUB = os.path.normpath(D + '../../law-conversion-hub/past-papers') + '/'
 OUT = D + 'papers_data.js'
@@ -74,20 +74,26 @@ def problems(path):
             parts[name.strip().split(' (')[0].rstrip('…?.').strip()] = body.strip()
         for need in ('Answer plan', 'Mark scheme', 'Where answers go wrong', 'What if', 'Key authorities'):
             assert need in parts, pid + ': missing section ' + need + ' (have ' + ', '.join(parts) + ')'
-        scheme = []
-        for it in re.split(r'^(?=\*\*[^*\n]+\((?:\d+) marks?\)\*\*\s*$)', parts['Mark scheme'], flags=re.M):
+        scheme, group = [], ''
+        # optional claim groups: a line '##### Claim 1 — A v B (negligence)' starts a group; its items carry 'g'
+        for it in re.split(r'^(?=\*\*[^*\n]+\((?:\d+) marks?\)\*\*\s*$|##### )', parts['Mark scheme'], flags=re.M):
             it = it.strip()
             if not it:
                 continue
+            if it.startswith('##### '):
+                group = it[6:].strip()
+                assert '\n' not in group, pid + ': text after a claim heading: ' + group[:60]
+                continue
             h = re.match(r'\*\*([^*\n]+?)\s*\((\d+) marks?\)\*\*\s*\n', it)
             assert h, pid + ': mark-scheme text outside an item: ' + it[:60]
-            scheme.append({'h': h.group(1).strip(), 'marks': int(h.group(2)), 'md': it[h.end():].strip()})
+            scheme.append({'h': h.group(1).strip(), 'marks': int(h.group(2)), 'md': it[h.end():].strip(), 'g': group})
         total = sum(x['marks'] for x in scheme)
         assert total == 40, pid + ': marks add up to %d, not 40' % total
         qs.append({'id': pid, 'title': m.group(2).strip(), 'units': m.group(3).strip(), 'topics': m.group(4).strip(),
                    'likely': m.group(5).strip(), 'time': m.group(6).strip(), 'q': q.strip(), 'plan': parts['Answer plan'],
                    'scheme': scheme, 'model': parts.get('Model answer', ''), 'wrong': parts['Where answers go wrong'], 'whatif': parts['What if'],
-                   'auth': [a.strip() for a in parts['Key authorities'].split(';') if a.strip()]})
+                   'auth': [a.strip() for a in parts['Key authorities'].split(';') if a.strip()],
+                   'sig': '%08x' % (zlib.crc32('|'.join(x['g'] + '/' + x['h'] for x in scheme).encode()) & 0xffffffff)})
     return {'intro': intro, 'qs': qs}
 
 def build():
