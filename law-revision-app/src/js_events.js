@@ -148,6 +148,7 @@
     bindSort();
     bindPapers();
     bindEssays();
+    bindProblems();
     bindDefine();
     bindDump();
     bindSpot();

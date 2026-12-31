@@ -1,0 +1,82 @@
+// Problem bank: list, unit filter, search, a question with answer box and clock, the mark scheme hidden until asked for,
+// tick-off items adding up to a score out of 40, saved scores, everything kept after a reload, and the phone layout.
+// (The questions are the hub's own practice questions in law-conversion-hub/past-papers/tort/problem-bank.md.)
+const { chromium, devices } = require('playwright');
+const path = require('path');
+const T = __dirname;
+const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process.exitCode = 1; };
+async function boot(b, opts) {
+  const ctx = await b.newContext(opts);
+  await ctx.route(/cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|fonts\.g/, r => r.abort());
+  await ctx.addInitScript({ path: path.join(T, 'sample_seed.js') });
+  await ctx.addInitScript({ path: path.join(T, 'mockclaude.js') });
+  const page = await ctx.newPage(); page.errs = [];
+  page.on('pageerror', e => page.errs.push(e.message));
+  await page.goto('file://' + path.join(T, 'online_wrapped.html'));
+  await page.waitForFunction(() => document.querySelector('#statTotal').textContent !== '0');
+  return page;
+}
+(async () => {
+  const b = await chromium.launch();
+  const page = await boot(b, { viewport: { width: 1280, height: 900 } });
+  await page.evaluate(() => { try { localStorage.removeItem('lawRevisionApp.v1.problembank'); } catch (e) {} });
+  await page.reload(); await page.waitForFunction(() => document.querySelector('#statTotal').textContent !== '0');
+  const rows = await page.$$eval('.controls .btn', l => new Set(l.filter(x => x.offsetParent).map(x => Math.round(x.getBoundingClientRect().top))).size);
+  ok(rows === 1, 'toolbar stays on one row at 1280 px (' + rows + ')');
+  ok(await page.isVisible('#pbBtn'), 'the toolbar has a "Problem bank" button');
+  await page.click('#pbBtn');
+  const n = await page.$$eval('.pb-card', l => l.length);
+  ok(n >= 15, 'lists the questions (' + n + ')');
+  ok(/not official University of Law/.test(await page.textContent('#pbBody')), 'says they are practice questions, not official ones');
+  ok(await page.$$eval('#pbBody table.pp-tbl', l => l.length) === 1, 'the coverage map is drawn as a table');
+  await page.click('[data-pb-unit="6"]');
+  const u6 = await page.$$eval('.pb-card', l => l.map(x => x.textContent));
+  ok(u6.length >= 2 && u6.every(t => /Units\s*[\d, ]*6/.test(t)), 'the Unit 6 tab shows only Unit 6 questions (' + u6.length + ')');
+  await page.click('[data-pb-unit=""]');
+  await page.fill('#pbSearch', 'Alcock'); await page.waitForTimeout(400);
+  ok(await page.$$eval('.pb-card', l => l.length) >= 1 && await page.$$eval('.pb-card', l => l.length) < n, 'search narrows the list');
+  await page.fill('#pbSearch', ''); await page.waitForTimeout(400);
+  await page.click('[data-pb="open"][data-id="P5"]');
+  ok(/Halden/.test(await page.textContent('.pb-facts')), 'the question opens with its facts');
+  ok(!(await page.$('.pb-items')) && await page.isVisible('[data-pb="show"]'), 'the mark scheme stays hidden until asked for');
+  await page.fill('#pbA', 'Nadia is a primary victim because she reasonably believed she was in danger.');
+  ok(/13 words/.test(await page.textContent('#pbWc')), 'live word count');
+  await page.click('[data-pb="clock"]');
+  ok(/4[45]:\d\d left/.test(await page.textContent('#pbClock')), '45-minute clock starts');
+  await page.click('[data-pb="show"]');
+  const items = await page.$$eval('.pb-item', l => l.length);
+  ok(items >= 4, 'mark scheme items with tick boxes (' + items + ')');
+  ok(/Answer plan/.test(await page.textContent('.pb-ms')) && /Where answers go wrong/.test(await page.textContent('.pb-ms')) && /What if/.test(await page.textContent('.pb-ms')), 'plan, traps and what-ifs are shown');
+  ok(!/\*\*/.test(await page.textContent('.pb-ms')), 'no raw ** left in the mark scheme');
+  const marks = await page.$$eval('.pb-marks', l => l.map(x => parseInt(x.textContent, 10)));
+  ok(marks.reduce((a, c) => a + c, 0) === 40, 'items add up to 40');
+  await page.check('[data-pb-tick="0"]'); await page.check('[data-pb-tick="2"]');
+  const want = marks[0] + marks[2];
+  ok(+(await page.textContent('#pbScore strong')) === want, 'ticks add up (' + want + ')');
+  ok(await page.$eval('[data-pb-tick="0"]', e => e.closest('.pb-item').classList.contains('pb-on')), 'a ticked item is highlighted');
+  await page.click('[data-pb="save"]');
+  ok(new RegExp(want + '/40').test(await page.textContent('.pp-marks')), 'score saved');
+  await page.waitForTimeout(700);
+  await page.click('#pbModal [data-close]');
+  await page.reload(); await page.waitForFunction(() => document.querySelector('#statTotal').textContent !== '0');
+  await page.click('#pbBtn');
+  ok(new RegExp('Best: ' + want + '/40').test(await page.textContent('#pbBody')), 'the list shows the best score after a reload');
+  await page.click('[data-pb="open"][data-id="P5"]');
+  ok(/primary victim/.test(await page.inputValue('#pbA')) && await page.isChecked('[data-pb-tick="2"]'), 'answer and ticks were kept');
+  await page.click('[data-pb="reset"]');
+  ok(+(await page.textContent('#pbScore strong')) === 0, 'clear ticks');
+  await page.click('[data-pb="hide"]');
+  ok(!(await page.$('.pb-items')), 'hide the mark scheme again');
+  await page.screenshot({ path: '/tmp/pb_laptop.png' });
+  ok(page.errs.length === 0, 'no page errors ' + page.errs.join(' | '));
+  // Phone
+  const ph = await boot(b, { ...devices['iPhone 13'] });
+  await ph.click('#pbBtn');
+  await ph.click('[data-pb="open"][data-id="P13"]');
+  await ph.click('[data-pb="show"]');
+  const wide = await ph.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  ok(wide <= 1, 'phone: no sideways scrolling (' + wide + ')');
+  await ph.screenshot({ path: '/tmp/pb_phone.png' });
+  ok(ph.errs.length === 0, 'phone: no page errors ' + ph.errs.join(' | '));
+  await b.close();
+})();

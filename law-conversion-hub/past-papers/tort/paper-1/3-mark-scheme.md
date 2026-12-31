@@ -345,7 +345,7 @@ Answer the statement directly. For example: the standard is objective in form bu
 **Defences:**
 - *volenti* (s 1(6)) fails because he did not know of the risk;
 - **contributory negligence** for walking around a farm in the dark;
-- **illegality:** he intended to take a quad bike, but the injury did not arise from the crime itself (*Revill v Newbery* [1996] QB 567; *Patel v Mirza* [2016] UKSC 42).
+- **illegality** fails: in *Revill v Newbery* [1996] QB 567 the Court of Appeal said that allowing the defence would defeat the 1984 Act's purpose of giving trespassers (some of them there to commit crimes) a safety net. In any case, his injury did not arise from his plan to take a quad bike (*Patel v Mirza* [2016] UKSC 42).
 
 **Conclusion:** finely balanced on s 1(3)(b). If a duty is owed, he is likely to recover for his injuries, reduced for contributory negligence, but nothing for the phone.
 

@@ -564,6 +564,17 @@ lecture notes, review progress, quiz levels) lives in that artifact's claude.ai 
   green/red grid (stacks under 760 px), conclusion, authority chips, "I could write this one" ticks (localStorage
   `lawRevisionApp.v1.essaybank`; nothing to Claude or the db). Toolbar spacing between 641 and 1500 px was tightened again (6 px
   padding, 13.5 px) so 10 buttons fit on one row at 1280 px. Test: tests/essays.js (laptop + phone).
+- PROBLEM BANK (`src/js_problems.js`, both editions; owner, 31 Dec: "an array of problem questions that cover all of the topics …
+  a comprehensive mark scheme with easy to read and understand bullet points"): toolbar "🧩 Problem bank" → `#pbModal`. CONTENT =
+  `law-conversion-hub/past-papers/<module>/problem-bank.md` (15 tort IRAC questions P1-P15 covering Units 1-8, written by Claude Code from
+  the owner's textbook + cards, statutes/judgments checked on legislation.gov.uk / Find Case Law; points beyond the textbook flagged; no
+  textbook text — a 16-word overlap scan was run). `problems()` in make_papers.py parses each `### P<n>. Title` block (Units · Topics ·
+  Likelihood · Time line, `> ` facts, `#### Answer plan / Mark scheme / Where answers go wrong / What if…? / Key authorities`; scheme items
+  `**Heading (n marks)**` + bullets) into `PP_DATA.modules[i].problems`; the build FAILS if a block is malformed or marks ≠ 40. UI: unit tabs,
+  search, cards with best score; a question = facts, optional 45-min clock, answer box, "Show the mark scheme" → plan, tick-off items
+  (score /40, "Save this score"), traps, what-ifs, authority chips. localStorage `lawRevisionApp.v1.problembank` {"tort-P1": {a, shown,
+  ticks, scores[≤20], start}}; nothing to Claude or the db. Toolbar at 641-1500 px uses short labels (Papers / Essays / Problems,
+  `.lbl-long`/`.lbl-short`) and 4 px padding so 12 buttons + the Run-in badge fit at 1280 px. Test: tests/problems.js.
 - SBAQ FEEDBACK (owner, 11 Dec: feedback said "option 0-4" and mixed them up — the options are SHUFFLED after writing, so
   Claude's numbers pointed at the wrong ones): the prompt forbids letters/numbers for options and asks for "explanation" (key point,
   40-80 words) + "why" (5 beginner-level reasons in options order: why the best is right, why each wrong one is wrong + the trap).

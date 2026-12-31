@@ -1354,6 +1354,31 @@ html.bp-lock, html.bp-lock body { overflow: hidden !important; }
 :root { --eb-for: #157a3c; --eb-for-soft: #eef8f1; --eb-for-line: #b9e0c6; --eb-ag: #b42318; --eb-ag-soft: #fdf0ee; --eb-ag-line: #f2c4bd; }
 :root[data-theme="dark"] { --eb-for: #6fd69a; --eb-for-soft: #11291b; --eb-for-line: #275a3a; --eb-ag: #f58a80; --eb-ag-soft: #2f1715; --eb-ag-line: #6a2d27; --eb-edge: #e7b468; --eb-edge-soft: #2d2212; --eb-edge-line: #5e4520; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --eb-for: #6fd69a; --eb-for-soft: #11291b; --eb-for-line: #275a3a; --eb-ag: #f58a80; --eb-ag-soft: #2f1715; --eb-ag-line: #6a2d27; --eb-edge: #e7b468; --eb-edge-soft: #2d2212; --eb-edge-line: #5e4520; } }
+.lbl-short { display: none; }
+@media (min-width: 641px) and (max-width: 1500px) { .lbl-long { display: none; } .lbl-short { display: inline; } }
+.btn-problems { background: #fff4e6; color: #7a3d00; border-color: #f3cf9f; }
+.btn-problems:hover { background: #ffe9cc; }
+:root[data-theme="dark"] .btn-problems { background: #33230f; color: #ffc98a; border-color: #5e4220; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn-problems { background: #33230f; color: #ffc98a; border-color: #5e4220; } }
+.pb-card h3 { display: flex; gap: 8px; align-items: baseline; font-size: 15.5px; line-height: 1.35; }
+.pb-meta { font-size: 12.5px; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; }
+.pb-facts { margin: 12px 0; padding: 12px 16px; border: 1px solid var(--line); border-left: 4px solid var(--accent-line); border-radius: 0 10px 10px 0; background: var(--surface-2); }
+.pb-ta { min-height: 260px; }
+.pb-reveal { margin: 14px 0 4px; text-align: center; }
+.pb-ms { margin-top: 16px; }
+.pb-score { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; position: sticky; top: -20px; z-index: 2; background: var(--surface); padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.pb-sec { margin: 12px 0; border: 1px solid var(--line); border-radius: 10px; padding: 0 14px; background: var(--surface); }
+.pb-sec > summary { cursor: pointer; font-weight: 700; padding: 10px 0; }
+.pb-wrong { border-color: var(--warn-line); background: var(--warn-soft); }
+.pb-h { font-size: 15px; margin: 18px 0 8px; display: flex; flex-direction: column; gap: 2px; }
+.pb-items { display: flex; flex-direction: column; gap: 8px; }
+.pb-item { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden; }
+.pb-item.pb-on { border-color: var(--eb-for); background: var(--eb-for-soft); }
+.pb-ihead { display: flex; gap: 10px; align-items: center; padding: 10px 14px; cursor: pointer; font-weight: 700; border-bottom: 1px solid var(--line); }
+.pb-ihead input { width: 18px; height: 18px; flex: none; }
+.pb-ititle { flex: 1; }
+.pb-marks { flex: none; font-size: 12px; background: var(--accent-soft); color: var(--accent); border-radius: 999px; padding: 2px 9px; }
+.pb-ibody { padding: 4px 14px 8px; font-size: 14px; }
 .modal-box.eb-box { max-width: 1180px; }
 .eb-intro .pp-doc, .eb-intro { font-size: 13.5px; line-height: 1.55; color: var(--muted); }
 .eb-intro blockquote { margin: 0 0 8px; padding: 8px 12px; border-left: 4px solid var(--accent-line); background: var(--accent-soft); border-radius: 0 8px 8px 0; color: var(--ink); }
@@ -1579,7 +1604,7 @@ body.jr-noscroll { overflow: hidden; }
 .btn-runin .ri-btn-days { font: 700 11px/1.3 var(--sans); background: #ff6b1a; color: #fff; border-radius: 999px; padding: 0 6px; font-variant-numeric: tabular-nums; letter-spacing: 0; }
 :root[data-theme="dark"] .btn-runin { background: #1f7fd0; border-color: #1f7fd0; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn-runin { background: #1f7fd0; border-color: #1f7fd0; } }
-@media (min-width: 641px) and (max-width: 1500px) { .controls { gap: 3px; } .controls .btn { padding-left: 5px; padding-right: 5px; gap: 3px; font-size: 12.5px; } .controls .btn-runin { padding-left: 8px; padding-right: 7px; } }
+@media (min-width: 641px) and (max-width: 1500px) { .controls { gap: 2px; } .controls .btn { padding-left: 4px; padding-right: 4px; gap: 3px; font-size: 12.5px; } .controls .btn-runin { padding-left: 8px; padding-right: 7px; } }
 @media (min-width: 641px) and (max-width: 1360px) { .topbar { padding-left: 18px; padding-right: 18px; } }
 @media (max-width: 640px) { .controls .btn-runin { padding: 6px 9px; } }
 </style>

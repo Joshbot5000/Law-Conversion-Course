@@ -17,6 +17,8 @@ Five full practice papers for the PGDL Tort timed online examination. They are m
 
 > **These are practice papers written for this revision hub. They are not official University of Law papers or feedback**, and they contain no University of Law course materials. The facts, people and businesses in the questions are invented. The University's own specimen paper, past paper, feedback and assessment criteria are not reproduced here.
 
+**Problem bank:** [problem-bank.md](problem-bank.md) has 15 IRAC problem questions covering every unit (1–8). Each has an answer plan, a mark scheme broken into issues with Issue / Rule / Apply / Conclude bullets (40 marks), "Where answers go wrong", and "What if…?" variations for the other ways the topic can be asked. In the revision app it is the "🧩 Problem bank" button, where you can write an answer and tick off the mark scheme to get a score out of 40.
+
 **Essay bank:** [essay-bank.md](essay-bank.md) has 21 predicted essay questions for Units 1, 3, 5 and 7, each with arguments for and against, a possible conclusion and the key authorities. In the revision app it is the "🎯 Essay bank" button.
 
 **Essay posters:** [essay-posters.pdf](essay-posters.pdf) sets out all 21 bank questions plus 9 new predictions on nine printable A4 pages. Each question shows the supporting arguments in green and the opposing ones in red, every point with a plain-English overview and its authority, the strongest point on each side starred, a verdict, and a "sharp angle" to lift the answer. The last page has six arguments that fit almost any essay ([source page](essay-posters.html), content in [essay-posters-data.js](essay-posters-data.js), design notes in [essay-posters-philosophy.md](essay-posters-philosophy.md)).
